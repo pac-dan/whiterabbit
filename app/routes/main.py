@@ -13,6 +13,22 @@ import hashlib
 
 main_bp = Blueprint('main', __name__)
 
+STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
+
+
+@main_bp.route('/s/', defaults={'code': ''})
+@main_bp.route('/s/<path:code>')
+def sticker(code):
+    """Printed sticker link: every code, known or not, is sent to the one target."""
+    from app.experience.content import STICKER_TARGET
+    from app.models.sticker_scan import StickerScan
+    try:
+        StickerScan.record(code if STICKER_CODE.fullmatch(code) else 'other')
+    except Exception:  # a counting failure must never stop the redirect
+        db.session.rollback()
+        current_app.logger.exception('sticker scan count failed')
+    return redirect(STICKER_TARGET, code=302)
+
 
 @main_bp.route('/')
 def index():
@@ -161,6 +177,30 @@ def contact():
 def faq():
     """FAQ page"""
     return render_template('faq.html')
+
+
+@main_bp.route('/is-this-a-snowboard-tour')
+def tour_question():
+    """The tour question page (GAPS.md G-02): we film your day, we do not run tours."""
+    return render_template('tour_question.html')
+
+
+@main_bp.route('/showcase')
+def showcase():
+    """The showcase switch (GAPS.md G-10): the homepage journey with no booking parts.
+
+    Kept out of search, the sitemap and the navigation: it is shown to a resort.
+    """
+    from app.experience.content import build_experience, VERSION
+    from app.experience.public import showcase_experience
+    experience = showcase_experience(build_experience(
+        Video.get_featured_videos(limit=6), [], url_for('main.gallery'),
+        lambda ident: url_for('main.package_detail', package_id=ident)))
+    response = current_app.make_response(render_template(
+        'index.html', experience=experience, experience_version=VERSION,
+        testimonials=[], showcase=True))
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 
 @main_bp.route('/feedback', methods=['GET', 'POST'])

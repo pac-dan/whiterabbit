@@ -8,7 +8,7 @@
     <meta name="description" content="{% block meta_description %}Professional snowboard video production - We capture your epic moments on the slopes and create stunning highlight reels{% endblock %}">
     <meta name="keywords" content="{% block meta_keywords %}snowboard video, snowboarding footage, action sports videography, slope video production, snowboard cinematography, momentum clips{% endblock %}">
     <meta name="author" content="Momentum Clips">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if showcase else 'index, follow' }}{% endblock %}">
     <link rel="canonical" href="{{ request.url }}">
     
     <!-- Open Graph / Facebook -->
@@ -25,8 +25,8 @@
     <meta property="twitter:description" content="{% block twitter_description %}Professional snowboard video production{% endblock %}">
     <meta property="twitter:image" content="{% block twitter_image %}{{ url_for('static', filename='images/og-image.jpg', _external=True) }}{% endblock %}">
     
-    <!-- JSON-LD Structured Data for Local Business -->
-    <script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>
+    <!-- JSON-LD Structured Data for Local Business (not on the showcase, which is kept out of search) -->
+    {% if not showcase %}<script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>
     {
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
@@ -58,7 +58,7 @@
         },
         "serviceType": ["Video Production", "Snowboard Photography", "Action Sports Videography", "Drone Filming"]
     }
-    </script>
+    </script>{% endif %}
     
     <title>{% block page_title %}Momentum Clips - Professional Slope Footage & Editing{% endblock %}</title>
 
@@ -198,7 +198,7 @@
                     <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
-                        <li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>
+                        {% if not showcase %}<li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>{% endif %}
                         <li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>
                         <li><a href="{{ url_for('main.faq') }}" class="hover:text-white transition">FAQ</a></li>
@@ -212,7 +212,7 @@
                         <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <span class="break-all">{{ support_email }}</span></li>
                         <li><i class="fas fa-phone mr-2"></i> +353 873 684 392</li>
                         <li><i class="fas fa-map-marker-alt mr-2"></i> Bansko, Bulgaria</li>
-                        <li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>
+                        {% if not showcase %}<li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>{% endif %}
                     </ul>
                 </div>
 
@@ -231,6 +231,7 @@
             </div>
 
             <div class="border-t border-gray-800 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center text-gray-400">
+                <p class="text-xs sm:text-sm mb-2" data-independence>Momentum Clips is an independent film crew. We are not connected to the lift operator or any ski school.</p>
                 <p class="text-xs sm:text-sm">&copy; 2025 Momentum Clips. All rights reserved. | <a href="#" class="hover:text-white transition">Privacy Policy</a> | <a href="#" class="hover:text-white transition">Terms of Service</a></p>
                 <p class="mt-2 text-xs sm:text-sm font-medium">Powered by <span style="color: #8B5CF6;">Momentum Digital</span> <i class="fas fa-robot" style="color: #00D4FF;"></i></p>
                 {% if experience or alpine_page %}<details class="alpine-credits"><summary>Terrain texture credits</summary><p>Contours: Mapzen / AWS Terrain Tiles. Produced using Copernicus data and information funded by the European Union — EU-DEM layers. Global SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Elevations resampled. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Source attribution</a>.</p></details>{% endif %}
