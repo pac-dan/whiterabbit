@@ -213,6 +213,27 @@ def service_page():
                            structured_data=[offers_data(active)])
 
 
+# The three tips pages (GAPS.md G-18): (endpoint, address, template, link text).
+TIPS_PAGES = (
+    ('tips_what_to_wear', '/tips/what-to-wear-on-camera', 'tips/what_to_wear_on_camera.html',
+     'What to wear on camera'),
+    ('tips_best_video', '/tips/getting-the-best-snowboard-video', 'tips/getting_the_best_snowboard_video.html',
+     'Getting the best snowboard video'),
+    ('tips_holiday_on_film', '/tips/your-bansko-snowboard-holiday-on-film',
+     'tips/your_bansko_snowboard_holiday_on_film.html', 'Your Bansko snowboard holiday on film'),
+)
+
+
+def _tips_view(template):
+    def view():
+        return render_template(template, tips_pages=TIPS_PAGES)
+    return view
+
+
+for _endpoint, _path, _template, _label in TIPS_PAGES:
+    main_bp.add_url_rule(_path, _endpoint, _tips_view(_template))
+
+
 @main_bp.route('/booking-terms')
 def booking_terms():
     """The booking terms page (GAPS.md G-10): the body is fixed word for word."""

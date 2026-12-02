@@ -20,8 +20,14 @@ def _public_paths(package_id, video_id):
     return [
         '/', '/packages', f'/packages/{package_id}', '/gallery', f'/gallery/{video_id}',
         '/testimonials', '/about', '/contact', '/faq', '/is-this-a-snowboard-tour',
-        '/booking-terms', '/privacy',
+        '/booking-terms', '/privacy', '/tips/what-to-wear-on-camera',
+        '/tips/getting-the-best-snowboard-video', '/tips/your-bansko-snowboard-holiday-on-film',
     ]
+
+
+# Indexable, but its title is G-18's word for word and over 60 characters (my call, B40),
+# so it is checked in tests/test_seo_pages.py and only added here for the sitemap.
+SERVICE_PATH = '/snowboard-filming-bansko'
 
 
 def _meta(html, attr, name):
@@ -192,7 +198,7 @@ def test_private_sitemap_lists_every_indexable_page_and_nothing_else(client, app
     assert r.status_code == 200 and r.mimetype == 'application/xml'
     locs = re.findall(r'<loc>([^<]*)</loc>', r.get_data(as_text=True))
     assert len(locs) == len(set(locs))
-    assert set(locs) == {SITE + path for path in seo_site}
+    assert set(locs) == {SITE + path for path in seo_site + [SERVICE_PATH]}
     assert f'{SITE}/packages/{hidden.id}' not in locs
 
 

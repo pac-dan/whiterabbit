@@ -25,6 +25,10 @@ STATIC_PAGES = (
     ('main.contact', '0.8', 'monthly'),
     ('main.faq', '0.7', 'monthly'),
     ('main.tour_question', '0.7', 'monthly'),
+    ('main.service_page', '0.9', 'monthly'),
+    ('main.tips_what_to_wear', '0.6', 'yearly'),
+    ('main.tips_best_video', '0.6', 'yearly'),
+    ('main.tips_holiday_on_film', '0.6', 'yearly'),
     ('main.booking_terms', '0.4', 'yearly'),
     ('main.privacy', '0.3', 'yearly'),
 )

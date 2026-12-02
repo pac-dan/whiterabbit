@@ -171,6 +171,12 @@
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>
                         <li><a href="{{ url_for('main.faq') }}" class="hover:text-white transition">FAQ</a></li>
                     </ul>
+                    {% if not showcase %}<h3 class="text-base sm:text-lg font-semibold mt-5 mb-3 sm:mb-4">Tips</h3>
+                    <ul class="space-y-2 text-sm sm:text-base text-gray-400" data-footer-tips>
+                        <li><a href="{{ url_for('main.tips_what_to_wear') }}" class="hover:text-white transition">What to wear on camera</a></li>
+                        <li><a href="{{ url_for('main.tips_best_video') }}" class="hover:text-white transition">Getting the best snowboard video</a></li>
+                        <li><a href="{{ url_for('main.tips_holiday_on_film') }}" class="hover:text-white transition">Your Bansko snowboard holiday on film</a></li>
+                    </ul>{% endif %}
                 </div>
 
                 <!-- Contact -->
