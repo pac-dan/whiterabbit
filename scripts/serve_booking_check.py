@@ -147,6 +147,12 @@ text-decoration:none;border-radius:6px}</style></head><body>
     def stand_in_outbox():
         return jsonify(outbox)
 
+    @app.route('/__stand-in/started')
+    def stand_in_started():
+        # How many checkouts the app asked the provider for, and how many
+        # orders it wrote: both stay 0 when no address starts a payment.
+        return jsonify(checkouts=len(sessions), orders=PublicBooking.query.count())
+
     @app.route('/__stand-in/booking/<int:booking_id>')
     def stand_in_booking(booking_id):
         order = db.session.get(PublicBooking, booking_id) or abort(404)

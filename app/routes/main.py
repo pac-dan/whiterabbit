@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app, abort
 from app.models.package import Package
 from app.models.video import Video
 from app.models.testimonial import Testimonial
@@ -126,6 +126,10 @@ def packages():
 def package_detail(package_id):
     """Individual package detail page"""
     package = Package.query.get_or_404(package_id)
+    # GAPS.md G-03: the public pages show only active packages, so an
+    # inactive one has no page and no Book button.
+    if not package.is_active:
+        abort(404)
 
     # Get sample videos for this package type
     sample_videos = Video.get_featured_videos(limit=3)

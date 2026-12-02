@@ -26,7 +26,7 @@ await fs.mkdir(shots, {recursive: true});
 
 const flagAt = process.argv.indexOf('--group');
 const group = flagAt > -1 ? process.argv[flagAt + 1] : 'all';
-const GROUPS = {flow: checkFlow, phone: checkPhone};
+const GROUPS = {flow: checkFlow, phone: checkPhone, empty: checkEmpty};
 const chosen = group === 'all' ? Object.keys(GROUPS) : [group];
 if (!chosen.every(name => GROUPS[name])) {
   console.error(`Unknown group "${group}". Groups: ${Object.keys(GROUPS).join(', ')}, all`);
@@ -330,6 +330,90 @@ async function checkPhone(browser) {
     log(line);
     if (errors.length) log('  errors: ' + errors.join(' | '));
     report.results.push({group: 'phone', size, pass: false, steps, pages, error: error.message, errors});
+  } finally {
+    await server.stop();
+  }
+}
+
+// ---------- group: empty -------------------------------------------------------
+// With every package inactive: the packages page shows the coming-soon block
+// and its Talk to us button, no page links to a checkout, and no address
+// starts a payment (no checkout asked of the provider, no order written).
+async function probe(base, method, address) {
+  const answer = await fetch(base + address, {method, redirect: 'manual'});
+  return {method, address, status: answer.status, location: answer.headers.get('location') || ''};
+}
+
+async function checkEmpty(browser) {
+  const server = await startServer(['--no-packages']);
+  const steps = [];
+  try {
+    assert.ok(server.packages.length > 0, 'the starter packages exist');
+    assert.ok(server.packages.every(p => !p.active), 'every package is inactive');
+    log(`  packages, all inactive: ${server.packages.map(p => `${p.id} ${p.name}`).join(', ')}`);
+
+    // 1. The packages page in the browser at both sizes.
+    for (const viewport of VIEWS) {
+      const size = `${viewport.width}x${viewport.height}`;
+      const errors = [];
+      const {context, page} = await openPage(browser, viewport, server.base, errors);
+      await page.goto(server.base + '/packages', {waitUntil: 'load'});
+      const block = page.locator('.ap-empty');
+      assert.equal(await block.count(), 1, `${size}: the coming-soon block is on the packages page`);
+      assert.ok(await block.isVisible(), `${size}: the coming-soon block is visible`);
+      const blockText = await block.innerText();
+      assert.match(blockText, /Session details are coming soon\./);
+      assert.equal(await page.locator('.session-card').count(), 0, `${size}: no package card is shown`);
+      const main = await page.locator('main, #page-content').first().innerText();
+      for (const p of server.packages) assert.ok(!main.includes(p.name), `${size}: inactive package "${p.name}" is not shown`);
+      assert.doesNotMatch(main, /Book this session/);
+      const hrefs = await page.locator('a[href]').evaluateAll(links => links.map(a => a.getAttribute('href')));
+      const payLinks = hrefs.filter(h => /\/payment\/|\/__stand-in\//.test(h));
+      assert.deepEqual(payLinks, [], `${size}: no link on the packages page starts a payment`);
+      await page.screenshot({path: path.join(shots, `empty-${size}-packages.png`), fullPage: true});
+      const talk = block.getByRole('link', {name: /Talk to us/});
+      assert.equal(await talk.count(), 1, `${size}: the coming-soon block has its Talk to us button`);
+      await talk.click();
+      await page.waitForURL('**/contact**');
+      await page.screenshot({path: path.join(shots, `empty-${size}-contact.png`), fullPage: true});
+      await context.close();
+      assert.deepEqual(errors, [], `${size}: no console error, page error, failed answer or outside request`);
+      log(`  ${size}: /packages shows "${blockText.replace(/\s+/g, ' ').trim()}"; 0 package cards; ${hrefs.length} links, 0 to a payment; Talk to us -> ${new URL(page.url()).pathname}; 0 console errors`);
+      steps.push(`packages ${size}`);
+    }
+
+    // 2. Every address that could start a payment, asked directly.
+    const homeLinks = [...(await (await fetch(server.base + '/')).text()).matchAll(/href="([^"]+)"/g)].map(m => m[1]);
+    assert.deepEqual(homeLinks.filter(h => /\/payment\/checkout/.test(h)), [], 'no link on the homepage starts a payment');
+    const ids = [...server.packages.map(p => String(p.id)), '0', '999', 'basic'];
+    const probes = [];
+    for (const id of ids) {
+      probes.push(await probe(server.base, 'GET', `/payment/checkout/${id}`));
+      probes.push(await probe(server.base, 'GET', `/packages/${id}`));
+      probes.push(await probe(server.base, 'GET', `/payment/success/${id}?session_id=cs_stand_in_1`));
+      probes.push(await probe(server.base, 'GET', `/payment/waiver/${id}`));
+    }
+    probes.push(await probe(server.base, 'POST', '/booking/create-checkout-session/1'));
+    probes.push(await probe(server.base, 'GET', '/booking/1/payment'));
+    for (const p of probes) {
+      log(`  ${p.method} ${p.address} -> ${p.status}${p.location ? ' ' + p.location : ''}`);
+      assert.ok(!/__stand-in|checkout\.stripe/.test(p.location), `${p.address} sends the visitor to a payment`);
+      assert.ok(!(p.status >= 200 && p.status < 300) || !p.address.startsWith('/payment/'), `${p.address} answers ${p.status}`);
+    }
+    for (const p of probes.filter(x => /^\/(payment\/checkout|packages)\//.test(x.address))) {
+      assert.equal(p.status, 404, `${p.address} answers 404 when no package is active`);
+    }
+    const started = await (await fetch(server.base + '/__stand-in/started')).json();
+    assert.deepEqual(started, {checkouts: 0, orders: 0}, 'no checkout started and no order written');
+    steps.push('addresses');
+
+    const line = `PASS empty: packages page shows the coming-soon block and Talk to us at 1440x900 and 375x812; ${probes.length} addresses asked, ${started.checkouts} checkouts started, ${started.orders} orders written`;
+    log(line);
+    report.results.push({group: 'empty', pass: true, steps, probes, started, line});
+  } catch (error) {
+    const line = `FAIL empty after [${steps.join(' -> ')}]: ${error.message}`;
+    log(line);
+    report.results.push({group: 'empty', pass: false, steps, error: error.message});
   } finally {
     await server.stop();
   }
