@@ -437,6 +437,17 @@ def waivers_by_email(email):
 
 # Social Media Management (Future Integration)
 
+@admin_bp.route('/readiness')
+@login_required
+@admin_required
+def readiness():
+    """Go-live readiness: one Ready / Not ready line per GAPS.md G-11 fact, no secret shown"""
+    from app.services.readiness import readiness_lines
+    lines = readiness_lines()
+    return render_template('admin/readiness.html', lines=lines,
+                           ready_count=sum(1 for line in lines if line['ready']))
+
+
 @admin_bp.route('/social')
 @login_required
 @admin_required

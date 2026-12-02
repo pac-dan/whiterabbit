@@ -121,6 +121,10 @@ class Config:
     APP_NAME = os.getenv('APP_NAME', 'Momentum Clips')
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@momentumclips.com')
     SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'support@momentumclips.com')
+
+    # Go-live facts read by the readiness page (GAPS.md G-11); both default to no
+    LEGAL_CHECKED = os.getenv('LEGAL_CHECKED', 'no')
+    SITE_URL = os.getenv('SITE_URL', '')
     
     # Retell AI Chat Widget Configuration
     RETELL_PUBLIC_KEY = os.getenv('RETELL_PUBLIC_KEY', '')
