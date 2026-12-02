@@ -195,6 +195,24 @@ def tour_question():
     return render_template('tour_question.html')
 
 
+# The service page (GAPS.md G-18): the three FAQ entries it shows, by question.
+SERVICE_FAQ_QUESTIONS = (
+    'When is my day fixed?',
+    'What if the weather or an injury stops the session?',
+    'Do I need my own lift pass and kit?',
+)
+
+
+@main_bp.route('/snowboard-filming-bansko')
+def service_page():
+    """The service page (GAPS.md G-18): what we do, the packages, the booking steps."""
+    from app.utils.seo import priced_packages
+    active = Package.get_active_packages()
+    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in FAQ_ENTRIES if e['question'] == q]
+    return render_template('service.html', packages=priced_packages(active), faq_entries=entries,
+                           structured_data=[offers_data(active)])
+
+
 @main_bp.route('/booking-terms')
 def booking_terms():
     """The booking terms page (GAPS.md G-10): the body is fixed word for word."""
