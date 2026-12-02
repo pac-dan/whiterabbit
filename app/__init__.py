@@ -215,6 +215,17 @@ def create_app(config_name=None):
     logger.info("[9/10] Creating database tables...")
     with app.app_context():
         db.create_all()
+        # Starter packages (GAPS.md G-03): only on an empty table, never in
+        # testing mode (tests call add_starter_packages() themselves).
+        if not app.testing:
+            from app.services.starter_packages import add_starter_packages
+            try:
+                added = add_starter_packages()
+                if added:
+                    logger.info("[9/10] Added %d starter packages", added)
+            except Exception as exc:
+                db.session.rollback()
+                logger.warning("[9/10] Starter packages not added: %s", exc)
     logger.info("[9/10] Database tables created successfully")
 
     # Context processor for global template variables
