@@ -221,6 +221,14 @@ def create_app(config_name=None, config_overrides=None):
     logger.info("[9/10] Creating database tables...")
     with app.app_context():
         db.create_all()
+        # Columns a model gained since its table was made (GAPS.md G-06)
+        from app.services.schema_columns import add_missing_columns
+        try:
+            added_columns = add_missing_columns(db)
+            if added_columns:
+                logger.info("[9/10] Added columns: %s", ", ".join(added_columns))
+        except Exception as exc:
+            logger.warning("[9/10] Missing columns not checked: %s", exc)
         # Starter packages (GAPS.md G-03): only on an empty table, never in
         # testing mode (tests call add_starter_packages() themselves).
         if not app.testing:
