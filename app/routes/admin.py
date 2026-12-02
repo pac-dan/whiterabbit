@@ -166,6 +166,25 @@ def set_may_post_no(booking_id):
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
 
 
+@admin_bp.route('/bookings/<int:booking_id>/send-emails-again', methods=['POST'])
+@login_required
+@admin_required
+def send_booking_emails_again(booking_id):
+    """GAPS.md G-09: staff send again whichever booking email has not gone yet."""
+    from app.services.booking_emails import send_booking_emails
+    booking = PublicBooking.query.get_or_404(booking_id)
+    if not booking.date_requested_at:
+        flash('This order has no days asked for yet, so there is nothing to send.', 'danger')
+        return redirect(url_for('admin.view_booking', booking_id=booking_id))
+    sent = send_booking_emails(booking)
+    if all(sent.values()):
+        flash('Both booking emails are sent.', 'success')
+    else:
+        unsent = ' and '.join(name for name in ('guest', 'staff') if not sent[name])
+        flash(f'The {unsent} email did not send. Check the mail settings and try again.', 'danger')
+    return redirect(url_for('admin.view_booking', booking_id=booking_id))
+
+
 @admin_bp.route('/bookings/<int:booking_id>/deliver', methods=['POST'])
 @login_required
 @admin_required
