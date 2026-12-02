@@ -54,6 +54,10 @@ class PublicBooking(db.Model):
     may_post = db.Column(db.Boolean, nullable=True)
     may_post_at = db.Column(db.DateTime, nullable=True)
 
+    # Booking emails (GAPS.md G-09): when each was sent; empty means not sent yet.
+    guest_email_sent_at = db.Column(db.DateTime, nullable=True)
+    staff_email_sent_at = db.Column(db.DateTime, nullable=True)
+
     # Status in this public flow
     status = db.Column(db.String(40), nullable=False, default='paid', index=True)
     # paid -> waiver_signed -> date_requested -> scheduled -> completed/cancelled (admin-managed after that)

@@ -8,6 +8,7 @@ from app.services.checkout_service import catalogue, access_token, order_from_to
 from app.services.bookings_kept import payments_closed
 from app.services.booking_date import read_date_form, store_date_request, RIDING_LEVELS, MAX_DAYS_AHEAD, DATE_REQUESTED
 from app.models.package import Package
+from app.services.booking_emails import send_booking_emails
 from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 import re
@@ -170,6 +171,7 @@ def book_time(package):
         if not errors:
             store_date_request(order, answers)
             db.session.commit()
+            send_booking_emails(order)  # GAPS.md G-09: a failed send never breaks the booking
             return redirect(url_for('payment.complete', package=package, token=token))
         db.session.rollback()
     calendar = pkg['calendly_url']
