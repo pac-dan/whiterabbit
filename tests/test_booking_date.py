@@ -5,6 +5,7 @@ from unittest.mock import patch
 import pytest
 from app import db
 from app.models.public_booking import PublicBooking
+from app.models.package import Package
 from app.services.checkout_service import access_token
 
 
@@ -124,3 +125,65 @@ def test_date_form_refuses_today_plus_181_but_keeps_today_and_day_180(client, ap
     assert response.status_code == 302
     db.session.refresh(order)
     assert order.status == 'date_requested' and order.first_choice_date == date.today()
+
+
+def _nothing_stored(order_id):
+    db.session.expire_all()
+    order = db.session.get(PublicBooking, order_id)
+    assert order.status != 'date_requested' and order.date_requested_at is None
+    assert order.first_choice_date is None and order.riders is None and order.riding_level is None
+    assert order.contact_phone is None and order.rider_notes is None
+
+
+def _blocked(client, package_id, token, **query):
+    params = dict(query, token=token) if token is not None else dict(query)
+    assert client.get(f'/payment/book-time/{package_id}', query_string=params).status_code == 403
+    assert client.post(f'/payment/book-time/{package_id}', query_string=query,
+                       data=dict(good_answers(), **({'token': token} if token is not None else {}))).status_code == 403
+
+
+def test_date_page_guards_unpaid_order(client, app, package):
+    app.config['STRIPE_SECRET_KEY'] = 'sk_test_isolated'
+    with patch('stripe.checkout.Session.create',
+               return_value=SimpleNamespace(id='cs_test_unpaid', url='https://checkout.stripe.com/test')):
+        assert client.get(f'/payment/checkout/{package.id}').status_code == 303
+    order = PublicBooking.query.one()
+    assert order.paid_at is None
+    _blocked(client, package.id, access_token(order))
+    _blocked(client, package.id, None)  # the checkout's session cookie alone is not enough either
+    _nothing_stored(order.id)
+
+
+def test_date_page_guards_unsigned_order(client, app, package):
+    order = paid_order(client, app, package, signed=False)
+    assert order.latest_waiver_id is None
+    _blocked(client, package.id, access_token(order))
+    _blocked(client, package.id, None)
+    _nothing_stored(order.id)
+
+
+def test_date_page_guards_another_orders_link(client, app, package):
+    order = paid_order(client, app, package)
+    other_package = Package(name='Other Package', description='Another package', price=199.0,
+                            duration=2, features='One', is_active=True, max_riders=3)
+    db.session.add(other_package)
+    db.session.commit()
+    other = PublicBooking(package_key=str(other_package.id), package_name=other_package.name,
+                          amount_cents=19900, currency='eur', status='waiver_signed',
+                          paid_at=order.paid_at, latest_waiver_id=order.latest_waiver_id,
+                          stripe_checkout_session_id='cs_test_other')
+    db.session.add(other)
+    db.session.commit()
+    good = access_token(order)
+
+    _blocked(client, package.id, access_token(other))           # another order's link on this order's page
+    _blocked(client, other_package.id, good)                     # this order's link on another order's page
+    _blocked(client, package.id, good[:-4] + 'abcd')             # a tampered link
+    _blocked(client, package.id, 'not-a-token')
+    _blocked(client, package.id, good, booking_id=str(other.id))  # a link naming another booking
+    _blocked(app.test_client(), package.id, None)                # no link at all
+    _nothing_stored(order.id)
+    _nothing_stored(other.id)
+
+    # The order's own link still opens its own page.
+    assert client.get(f'/payment/book-time/{package.id}', query_string={'token': good}).status_code == 200
