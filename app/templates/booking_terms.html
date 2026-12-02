@@ -1,0 +1,15 @@
+{% extends 'public_base.html' %}
+{% block page_title %}Booking terms{% endblock %}
+{% block meta_description %}The booking terms for Momentum Clips in Bansko: paying up front, moving a date for bad weather, closed lifts or illness, and refunds.{% endblock %}
+{% block page_content %}
+<header class="ap-intro"><div><h1>Booking terms</h1></div></header>
+<section class="ap-section booking-terms" data-booking-terms>
+<p>You pay the full price when you book.</p>
+<p>Your day is fixed only when we confirm it by email.</p>
+<p>If the weather, closed lifts, illness or injury stop the session, we move it to another day of your stay. If no other day works, write to us and we will sort it out together.</p>
+<p>You need your own lift pass, your own kit and your own insurance.</p>
+<p>We are a film crew. We do not guide, teach or supervise your riding.</p>
+<p>We post clips that show you only if you have said we may.</p>
+<p>Questions: <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
+</section>
+{% endblock %}

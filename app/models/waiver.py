@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from app.utils.clock import utc_now
 
 
 class Waiver(db.Model):
@@ -26,9 +27,13 @@ class Waiver(db.Model):
     # Waiver versioning (important if terms change)
     waiver_version = db.Column(db.String(10), nullable=False, default='1.0')
 
+    # Permission to post (GAPS.md G-08): the walk-in waiver's separate box, yes or no, and when.
+    may_post = db.Column(db.Boolean, nullable=True)
+    may_post_at = db.Column(db.DateTime, nullable=True)
+
     # Timestamps
-    signed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    signed_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
 
     # Relationship
     booking = db.relationship('Booking', backref=db.backref('waiver', uselist=False))
@@ -62,7 +67,7 @@ class Waiver(db.Model):
 
 
 # Current waiver version - increment when terms change
-CURRENT_WAIVER_VERSION = '1.0'
+CURRENT_WAIVER_VERSION = '1.1'
 
 # Waiver text - IMPORTANT: Have this reviewed by a lawyer
 WAIVER_TEXT = """
@@ -71,7 +76,7 @@ ASSUMPTION OF RISK, WAIVER OF LIABILITY, AND INDEMNITY AGREEMENT
 PLEASE READ CAREFULLY BEFORE SIGNING
 
 1. DESCRIPTION OF ACTIVITIES
-I am voluntarily participating in snowboard filming and videography services ("Services") provided by Momentum Clips ("Company"). I understand that the Services involve being filmed while snowboarding, skiing, or engaging in other snow sports activities on mountain terrain.
+I am voluntarily participating in snowboard filming and videography services ("Services") provided by Momentum Clips ("Company"). I understand that the Services involve being filmed while snowboarding, skiing, or engaging in other snow sports activities on mountain terrain. Momentum Clips is a film crew. It does not guide, teach or supervise my riding, and I choose where and how I ride.
 
 2. ASSUMPTION OF RISK
 I acknowledge and understand that participating in snow sports and being filmed while doing so involves INHERENT RISKS that cannot be eliminated regardless of the care taken to avoid injuries. These risks include, but are not limited to:
@@ -96,8 +101,8 @@ I agree to INDEMNIFY AND HOLD HARMLESS the Releasees from any loss, liability, d
 5. MEDICAL ACKNOWLEDGMENT
 I certify that I am physically fit and have no medical conditions that would prevent my full participation in snow sports activities. I understand that the Company does not provide medical insurance and that I am responsible for my own medical coverage.
 
-6. MEDIA RELEASE
-I grant Momentum Clips permission to use any photographs, video footage, or other recordings of me for promotional, commercial, or any other lawful purpose without compensation.
+6. FILM AND PHOTOS
+Momentum Clips films me in order to make my film. Momentum Clips will not post or publish footage that shows me unless I have ticked the separate permission box. I can withdraw that permission at any time by writing to Momentum Clips, and footage already posted will then be taken down.
 
 7. GOVERNING LAW
 This Agreement shall be governed by and construed in accordance with the laws of the jurisdiction where the Services are provided.

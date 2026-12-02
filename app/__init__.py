@@ -25,8 +25,12 @@ talisman = None  # Will be initialized conditionally in create_app
 limiter = None
 
 
-def create_app(config_name=None):
-    """Application factory pattern"""
+def create_app(config_name=None, config_overrides=None):
+    """Application factory pattern.
+
+    config_overrides: optional dict applied after the named config, e.g. a
+    test pointing SQLALCHEMY_DATABASE_URI at a SQLite file (GAPS.md G-06).
+    """
     import logging
     import sys
     logging.basicConfig(stream=sys.stdout, level=logging.INFO)
@@ -44,7 +48,9 @@ def create_app(config_name=None):
         app.config.from_object(config_dict[config_name])
     else:
         app.config.from_object(get_config())
-    
+    if config_overrides:
+        app.config.update(config_overrides)
+
     # Disable template caching for development
     app.config['TEMPLATES_AUTO_RELOAD'] = True
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
@@ -54,7 +60,8 @@ def create_app(config_name=None):
         from flask import request
         if request.path.startswith(('/static/vendor/', '/static/experience/')) and response.status_code in (200, 206):
             response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
-        return response
+        from app.utils.seo import robots_header
+        return robots_header(response, request.path)
 
     # Initialize extensions with app
     logger.info("[3/10] Initializing database...")
@@ -172,7 +179,7 @@ def create_app(config_name=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
 
     # Register blueprints
     logger.info("[7/10] Registering blueprints...")
@@ -215,6 +222,25 @@ def create_app(config_name=None):
     logger.info("[9/10] Creating database tables...")
     with app.app_context():
         db.create_all()
+        # Columns a model gained since its table was made (GAPS.md G-06)
+        from app.services.schema_columns import add_missing_columns
+        try:
+            added_columns = add_missing_columns(db)
+            if added_columns:
+                logger.info("[9/10] Added columns: %s", ", ".join(added_columns))
+        except Exception as exc:
+            logger.warning("[9/10] Missing columns not checked: %s", exc)
+        # Starter packages (GAPS.md G-03): only on an empty table, never in
+        # testing mode (tests call add_starter_packages() themselves).
+        if not app.testing:
+            from app.services.starter_packages import add_starter_packages
+            try:
+                added = add_starter_packages()
+                if added:
+                    logger.info("[9/10] Added %d starter packages", added)
+            except Exception as exc:
+                db.session.rollback()
+                logger.warning("[9/10] Starter packages not added: %s", exc)
     logger.info("[9/10] Database tables created successfully")
 
     # Context processor for global template variables
@@ -250,7 +276,10 @@ def create_app(config_name=None):
     @app.context_processor
     def utility_processor():
         """Make utility functions available in templates"""
+        from flask import request, has_request_context
+        from app.utils.seo import is_private_path
         return {
+            'private_page': is_private_path(request.path) if has_request_context() else False,
             'app_name': app.config['APP_NAME'],
             'support_email': app.config['SUPPORT_EMAIL']
         }

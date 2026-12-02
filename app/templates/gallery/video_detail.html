@@ -1,7 +1,7 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow, closing, video_card with context %}
-{% block page_title %}{{ video.title }} — Momentum Clips{% endblock %}
-{% block title %}{{ video.title }} — Momentum Clips{% endblock %}
+{% block page_title %}{{ (video.title ~ ' | Momentum Clips')|truncate(60, False, '…', 0) }}{% endblock %}
+{% block meta_description %}{{ (video.title ~ ': ' ~ (video.description or 'a film shot in Bansko by Momentum Clips.'))|striptags|truncate(160, False, '…', 0) }}{% endblock %}
 {% block page_content %}
 <a class="ap-back" href="{{ url_for('main.gallery') }}">← The collection</a>
 <header class="video-hero">{{ eyebrow('02',video.location_tag or 'From the mountain') }}<h1>{{ video.title }}</h1><div class="video-tags">{% for tag in [video.location_tag,video.style_tag,video.rider_level] if tag %}<span>{{ tag }}</span>{% endfor %}</div></header>

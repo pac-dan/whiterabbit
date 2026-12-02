@@ -864,7 +864,7 @@ button[type="submit"]:hover, input[type="submit"]:hover {
     
     /* Touch-friendly buttons */
     button, .btn-primary, .btn-secondary, a.btn-primary, a.btn-secondary {
-        min-height: 44px; /* iOS recommended touch target */
+        min-height: 48px; /* touch target: 48 px (job 07, B21) */
         display: inline-flex;
         align-items: center;
         justify-content: center;

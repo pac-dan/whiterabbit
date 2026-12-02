@@ -1,1 +1,2 @@
 Single-database configuration for Flask.
+Not used: tables are made by db.create_all() and new nullable columns are added at startup by app/services/schema_columns.py (GAPS.md G-06).

@@ -17,18 +17,20 @@ def validate_production_secrets():
     if env != 'production':
         return  # Only validate in production
     
+    # Only these two stop the site (GAPS.md G-11). Payment and email settings
+    # are optional: when missing they show on /admin/readiness and those
+    # features fail closed.
     required_secrets = {
         'SECRET_KEY': os.getenv('SECRET_KEY'),
         'DATABASE_URL': os.getenv('DATABASE_URL'),
-        'ANTHROPIC_API_KEY': os.getenv('ANTHROPIC_API_KEY'),
-        'MAIL_USERNAME': os.getenv('MAIL_USERNAME'),
-        'MAIL_PASSWORD': os.getenv('MAIL_PASSWORD'),
     }
     
     # Optional secrets (log warnings but don't block)
     optional_secrets = {
         'STRIPE_SECRET_KEY': os.getenv('STRIPE_SECRET_KEY'),
-        'STRIPE_PUBLISHABLE_KEY': os.getenv('STRIPE_PUBLISHABLE_KEY'),
+        'STRIPE_WEBHOOK_SECRET': os.getenv('STRIPE_WEBHOOK_SECRET'),
+        'MAIL_USERNAME': os.getenv('MAIL_USERNAME'),
+        'MAIL_PASSWORD': os.getenv('MAIL_PASSWORD'),
     }
     
     # Check for missing or placeholder values
@@ -102,11 +104,9 @@ class Config:
     ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif', 'mp4', 'mov', 'avi'}
 
     # API Keys
-    ANTHROPIC_API_KEY = os.getenv('ANTHROPIC_API_KEY')
     STRIPE_SECRET_KEY = os.getenv('STRIPE_SECRET_KEY')
     STRIPE_PUBLISHABLE_KEY = os.getenv('STRIPE_PUBLISHABLE_KEY')
     STRIPE_WEBHOOK_SECRET = os.getenv('STRIPE_WEBHOOK_SECRET')
-    AYRSHARE_API_KEY = os.getenv('AYRSHARE_API_KEY')
     VIMEO_ACCESS_TOKEN = os.getenv('VIMEO_ACCESS_TOKEN')
 
     # Email Configuration
@@ -121,21 +121,16 @@ class Config:
     APP_NAME = os.getenv('APP_NAME', 'Momentum Clips')
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@momentumclips.com')
     SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'support@momentumclips.com')
-    
-    # Retell AI Chat Widget Configuration
-    RETELL_PUBLIC_KEY = os.getenv('RETELL_PUBLIC_KEY', '')
-    RETELL_AGENT_ID = os.getenv('RETELL_AGENT_ID', '')
+
+    # Go-live facts read by the readiness page (GAPS.md G-11); both default to no
+    LEGAL_CHECKED = os.getenv('LEGAL_CHECKED', 'no')
+    SITE_URL = os.getenv('SITE_URL', '')
 
     # Security
     WTF_CSRF_ENABLED = True
     WTF_CSRF_TIME_LIMIT = None
     WTF_CSRF_CHECK_DEFAULT = True
     CORS_ORIGINS = os.getenv('CORS_ORIGINS', 'http://localhost:5000').split(',')
-
-    # Claude AI Configuration
-    CLAUDE_MODEL = 'claude-sonnet-4-5-20250929'
-    CLAUDE_MAX_TOKENS = 1024
-    CLAUDE_TEMPERATURE = 0.7
 
     # Booking System
     BOOKING_ADVANCE_DAYS = 90  # How far in advance users can book
@@ -145,9 +140,6 @@ class Config:
     # Pagination
     ITEMS_PER_PAGE = 12
     ADMIN_ITEMS_PER_PAGE = 20
-
-    # Social Media Posting Schedule
-    SOCIAL_MEDIA_TIMEZONE = 'Europe/Sofia'  # Eastern European Time for Bansko, Bulgaria
 
 
 class DevelopmentConfig(Config):
