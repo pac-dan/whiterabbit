@@ -546,7 +546,10 @@ def waiver_standalone():
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow()
+            signed_at=datetime.utcnow(),
+            # GAPS.md G-08: the same separate, optional box; unticked means no.
+            may_post=request.form.get('may_post') == 'on',
+            may_post_at=datetime.utcnow()
         )
         db.session.add(waiver)
         db.session.commit()

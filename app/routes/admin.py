@@ -154,6 +154,18 @@ def update_booking_status(booking_id):
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
 
 
+@admin_bp.route('/bookings/<int:booking_id>/may-post-no', methods=['POST'])
+@login_required
+@admin_required
+def set_may_post_no(booking_id):
+    """GAPS.md G-08: staff can set permission to post to no, never to yes."""
+    booking = PublicBooking.query.get_or_404(booking_id)
+    booking.may_post, booking.may_post_at = False, datetime.utcnow()
+    db.session.commit()
+    flash('May post: no. Clips that show this guest must not be posted.', 'success')
+    return redirect(url_for('admin.view_booking', booking_id=booking_id))
+
+
 @admin_bp.route('/bookings/<int:booking_id>/deliver', methods=['POST'])
 @login_required
 @admin_required

@@ -26,6 +26,10 @@ class Waiver(db.Model):
     # Waiver versioning (important if terms change)
     waiver_version = db.Column(db.String(10), nullable=False, default='1.0')
 
+    # Permission to post (GAPS.md G-08): the walk-in waiver's separate box, yes or no, and when.
+    may_post = db.Column(db.Boolean, nullable=True)
+    may_post_at = db.Column(db.DateTime, nullable=True)
+
     # Timestamps
     signed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
