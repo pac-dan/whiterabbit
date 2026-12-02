@@ -25,8 +25,12 @@ talisman = None  # Will be initialized conditionally in create_app
 limiter = None
 
 
-def create_app(config_name=None):
-    """Application factory pattern"""
+def create_app(config_name=None, config_overrides=None):
+    """Application factory pattern.
+
+    config_overrides: optional dict applied after the named config, e.g. a
+    test pointing SQLALCHEMY_DATABASE_URI at a SQLite file (GAPS.md G-06).
+    """
     import logging
     import sys
     logging.basicConfig(stream=sys.stdout, level=logging.INFO)
@@ -44,7 +48,9 @@ def create_app(config_name=None):
         app.config.from_object(config_dict[config_name])
     else:
         app.config.from_object(get_config())
-    
+    if config_overrides:
+        app.config.update(config_overrides)
+
     # Disable template caching for development
     app.config['TEMPLATES_AUTO_RELOAD'] = True
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
