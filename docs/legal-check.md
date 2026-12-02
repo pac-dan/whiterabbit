@@ -7,16 +7,18 @@ G-12); this run only lists it.
 
 ## Waiver
 
-- Where: `WAIVER_TEXT` and `CURRENT_WAIVER_VERSION = '1.0'` in
+- Where: `WAIVER_TEXT` and `CURRENT_WAIVER_VERSION = '1.1'` (draft for this check; waivers signed before 1.1 keep `1.0`) in
   `app/models/waiver.py`. Shown on `/waiver/<token>` (template
   `app/templates/waiver.html`) and `/waiver/standalone` (template
   `app/templates/waiver_standalone.html`). The code itself already carries the
   note "IMPORTANT: Have this reviewed by a lawyer".
 - What it says: an assumption of risk, waiver of liability and indemnity
   agreement in eight parts: description of activities (snowboard filming and
-  videography), assumption of risk, release and waiver of liability including
-  the company's negligence, indemnification, medical acknowledgment, media
-  release, governing law, acknowledgment of understanding, signed by typing a
+  videography, and that Momentum Clips is a film crew that does not direct the
+  rider), assumption of risk, release and waiver of liability including
+  the company's negligence, indemnification, medical acknowledgment, film and
+  photos (no posting without the separate permission box, GAPS.md G-07 and
+  G-08), governing law, acknowledgment of understanding, signed by typing a
   full legal name.
 - Questions for the lawyer:
   - Does a release that covers the company's own negligence hold under
@@ -24,8 +26,9 @@ G-12); this run only lists it.
   - Part 7 names "the jurisdiction where the Services are provided" rather
     than a named country. Should it name Bulgaria?
   - Is a typed full name enough as a signature for this agreement?
-  - Is the media release in part 6 (any lawful purpose, no compensation) too
-    wide, and does it need a separate opt-in under GDPR?
+  - Part 6 (film and photos) replaced the old media release in 1.1: posting
+    needs the separate, unticked permission box. Is that opt-in enough under
+    GDPR, and is the take-down promise workable?
   - Does it need a version in Bulgarian, or for minors a parent's signature?
 - If the text changes: raise `CURRENT_WAIVER_VERSION`, because signed records
   store the version they agreed to.

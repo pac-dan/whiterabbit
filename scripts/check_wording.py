@@ -17,6 +17,8 @@ What is read:
 Allowed in the two allowed places (my call: the plurals are included, because
 the G-02 page body itself says "guides or instructors" and "tours or lessons"):
 tour, tours, guide, guides, instructor, instructors, lesson, lessons.
+Also allowed anywhere, word for word only: the exact sentences in
+ALLOWED_SENTENCES (GAPS.md G-13: the waiver 1.1 sentence of G-07).
 
 Usage: python scripts/check_wording.py   (runs from any working folder)
 """
@@ -52,6 +54,13 @@ ALLOWED_RE = re.compile(
     re.IGNORECASE,
 )
 MASK = '▢'
+
+# Exact sentences GAPS.md G-13 allows anywhere they appear, word for word.
+# G-07: the one sentence added to section 1 of waiver 1.1.
+ALLOWED_SENTENCES = (
+    'Momentum Clips is a film crew. It does not guide, teach or supervise my riding, '
+    'and I choose where and how I ride.',
+)
 
 # Templates a visitor never sees: staff pages, emails (plan 2 and 3, GAPS.md G-12),
 # signed-in booking and profile pages, and the legacy homepages kept for plan 4 (G-07).
@@ -103,6 +112,13 @@ def faq_entry_spans(source, link_markers):
         if any(marker in m.group(0) for marker in link_markers):
             spans.append((m.start(), m.end()))
     return spans
+
+
+def mask_sentences(source):
+    """Mask the banned words inside the exact sentences G-13 allows (G-07)."""
+    for sentence in ALLOWED_SENTENCES:
+        source = source.replace(sentence, BANNED_RE.sub(lambda m: MASK * len(m.group(0)), sentence))
+    return source
 
 
 def mask_allowed(source, spans):
@@ -186,7 +202,7 @@ def check_routes(failures):
                 source = mask_allowed(source, [(0, len(source))])
             else:
                 source = mask_allowed(source, faq_entry_spans(source, [TOUR_ROUTE]))
-            text = html_text(source)
+            text = html_text(mask_sentences(source))
             words = find_banned(text)
             if words:
                 failures.append((f'route {route}', words, snippets(text)))
@@ -204,7 +220,7 @@ def check_templates(failures):
             source = mask_allowed(source, [(0, len(source))])
         else:
             source = mask_allowed(source, faq_entry_spans(source, [TOUR_ROUTE, 'main.tour_question']))
-        text = html_text(strip_jinja(source))
+        text = html_text(mask_sentences(strip_jinja(source)))
         words = find_banned(text)
         if words:
             failures.append((f'template {rel}', words, snippets(text)))
