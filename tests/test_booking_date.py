@@ -187,3 +187,71 @@ def test_date_page_guards_another_orders_link(client, app, package):
 
     # The order's own link still opens its own page.
     assert client.get(f'/payment/book-time/{package.id}', query_string={'token': good}).status_code == 200
+
+
+def _admin_login(client, admin):
+    from flask import g
+    g.pop('_login_user', None)
+    with client.session_transaction() as session:
+        session['_user_id'] = str(admin.id)
+        session['_fresh'] = True
+
+
+def _day_text(day):
+    return day.strftime('%a %d %b %Y')
+
+
+def test_admin_booking_page_shows_every_date_answer(client, app, package, admin_user):
+    order = paid_order(client, app, package)
+    answers = good_answers(notes='Two of us, one on a splitboard. <b>bold</b>')
+    assert client.post(f'/payment/book-time/{package.id}',
+                       data=dict(answers, token=access_token(order))).status_code == 302
+
+    staff = app.test_client()
+    _admin_login(staff, admin_user)
+    page = staff.get(f'/admin/bookings/{order.id}')
+    text = page.get_data(as_text=True)
+    assert page.status_code == 200
+    for label in ('Days asked for', 'First choice of day', 'Second choice', 'How many riders',
+                  'How do you ride?', 'Phone or WhatsApp', 'Anything we should know?', 'Asked on'):
+        assert label in text
+    assert _day_text(date.today() + timedelta(days=10)) in text
+    assert _day_text(date.today() + timedelta(days=11)) in text
+    assert '>2<' in text
+    assert 'Comfortable on blue and red runs' in text
+    assert '+359 88 123 4567' in text
+    assert 'Two of us, one on a splitboard. &lt;b&gt;bold&lt;/b&gt;' in text  # shown, never run as HTML
+    assert 'date requested' in text
+    assert '<option value="date_requested" selected>' in text  # the status the order really has
+
+
+def test_admin_booking_page_marks_missing_optional_answers(client, app, package, admin_user):
+    order = paid_order(client, app, package)
+    assert client.post(f'/payment/book-time/{package.id}', data=dict(
+        good_answers(second_choice='', phone='', notes='', riders='1'), token=access_token(order))).status_code == 302
+    staff = app.test_client()
+    _admin_login(staff, admin_user)
+    text = staff.get(f'/admin/bookings/{order.id}').get_data(as_text=True)
+    assert _day_text(date.today() + timedelta(days=10)) in text
+    assert text.count('Not given') == 3  # second choice, phone, note
+
+
+def test_admin_booking_page_before_the_date_form(client, app, package, admin_user):
+    order = paid_order(client, app, package)
+    staff = app.test_client()
+    _admin_login(staff, admin_user)
+    text = staff.get(f'/admin/bookings/{order.id}').get_data(as_text=True)
+    assert 'No days asked for yet.' in text
+
+
+def test_admin_saving_notes_keeps_date_requested(client, app, package, admin_user):
+    order = paid_order(client, app, package)
+    assert client.post(f'/payment/book-time/{package.id}',
+                       data=dict(good_answers(), token=access_token(order))).status_code == 302
+    staff = app.test_client()
+    _admin_login(staff, admin_user)
+    staff.post(f'/admin/bookings/{order.id}/update-status',
+               data={'status': 'date_requested', 'admin_notes': 'Called them'})
+    db.session.refresh(order)
+    assert order.status == 'date_requested' and order.admin_notes == 'Called them'
+    assert order.first_choice_date == date.today() + timedelta(days=10)

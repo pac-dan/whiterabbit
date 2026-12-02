@@ -130,11 +130,14 @@ def update_booking_status(booking_id):
     new_status = request.form.get('status')
     admin_notes = request.form.get('admin_notes')
 
-    if new_status not in ('paid', 'waiver_signed', 'scheduled', 'cancelled') or not booking.paid_at:
+    if new_status not in ('paid', 'waiver_signed', 'date_requested', 'scheduled', 'cancelled') or not booking.paid_at:
         flash('Choose a valid status for a verified paid order.', 'danger')
         return redirect(url_for('admin.view_booking', booking_id=booking_id))
     if new_status == 'waiver_signed' and not booking.latest_waiver_id:
         flash('This order has no signed waiver.', 'danger')
+        return redirect(url_for('admin.view_booking', booking_id=booking_id))
+    if new_status == 'date_requested' and not booking.date_requested_at:
+        flash('This order has no days asked for yet.', 'danger')
         return redirect(url_for('admin.view_booking', booking_id=booking_id))
     if new_status == 'scheduled':
         try:
