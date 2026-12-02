@@ -14,6 +14,7 @@
 <label>Phone or WhatsApp, so we can find you on the day (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone', '') }}"></label>
 <label>Anything we should know? (optional)<textarea name="notes" maxlength="1000" rows="4">{{ form.get('notes', '') }}</textarea></label>
 <button class="exp-button" type="submit">Ask for this day ↗</button>
+<p><a class="ap-text-link" href="{{ url_for('main.privacy') }}">How we keep your details ↗</a></p>
 </form>
 {% if calendly_url %}<section class="workflow-panel"><p>You can also pick a time in our booking calendar. We still confirm your day by email.</p><a class="exp-button" href="{{ calendly_url }}" target="_blank" rel="noopener">Open booking calendar ↗</a></section>{% endif %}
 {% endblock %}

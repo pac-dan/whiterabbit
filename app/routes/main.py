@@ -191,6 +191,12 @@ def booking_terms():
     return render_template('booking_terms.html')
 
 
+@main_bp.route('/privacy')
+def privacy():
+    """The privacy page (GAPS.md G-17): what the site stores and why. Draft for the legal check."""
+    return render_template('privacy.html')
+
+
 @main_bp.route('/showcase')
 def showcase():
     """The showcase switch (GAPS.md G-10): the homepage journey with no booking parts.
