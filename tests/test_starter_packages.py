@@ -101,3 +101,68 @@ def test_starter_runs_once_at_startup_outside_testing(tmp_path, monkeypatch):
         assert Decimal(Package.query.filter_by(name='Hosted Weekend').one().price) == Decimal('1500.00')
         db.session.remove()
         db.engine.dispose()
+
+
+def _admin_client(app):
+    from app.models.user import User
+    admin = User(email='owner@example.com', name='Owner', is_admin=True)
+    admin.set_password('ownerpass123')
+    db.session.add(admin)
+    db.session.commit()
+    client = app.test_client()
+    with client.session_transaction() as session:
+        session['_user_id'] = str(admin.id)
+        session['_fresh'] = True
+    return client
+
+
+def _package_form(**changes):
+    data = dict(name='Unpriced Session', description='Not priced yet', price='0',
+                duration='2', max_riders='4', video_count='2', display_order='0',
+                features='', calendly_url='', is_active='on')
+    return data | changes
+
+
+def test_unpriced_package_cannot_be_made_active_in_admin(app):
+    client = _admin_client(app)
+    response = client.post('/admin/packages/new', data=_package_form())
+    assert response.status_code == 200
+    assert b'Set a price before publishing' in response.data
+    assert Package.query.count() == 0
+    # Saved as a draft (not active) it is fine.
+    draft = _package_form()
+    draft.pop('is_active')
+    assert client.post('/admin/packages/new', data=draft).status_code == 302
+    package = Package.query.one()
+    assert package.is_active is False and Decimal(package.price) == 0
+    # Publishing it while still at 0 is refused and leaves it inactive.
+    response = client.post(f'/admin/packages/{package.id}/edit', data=_package_form())
+    assert b'Set a price before publishing' in response.data
+    db.session.expire_all()
+    assert Package.query.one().is_active is False
+
+
+def test_unpriced_package_cannot_be_bought(app):
+    package = Package(name='Zero', description='Zero priced', price=Decimal('0'),
+                      duration=2, is_active=True)
+    db.session.add(package)
+    db.session.commit()
+    client = app.test_client()
+    assert client.get(f'/payment/checkout/{package.id}').status_code == 404
+    package.is_active = False
+    package.price = Decimal('220.00')
+    db.session.commit()
+    assert client.get(f'/payment/checkout/{package.id}').status_code == 404
+
+
+def test_unpriced_packages_page_shows_coming_soon_with_none_active(app):
+    add_starter_packages()
+    for package in Package.query.all():
+        package.is_active = False
+    db.session.commit()
+    page = app.test_client().get('/packages')
+    assert page.status_code == 200
+    text = page.get_data(as_text=True)
+    assert 'Session details are coming soon' in text
+    assert 'Talk to us' in text
+    assert 'Plateau Session' not in text

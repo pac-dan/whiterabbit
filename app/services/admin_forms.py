@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 SCHEMAS = {
  'package': [
   ('name','Session name','text',3,100,''),('description','Description','textarea',1,2000,''),
-  ('price','Price (EUR)','price',1,100000,150),('duration','Duration (hours)','number',1,480,2),
+  ('price','Price (EUR)','price',0,100000,150),('duration','Duration (hours)','number',1,480,2),
   ('features','Features (comma separated)','textarea',0,3000,''),('max_riders','Maximum riders','number',1,20,1),
   ('video_count','Edited videos','number',1,50,1),('display_order','Display order','number',0,9999,0),
   ('thumbnail_url','Cover image URL','url',0,255,''),('calendly_url','Calendly booking URL (optional)','calendar',0,500,''),
@@ -49,6 +49,8 @@ def validate_record(kind, form):
                     if typ == 'calendar' and (parsed.hostname != 'calendly.com' or len(parsed.path.strip('/').split('/')) < 2): raise ValueError()
             values[key] = value
         except (ValueError, InvalidOperation): errors.append(f'Check {label.lower()}.')
+    if kind == 'package' and values.get('is_active') and values.get('price') == 0:
+        errors.append('Set a price before publishing')
     if kind == 'video' and values.get('is_comparison'):
         if not values.get('before_youtube_id') or not values.get('after_youtube_id'):
             errors.append('Both video IDs are required for a comparison.')
