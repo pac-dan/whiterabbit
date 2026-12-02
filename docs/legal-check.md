@@ -1,6 +1,6 @@
 # Legal check: wording waiting for review
 
-Three pieces of public wording need a lawyer's reading before launch. None of
+Four pieces of public wording need a lawyer's reading before launch. None of
 them has had one yet. This list says where each lives, what it says and what
 to ask about. Changing the waiver is plan 2 work (BRIEF.md off limits, GAPS.md
 G-12); this run only lists it.
@@ -63,3 +63,43 @@ G-12); this run only lists it.
     given the pages use the name Bansko and show the real mountain?
   - Does filming on the lift company's slopes for money need its permission,
     whatever the website says?
+
+## Privacy
+
+- Where: route `/privacy` (`app/routes/main.py`, template
+  `app/templates/privacy.html`), linked from the footer of every public page
+  (`app/templates/base.html`), both waiver pages and the date page. Wording
+  set by GAPS.md G-17; checked by `tests/test_privacy_page.py`. Draft for this
+  check.
+- What it says: what the site stores and why, taken from the models: the name
+  and email a guest gives when booking; the answers on the date page (days
+  asked for, riders, riding style, phone if given, note); the signed waiver
+  with the typed name, email, time, internet address and browser; whether
+  posting is allowed and when that was said; contact and feedback messages;
+  newsletter addresses with their sign-up time. Card details go to Stripe and
+  never reach the site. Sticker scans are counted per day with nothing about
+  the visitor. One cookie keeps a booking in progress; none is used for
+  tracking. Films kept on YouTube load from YouTube only when play is
+  pressed. To see, correct or delete details, write to the support address
+  (`SUPPORT_EMAIL`).
+- What it leaves out on purpose (GAPS.md G-17): who the seller is, their
+  address, and how long details are kept. These are the questions below.
+- Questions for the lawyer:
+  - Who is the seller and data controller the page must name: a company (its
+    registered name and number) or the owners as individuals?
+  - What postal address must the page give for the seller, and must it name
+    a contact person for data questions?
+  - How long may each kind of detail be kept: bookings and date-page answers,
+    signed waivers (which may be needed if a claim is made years later),
+    posting permissions, contact and feedback messages, newsletter
+    addresses? Should the page state each period?
+  - Is "write to the support address" enough to meet GDPR requests to see,
+    correct or delete details, and must the page also name the right to
+    complain to the Bulgarian data protection authority (or the one where the
+    guest lives)?
+  - Does keeping the internet address and browser with a signed waiver or
+    feedback need a stated legal reason on the page?
+  - Is one cookie that keeps a booking in progress free of any consent
+    banner, as a strictly necessary cookie?
+  - Must Stripe and YouTube be named as recipients or processors, and does
+    either one move details outside the EU in a way the page must mention?
