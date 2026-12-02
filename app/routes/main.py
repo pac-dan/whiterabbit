@@ -185,6 +185,12 @@ def tour_question():
     return render_template('tour_question.html')
 
 
+@main_bp.route('/booking-terms')
+def booking_terms():
+    """The booking terms page (GAPS.md G-10): the body is fixed word for word."""
+    return render_template('booking_terms.html')
+
+
 @main_bp.route('/showcase')
 def showcase():
     """The showcase switch (GAPS.md G-10): the homepage journey with no booking parts.
