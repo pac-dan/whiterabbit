@@ -1,7 +1,7 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow, video_card with context %}
-{% block page_title %}{{ package.name }} — Momentum Clips{% endblock %}
-{% block title %}{{ package.name }} — Momentum Clips{% endblock %}
+{% block page_title %}{{ (package.name ~ ' | Momentum Clips')|truncate(60, False, '…', 0) }}{% endblock %}
+{% block meta_description %}{{ (package.name ~ ': ' ~ (package.description or 'snowboard filming in Bansko with your own film crew for the day.'))|striptags|truncate(160, False, '…', 0) }}{% endblock %}
 {% block page_content %}
 <a class="ap-back" href="{{ url_for('main.packages') }}">← All sessions</a>
 <div class="detail-layout"><div>{{ eyebrow('01', 'Your session / Bansko') }}<h1>{{ package.name }}</h1><p class="detail-description">{{ package.description }}</p>

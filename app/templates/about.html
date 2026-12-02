@@ -1,7 +1,7 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow, closing with context %}
-{% block page_title %}Our Story — Momentum Clips{% endblock %}
-{% block title %}Our Story — Momentum Clips{% endblock %}
+{% block page_title %}About Us: Your Own Film Crew in Bansko | Momentum Clips{% endblock %}
+{% block meta_description %}Who Momentum Clips are: an independent film crew in Bansko who film snowboarders and skiers on the mountain and edit the day into a film.{% endblock %}
 {% block page_content %}
 <header class="ap-intro"><div>{{ eyebrow('04','Our story / Based in Bansko') }}<h1>For the love<br>of the run.</h1></div><p>Snowboarders behind the camera. Riders at heart. We know the feeling you’re trying to keep.</p></header>
 <section class="story-grid"><figure class="story-image"><img src="{{ url_for('static',filename='images/hero_2.jpg') }}" alt="Snowboarding in the mountains"><figcaption>Bansko, Bulgaria / Our home mountain</figcaption></figure><div class="story-copy"><p class="ap-eyebrow">MORE THAN A CAMERA ON THE SLOPE</p><h2>The mountain<br>is our studio.</h2><p>Momentum Clips started with a simple idea: everyone deserves to have their best moments on the slopes captured professionally.</p><p>Based in Bansko, Bulgaria, we bring together a love of snowboarding, professional filming equipment and a careful eye for the edit. From first turns to a favourite line, we’re here to tell your story.</p><p>We follow the riding, notice the little moments and turn a day on the mountain into something you can take home.</p><a class="ap-text-link" href="{{ url_for('main.gallery') }}">See it through our lens ↗</a></div></section>
