@@ -51,7 +51,7 @@ def dashboard():
 
     # Get revenue statistics
     revenue_cents = db.session.query(func.coalesce(func.sum(PublicBooking.amount_cents), 0))\
-        .filter(PublicBooking.status.in_(['paid', 'waiver_signed', 'scheduled', 'completed']))\
+        .filter(PublicBooking.status.in_(['paid', 'waiver_signed', 'date_requested', 'scheduled', 'completed']))\
         .scalar()
     total_revenue = float(revenue_cents or 0) / 100.0
 
