@@ -26,7 +26,7 @@ await fs.mkdir(shots, {recursive: true});
 
 const flagAt = process.argv.indexOf('--group');
 const group = flagAt > -1 ? process.argv[flagAt + 1] : 'all';
-const GROUPS = {flow: checkFlow};
+const GROUPS = {flow: checkFlow, phone: checkPhone};
 const chosen = group === 'all' ? Object.keys(GROUPS) : [group];
 if (!chosen.every(name => GROUPS[name])) {
   console.error(`Unknown group "${group}". Groups: ${Object.keys(GROUPS).join(', ')}, all`);
@@ -106,6 +106,73 @@ const isoDay = offset => {
 };
 const longDay = iso => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', {day: '2-digit', month: 'long', year: 'numeric'});
 
+// ---------- the walk shared by flow and phone ---------------------------------
+// From the packages page to the confirmation page. atStep(page, name) runs on
+// each page once it is filled in, just before its button is pressed.
+async function walkToConfirmation(page, server, pkg, size, steps, atStep) {
+  // 1. The packages page, then the package page.
+  await page.goto(server.base + '/packages', {waitUntil: 'load'});
+  assert.match(await page.locator('main, #page-content').first().innerText(), new RegExp(pkg.name, "i"));
+  if (atStep) await atStep(page, 'packages');
+  await page.locator(`a[href="/packages/${pkg.id}"]`).first().click();
+  await page.waitForURL(`**/packages/${pkg.id}`);
+  await page.screenshot({path: path.join(shots, `${size}-1-package.png`), fullPage: true});
+  if (atStep) await atStep(page, 'package');
+  steps.push('package');
+
+  // 2. Book this session -> the payment stand-in -> back as a paid order.
+  await page.getByRole('link', {name: /Book this session/}).first().click();
+  await page.waitForURL('**/__stand-in/checkout/**');
+  assert.match(await page.locator('[data-amount]').innerText(), new RegExp(`${pkg.name}: EUR ${pkg.price.toFixed(2)}`));
+  await page.screenshot({path: path.join(shots, `${size}-2-pay-stand-in.png`), fullPage: true});
+  if (atStep) await atStep(page, 'pay-stand-in');
+  await page.locator('#stand-in-pay').click();
+  await page.waitForURL('**/payment/waiver/**');
+  steps.push('pay (stand-in)');
+
+  // 3. The waiver.
+  await noindex(page);
+  assert.match(await page.locator('.workflow-shell').innerText(), new RegExp(`€${pkg.price.toFixed(2)}`));
+  const waiverForm = page.locator('form:has([name="legal_name_typed"])');
+  await waiverForm.locator('[name="legal_name_typed"]').fill('Flow Check Rider');
+  await waiverForm.locator('[name="email"]').fill('rider@booking-check.test');
+  await waiverForm.locator('[name="agree_to_terms"]').check();
+  assert.equal(await waiverForm.locator('[name="may_post"]').isChecked(), false, 'posting box starts unticked');
+  await page.screenshot({path: path.join(shots, `${size}-3-waiver.png`), fullPage: true});
+  if (atStep) await atStep(page, 'waiver');
+  await waiverForm.locator('[type="submit"], button').last().click();
+  await page.waitForURL('**/payment/book-time/**');
+  steps.push('waiver');
+
+  // 4. The date page.
+  await noindex(page);
+  const first = isoDay(12), second = isoDay(13);
+  await page.locator('[name="first_choice"]').fill(first);
+  await page.locator('[name="second_choice"]').fill(second);
+  await page.locator('[name="riders"]').fill('3');
+  await page.getByLabel('Comfortable on blue and red runs').check();
+  await page.locator('[name="phone"]').fill('+359 000 000 000');
+  await page.locator('[name="notes"]').fill('Two of us ride switch.');
+  await page.screenshot({path: path.join(shots, `${size}-4-date.png`), fullPage: true});
+  if (atStep) await atStep(page, 'date');
+  await page.getByRole('button', {name: /Ask for this day/}).click();
+  await page.waitForURL('**/payment/complete/**');
+  steps.push('date');
+
+  // 5. The confirmation page: what was bought, the amount, the days, the line.
+  await noindex(page);
+  const receipt = await page.locator('.workflow-shell').innerText();
+  assert.match(receipt, new RegExp(pkg.name, "i"));
+  assert.match(receipt, new RegExp(`€${pkg.price.toFixed(2)}`));
+  assert.ok(receipt.includes(longDay(first)) && receipt.includes(longDay(second)), `days asked for are shown: ${receipt}`);
+  assert.match(receipt, /We will confirm your day by email\. Nothing is fixed until we do\./);
+  assert.doesNotMatch(receipt, /confirmed/i);
+  await page.screenshot({path: path.join(shots, `${size}-5-confirmation.png`), fullPage: true});
+  if (atStep) await atStep(page, 'confirmation');
+  steps.push('confirmation');
+  return {first, second};
+}
+
 // ---------- group: flow --------------------------------------------------------
 async function checkFlow(browser) {
   for (const viewport of VIEWS) {
@@ -117,61 +184,7 @@ async function checkFlow(browser) {
       const pkg = server.packages.find(p => p.active && p.price > 0);
       assert.ok(pkg, 'the catalogue has a priced, active package');
       const {context, page} = await openPage(browser, viewport, server.base, errors);
-
-      // 1. The packages page, then the package page.
-      await page.goto(server.base + '/packages', {waitUntil: 'load'});
-      assert.match(await page.locator('main, #page-content').first().innerText(), new RegExp(pkg.name, "i"));
-      await page.locator(`a[href="/packages/${pkg.id}"]`).first().click();
-      await page.waitForURL(`**/packages/${pkg.id}`);
-      await page.screenshot({path: path.join(shots, `${size}-1-package.png`), fullPage: true});
-      steps.push('package');
-
-      // 2. Book this session -> the payment stand-in -> back as a paid order.
-      await page.getByRole('link', {name: /Book this session/}).first().click();
-      await page.waitForURL('**/__stand-in/checkout/**');
-      assert.match(await page.locator('[data-amount]').innerText(), new RegExp(`${pkg.name}: EUR ${pkg.price.toFixed(2)}`));
-      await page.screenshot({path: path.join(shots, `${size}-2-pay-stand-in.png`), fullPage: true});
-      await page.locator('#stand-in-pay').click();
-      await page.waitForURL('**/payment/waiver/**');
-      steps.push('pay (stand-in)');
-
-      // 3. The waiver.
-      await noindex(page);
-      assert.match(await page.locator('.workflow-shell').innerText(), new RegExp(`€${pkg.price.toFixed(2)}`));
-      const waiverForm = page.locator('form:has([name="legal_name_typed"])');
-      await waiverForm.locator('[name="legal_name_typed"]').fill('Flow Check Rider');
-      await waiverForm.locator('[name="email"]').fill('rider@booking-check.test');
-      await waiverForm.locator('[name="agree_to_terms"]').check();
-      assert.equal(await waiverForm.locator('[name="may_post"]').isChecked(), false, 'posting box starts unticked');
-      await page.screenshot({path: path.join(shots, `${size}-3-waiver.png`), fullPage: true});
-      await waiverForm.locator('[type="submit"], button').last().click();
-      await page.waitForURL('**/payment/book-time/**');
-      steps.push('waiver');
-
-      // 4. The date page.
-      await noindex(page);
-      const first = isoDay(12), second = isoDay(13);
-      await page.locator('[name="first_choice"]').fill(first);
-      await page.locator('[name="second_choice"]').fill(second);
-      await page.locator('[name="riders"]').fill('3');
-      await page.getByLabel('Comfortable on blue and red runs').check();
-      await page.locator('[name="phone"]').fill('+359 000 000 000');
-      await page.locator('[name="notes"]').fill('Two of us ride switch.');
-      await page.screenshot({path: path.join(shots, `${size}-4-date.png`), fullPage: true});
-      await page.getByRole('button', {name: /Ask for this day/}).click();
-      await page.waitForURL('**/payment/complete/**');
-      steps.push('date');
-
-      // 5. The confirmation page: what was bought, the amount, the days, the line.
-      await noindex(page);
-      const receipt = await page.locator('.workflow-shell').innerText();
-      assert.match(receipt, new RegExp(pkg.name, "i"));
-      assert.match(receipt, new RegExp(`€${pkg.price.toFixed(2)}`));
-      assert.ok(receipt.includes(longDay(first)) && receipt.includes(longDay(second)), `days asked for are shown: ${receipt}`);
-      assert.match(receipt, /We will confirm your day by email\. Nothing is fixed until we do\./);
-      assert.doesNotMatch(receipt, /confirmed/i);
-      await page.screenshot({path: path.join(shots, `${size}-5-confirmation.png`), fullPage: true});
-      steps.push('confirmation');
+      const {first, second} = await walkToConfirmation(page, server, pkg, size, steps);
       await context.close();
 
       // 6. What was stored, and the two captured emails.
@@ -226,6 +239,99 @@ async function checkFlow(browser) {
     } finally {
       await server.stop();
     }
+  }
+}
+
+// ---------- group: phone -------------------------------------------------------
+// At 375x812 every step of the booking fits: no sideways scroll, and every
+// visible button (buttons, submit inputs and links drawn as buttons) is at
+// least 48 px tall.
+const BUTTONS = 'button, input[type="submit"], input[type="button"], [role="button"], summary, .exp-button, .exp-book, #stand-in-pay, [class*="btn"]';
+
+async function measureFit(page) {
+  return page.evaluate(selector => {
+    const doc = document.documentElement;
+    window.scrollTo(10000, window.scrollY);
+    const scrolledX = window.scrollX;
+    window.scrollTo(0, 0);
+    const width = doc.clientWidth;
+    const wide = [...document.body.querySelectorAll('*')].filter(el => {
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      // Off the right edge, unless inside its own sideways-scrolling box
+      // (a wide table may scroll inside itself without moving the page).
+      let box = el.parentElement, ownScroller = false;
+      while (box && box !== document.body) {
+        if (['auto', 'scroll'].includes(getComputedStyle(box).overflowX)) { ownScroller = true; break; }
+        box = box.parentElement;
+      }
+      return r.width > 0 && r.height > 0 && style.visibility !== 'hidden' && r.right > width + 1 && !ownScroller && !el.closest('[aria-hidden="true"]');
+    }).slice(0, 5).map(el => `${el.tagName.toLowerCase()}.${[...el.classList].join('.')} (right edge ${Math.round(el.getBoundingClientRect().right)})`);
+    // Text runs too: a bare text node pushed past the edge is clipped, not scrolled.
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node && wide.length < 5; node = walker.nextNode()) {
+      const parent = node.parentElement;
+      if (!node.textContent.trim() || !parent || parent.closest('[aria-hidden="true"], script, style, noscript')) continue;
+      const style = getComputedStyle(parent);
+      if (style.visibility === 'hidden' || style.display === 'none') continue;
+      let box = parent, ownScroller = false;
+      while (box && box !== document.body) {
+        if (['auto', 'scroll'].includes(getComputedStyle(box).overflowX)) { ownScroller = true; break; }
+        box = box.parentElement;
+      }
+      if (ownScroller) continue;
+      const range = document.createRange(); range.selectNodeContents(node);
+      const r = range.getBoundingClientRect();
+      if (r.width > 0 && r.height > 0 && r.right > width + 1) wide.push(`text "${node.textContent.trim().slice(0, 30)}" (right edge ${Math.round(r.right)})`);
+    }
+    const buttons = [...document.querySelectorAll(selector)].filter(el => {
+      const r = el.getBoundingClientRect();
+      const style = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && style.visibility !== 'hidden' && style.display !== 'none';
+    }).map(el => ({text: (el.innerText || el.value || el.getAttribute('aria-label') || el.tagName).trim().replace(/\s+/g, ' ').slice(0, 40),
+                   height: Math.round(el.getBoundingClientRect().height * 10) / 10}));
+    return {viewport: window.innerWidth, clientWidth: width, scrollWidth: doc.scrollWidth, scrolledX, wide, buttons};
+  }, BUTTONS);
+}
+
+async function checkPhone(browser) {
+  const viewport = {width: 375, height: 812};
+  const size = `${viewport.width}x${viewport.height}`;
+  const server = await startServer();
+  const errors = [];
+  const steps = [];
+  const pages = [];
+  try {
+    const pkg = server.packages.find(p => p.active && p.price > 0);
+    assert.ok(pkg, 'the catalogue has a priced, active package');
+    const {context, page} = await openPage(browser, viewport, server.base, errors);
+    await walkToConfirmation(page, server, pkg, `phone-${size}`, steps, async (current, name) => {
+      const fit = await measureFit(current);
+      const short = fit.buttons.filter(b => b.height < 48);
+      const line = `  ${name.padEnd(13)} scrollWidth ${fit.scrollWidth} / width ${fit.clientWidth}, sideways scroll ${fit.scrolledX}px; ` +
+        `${fit.wide.length} elements off the right edge; ${fit.buttons.length} buttons, smallest ${fit.buttons.length ? Math.min(...fit.buttons.map(b => b.height)) : '-'} px` +
+        (fit.buttons.length ? ` (${fit.buttons.map(b => `"${b.text}" ${b.height}`).join(', ')})` : '');
+      log(line);
+      pages.push({step: name, url: current.url(), ...fit});
+      assert.equal(fit.scrolledX, 0, `${name}: the page scrolls sideways by ${fit.scrolledX}px (too wide: ${fit.wide.join(', ')})`);
+      assert.ok(fit.scrollWidth <= fit.clientWidth, `${name}: content is ${fit.scrollWidth}px wide on a ${fit.clientWidth}px screen (${fit.wide.join(', ')})`);
+      assert.deepEqual(fit.wide, [], `${name}: content runs off the right edge of the screen (clipped, not scrolled)`);
+      assert.ok(fit.buttons.length > 0 || name === 'packages', `${name}: no button found to measure`);
+      assert.deepEqual(short, [], `${name}: buttons under 48 px tall`);
+    });
+    await context.close();
+    assert.equal(pages.length, 6, `six steps measured: ${pages.map(p => p.step).join(', ')}`);
+    assert.deepEqual(errors, [], 'no console error, page error, failed answer or outside request');
+    const line = `PASS phone ${size}: ${pages.map(p => p.step).join(' -> ')}; no sideways scroll on any step; every button at least 48 px tall; ${errors.length} console errors`;
+    log(line);
+    report.results.push({group: 'phone', size, pass: true, steps, pages, line});
+  } catch (error) {
+    const line = `FAIL phone ${size} after [${steps.join(' -> ')}]: ${error.message}`;
+    log(line);
+    if (errors.length) log('  errors: ' + errors.join(' | '));
+    report.results.push({group: 'phone', size, pass: false, steps, pages, error: error.message, errors});
+  } finally {
+    await server.stop();
   }
 }
 

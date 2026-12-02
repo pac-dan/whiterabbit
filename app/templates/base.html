@@ -223,7 +223,7 @@
                     <form method="POST" action="{{ url_for('main.newsletter_subscribe') }}" class="flex">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <input type="email" name="email" aria-label="Newsletter email address" maxlength="120" placeholder="Your email" required class="flex-1 px-3 sm:px-4 py-2 text-sm sm:text-base rounded-l-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]">
-                        <button type="submit" class="bg-[#00D4FF] px-3 sm:px-4 py-2 rounded-r-lg hover:bg-[#00B8E6] transition">
+                        <button type="submit" aria-label="Subscribe" class="bg-[#00D4FF] px-3 sm:px-4 py-2 rounded-r-lg hover:bg-[#00B8E6] transition">
                             <i class="fas fa-arrow-right"></i>
                         </button>
                     </form>
