@@ -90,8 +90,11 @@ machine.
   adding real films and photos.
 - [Film journey](docs/video-journey.md) and
   [texture and motion](docs/texture-and-motion.md): how the homepage is built.
-- [Architecture](docs/development/architecture.md) and
-  [deployment](docs/deployment/platforms.md).
+
+The older notes under `docs/development/`, `docs/deployment/` and
+`docs/getting-started/` describe the app before the October clean-up (the
+retired AI, social posting and phone services and their keys). They are not
+current; follow this README and the docs above instead.
 
 ## Contact
 
