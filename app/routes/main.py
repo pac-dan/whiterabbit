@@ -614,6 +614,13 @@ def health_check():
         health_status['services']['database'] = f'error: {str(e)}'
         health_status['status'] = 'unhealthy'
     
+    # GAPS.md G-06: whether bookings survive a restart
+    try:
+        from app.services.bookings_kept import bookings_are_kept
+        health_status['bookings_kept'] = bookings_are_kept()
+    except Exception:
+        health_status['bookings_kept'] = False
+
     # Return appropriate status code
     status_code = 200 if health_status['status'] == 'healthy' else 503
     

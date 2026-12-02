@@ -5,6 +5,7 @@ from app.models.public_booking import PublicBooking
 from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app.models.public_booking_waiver import PublicBookingWaiver
 from app.services.checkout_service import catalogue, access_token, order_from_token, verify_payment
+from app.services.bookings_kept import payments_closed
 from urllib.parse import urlencode
 import re
 import stripe
@@ -44,6 +45,8 @@ def checkout(package):
         abort(404)
     order = None
     try:
+        if payments_closed():  # GAPS.md G-06: never take a payment the database will lose
+            raise ValueError('Bookings are not being kept')
         gateway = _stripe()
         order = PublicBooking(package_key=str(pkg['id']), package_name=pkg['name'],
                               amount_cents=pkg['price'], currency='eur', status='pending')

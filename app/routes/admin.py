@@ -21,6 +21,7 @@ from sqlalchemy.exc import IntegrityError
 from app.services.admin_forms import SCHEMAS, validate_record
 from app.models.package_schedule import PackageSchedule
 from app.services.email_service import EmailService
+from app.services.bookings_kept import payments_closed
 from urllib.parse import urlparse
 
 admin_bp = Blueprint('admin', __name__)
@@ -71,6 +72,7 @@ def dashboard():
 
     return render_template(
         'admin/dashboard.html',
+        bookings_not_kept=payments_closed(),
         total_users=total_users,
         total_bookings=total_bookings,
         total_videos=total_videos,
