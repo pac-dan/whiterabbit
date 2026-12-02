@@ -1,3 +1,19 @@
 {% extends 'workflow_base.html' %}
-{% block page_title %}Arrange your session — Momentum Clips{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">03 / YOUR TIME ON THE MOUNTAIN</p><h1>Let's find your time.</h1><section class="workflow-panel"><h2>{{ pkg.name }}</h2><p>Payment received. Waiver signed. Your reference is MC-{{ booking.id }}.</p>{% if calendly_url %}<p>Choose a time in our booking calendar. Your calendar confirmation is the record of your scheduled session.</p><a class="exp-button" href="{{ calendly_url }}" target="_blank" rel="noopener">Open booking calendar ↗</a>{% else %}<p>This session is arranged directly with the team. Contact us with your preferred dates and reference; we will confirm your time with you.</p><a class="exp-button" href="{{ url_for('main.contact', subject='Session MC-' ~ booking.id ~ ': preferred dates') }}">Arrange my session ↗</a>{% endif %}<p><a class="ap-text-link" href="{{ url_for('payment.complete', package=package_key, token=token) }}">View payment & waiver receipt →</a></p></section>{% endblock %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block page_title %}Ask for your day — Momentum Clips{% endblock %}
+{% block workflow %}<p class="ap-eyebrow">03 / YOUR DAY ON THE MOUNTAIN</p><h1>Which day would you like?</h1>
+<section class="workflow-panel"><h2>{{ pkg.name }}</h2><p>Payment received. Waiver signed. Your reference is MC-{{ booking.id }}.</p><p>Tell us the day you would like. We will confirm your day by email. Nothing is fixed until we do.</p></section>
+{% if errors %}<div class="workflow-panel" role="alert"><h2>Please check your answers</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="workflow-panel" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="token" value="{{ token }}">
+<label>First choice of day<input name="first_choice" type="date" required min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('first_choice', '') }}"></label>
+<label>Second choice (optional)<input name="second_choice" type="date" min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('second_choice', '') }}"></label>
+<label>How many riders<input name="riders" type="number" required min="1" max="{{ max_riders }}" step="1" inputmode="numeric" value="{{ form.get('riders', '') }}"></label>
+<fieldset><legend>How do you ride?</legend>{% for level in riding_levels %}<label class="check"><input type="radio" name="riding_level" value="{{ level }}" required{% if form.get('riding_level') == level %} checked{% endif %}>{{ level }}</label>{% endfor %}</fieldset>
+<label>Phone or WhatsApp, so we can find you on the day (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone', '') }}"></label>
+<label>Anything we should know? (optional)<textarea name="notes" maxlength="1000" rows="4">{{ form.get('notes', '') }}</textarea></label>
+<button class="exp-button" type="submit">Ask for this day ↗</button>
+</form>
+{% if calendly_url %}<section class="workflow-panel"><p>You can also pick a time in our booking calendar. We still confirm your day by email.</p><a class="exp-button" href="{{ calendly_url }}" target="_blank" rel="noopener">Open booking calendar ↗</a></section>{% endif %}
+{% endblock %}

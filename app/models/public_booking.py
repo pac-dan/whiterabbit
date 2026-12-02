@@ -41,9 +41,18 @@ class PublicBooking(db.Model):
     calendly_timezone = db.Column(db.String(100), nullable=True)
     calendly_location = db.Column(db.String(255), nullable=True)
 
+    # Date form answers (GAPS.md G-04). Asked for, never a confirmed day.
+    first_choice_date = db.Column(db.Date, nullable=True)
+    second_choice_date = db.Column(db.Date, nullable=True)
+    riders = db.Column(db.Integer, nullable=True)
+    riding_level = db.Column(db.String(60), nullable=True)
+    contact_phone = db.Column(db.String(30), nullable=True)
+    rider_notes = db.Column(db.Text, nullable=True)
+    date_requested_at = db.Column(db.DateTime, nullable=True)
+
     # Status in this public flow
     status = db.Column(db.String(40), nullable=False, default='paid', index=True)
-    # paid -> waiver_signed -> scheduled -> completed/cancelled (admin-managed after that)
+    # paid -> waiver_signed -> date_requested -> scheduled -> completed/cancelled (admin-managed after that)
 
     # Admin-managed fields
     admin_notes = db.Column(db.Text, nullable=True)

@@ -6,6 +6,9 @@ from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app.models.public_booking_waiver import PublicBookingWaiver
 from app.services.checkout_service import catalogue, access_token, order_from_token, verify_payment
 from app.services.bookings_kept import payments_closed
+from app.services.booking_date import read_date_form, store_date_request, RIDING_LEVELS, MAX_DAYS_AHEAD, DATE_REQUESTED
+from app.models.package import Package
+from datetime import date, timedelta
 from urllib.parse import urlencode
 import re
 import stripe
@@ -142,15 +145,38 @@ def cancelled():
     return redirect(url_for('main.packages'))
 
 
-@payment_bp.route('/book-time/<package>')
+def _saved_answers(order):
+    day = lambda value: value.isoformat() if value else ''
+    return {'first_choice': day(order.first_choice_date), 'second_choice': day(order.second_choice_date),
+            'riders': str(order.riders or ''), 'riding_level': order.riding_level or '',
+            'phone': order.contact_phone or '', 'notes': order.rider_notes or ''}
+
+
+@payment_bp.route('/book-time/<package>', methods=['GET', 'POST'])
 def book_time(package):
+    """The date page (GAPS.md G-04): the booking becomes "date requested", never confirmed."""
     order = _order(package, signed=True)
     pkg = _snapshot(order)
+    token = access_token(order)
+    if order.status not in ('waiver_signed', DATE_REQUESTED):
+        return redirect(url_for('payment.complete', package=package, token=token))
+    product = db.session.get(Package, int(order.package_key)) if order.package_key.isdigit() else None
+    max_riders = (product.max_riders if product else None) or 1
+    errors = []
+    if request.method == 'POST':
+        answers, errors = read_date_form(request.form, max_riders)
+        if not errors:
+            store_date_request(order, answers)
+            db.session.commit()
+            return redirect(url_for('payment.complete', package=package, token=token))
+        db.session.rollback()
     calendar = pkg['calendly_url']
     if calendar:
         calendar += ('&' if '?' in calendar else '?') + urlencode({'name': order.customer_name, 'email': order.customer_email})
-    return render_template('payment/book_time.html', pkg=pkg, package_key=package,
-                           calendly_url=calendar, token=access_token(order), booking=order)
+    return render_template('payment/book_time.html', pkg=pkg, package_key=package, calendly_url=calendar,
+                           token=token, booking=order, errors=errors, max_riders=max_riders,
+                           riding_levels=RIDING_LEVELS, form=request.form if request.method == 'POST' else _saved_answers(order),
+                           today=date.today(), last_day=date.today() + timedelta(days=MAX_DAYS_AHEAD)), (400 if errors else 200)
 
 
 @payment_bp.route('/complete/<package>')
