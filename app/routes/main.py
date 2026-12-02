@@ -8,6 +8,7 @@ from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app import db, limiter, csrf
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
+from app.utils.clock import utc_now
 import re
 import hashlib
 
@@ -478,7 +479,7 @@ def waiver_submit(token):
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow()
+            signed_at=utc_now()
         )
         db.session.add(waiver)
         
@@ -562,10 +563,10 @@ def waiver_standalone():
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow(),
+            signed_at=utc_now(),
             # GAPS.md G-08: the same separate, optional box; unticked means no.
             may_post=request.form.get('may_post') == 'on',
-            may_post_at=datetime.utcnow()
+            may_post_at=utc_now()
         )
         db.session.add(waiver)
         db.session.commit()

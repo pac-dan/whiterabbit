@@ -4,6 +4,7 @@ A booking is "date requested" after this form, never "confirmed": staff fix
 the real day in the admin.
 """
 from datetime import date, datetime, timedelta
+from app.utils.clock import utc_now
 
 RIDING_LEVELS = (
     'First week on a board',
@@ -77,5 +78,5 @@ def read_date_form(form, max_riders, today=None):
 def store_date_request(order, answers):
     for name, value in answers.items():
         setattr(order, name, value)
-    order.date_requested_at = datetime.utcnow()
+    order.date_requested_at = utc_now()
     order.status = DATE_REQUESTED

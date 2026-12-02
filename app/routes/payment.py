@@ -10,6 +10,7 @@ from app.services.booking_date import read_date_form, store_date_request, RIDING
 from app.models.package import Package
 from app.services.booking_emails import send_booking_emails
 from datetime import date, datetime, timedelta
+from app.utils.clock import utc_now
 from urllib.parse import urlencode
 import re
 import stripe
@@ -135,7 +136,7 @@ def waiver(package):
             order.customer_name, order.customer_email = name, email
             order.latest_waiver_id, order.status = signed.id, 'waiver_signed'
             # GAPS.md G-08: the separate, optional box; unticked means no.
-            order.may_post, order.may_post_at = request.form.get('may_post') == 'on', datetime.utcnow()
+            order.may_post, order.may_post_at = request.form.get('may_post') == 'on', utc_now()
             db.session.add(PublicBookingWaiver(public_booking_id=order.id, waiver_id=signed.id))
             db.session.commit()
             return redirect(url_for('payment.book_time', package=package, token=access_token(order)))

@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from app.utils.clock import utc_now
 
 
 class Package(db.Model):
@@ -37,8 +38,8 @@ class Package(db.Model):
     gallery_images = db.Column(db.Text, nullable=True)  # JSON array of image URLs
 
     # Timestamps
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     # Relationships
     bookings = db.relationship('Booking', backref='package', lazy='dynamic')

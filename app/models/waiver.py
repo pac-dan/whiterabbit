@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from app.utils.clock import utc_now
 
 
 class Waiver(db.Model):
@@ -31,8 +32,8 @@ class Waiver(db.Model):
     may_post_at = db.Column(db.DateTime, nullable=True)
 
     # Timestamps
-    signed_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    signed_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
 
     # Relationship
     booking = db.relationship('Booking', backref=db.backref('waiver', uselist=False))

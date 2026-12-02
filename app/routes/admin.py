@@ -16,6 +16,7 @@ from app.utils.validators import (
     validate_text_length, sanitize_string
 )
 from datetime import datetime, timedelta
+from app.utils.clock import utc_now
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from app.services.admin_forms import SCHEMAS, validate_record
@@ -58,7 +59,7 @@ def dashboard():
     # Get upcoming bookings
     upcoming_bookings = PublicBooking.query.filter(
         PublicBooking.calendly_event_start.isnot(None),
-        PublicBooking.calendly_event_start >= datetime.utcnow()
+        PublicBooking.calendly_event_start >= utc_now()
     ).order_by(PublicBooking.calendly_event_start.asc()).limit(10).all()
 
     # Get recent bookings
@@ -160,7 +161,7 @@ def update_booking_status(booking_id):
 def set_may_post_no(booking_id):
     """GAPS.md G-08: staff can set permission to post to no, never to yes."""
     booking = PublicBooking.query.get_or_404(booking_id)
-    booking.may_post, booking.may_post_at = False, datetime.utcnow()
+    booking.may_post, booking.may_post_at = False, utc_now()
     db.session.commit()
     flash('May post: no. Clips that show this guest must not be posted.', 'success')
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
@@ -201,7 +202,7 @@ def deliver_booking(booking_id):
         flash('Delivery already sent. Select resend to send it again.', 'info')
     elif EmailService().send_email(to=booking.customer_email, subject='Your Momentum Clips films', body=f'Your films for {booking.package_name}:\n\n{booking.video_links}\n\nThank you for riding with us.'):
         booking.status = 'completed'
-        booking.delivered_at = datetime.utcnow()
+        booking.delivered_at = utc_now()
         db.session.commit()
         flash('Film links emailed to the customer.', 'success')
     else:

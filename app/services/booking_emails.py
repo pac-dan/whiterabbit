@@ -6,6 +6,7 @@ staff_email_sent_at). A failed send leaves that time empty and never breaks
 the booking; staff can send again from the admin booking page.
 """
 from datetime import datetime
+from app.utils.clock import utc_now
 
 from flask import current_app, render_template, url_for
 from flask_mail import Message
@@ -75,11 +76,11 @@ def send_booking_emails(order):
     """
     facts = email_facts(order)
     if not order.guest_email_sent_at and _send(order.customer_email, GUEST_SUBJECT, 'booking_guest', facts):
-        order.guest_email_sent_at = datetime.utcnow()
+        order.guest_email_sent_at = utc_now()
     if not order.staff_email_sent_at and _send(current_app.config.get('ADMIN_EMAIL'),
                                                STAFF_SUBJECT.format(package=order.package_name),
                                                'booking_staff', facts):
-        order.staff_email_sent_at = datetime.utcnow()
+        order.staff_email_sent_at = utc_now()
     try:
         db.session.commit()
     except Exception as exc:

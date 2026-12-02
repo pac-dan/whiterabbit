@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from app.utils.clock import utc_now
 
 
 class PublicBooking(db.Model):
@@ -67,8 +68,8 @@ class PublicBooking(db.Model):
     video_links = db.Column(db.Text, nullable=True)  # JSON/text of links
     delivered_at = db.Column(db.DateTime, nullable=True)
 
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, index=True)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now, index=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     def __repr__(self):
         return f"<PublicBooking {self.id} {self.package_key} {self.status}>"
