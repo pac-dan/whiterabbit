@@ -7,7 +7,7 @@
     <!-- Search and link previews (GAPS.md G-18): one title, one description, one canonical address per page -->
     {% set canonical_url = (config.SITE_URL.rstrip('/') if config.SITE_URL else request.url_root.rstrip('/')) ~ request.path %}
     <meta name="description" content="{% block meta_description %}Snowboard filming in Bansko by Momentum Clips: your own film crew for the day on the mountain.{% endblock %}">
-    <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if showcase else 'index, follow' }}{% endblock %}">
+    <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if showcase or private_page else 'index, follow' }}{% endblock %}">
     <link rel="canonical" href="{{ canonical_url }}">
 
     <!-- Open Graph / Facebook -->

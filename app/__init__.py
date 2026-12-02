@@ -60,7 +60,8 @@ def create_app(config_name=None, config_overrides=None):
         from flask import request
         if request.path.startswith(('/static/vendor/', '/static/experience/')) and response.status_code in (200, 206):
             response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
-        return response
+        from app.utils.seo import robots_header
+        return robots_header(response, request.path)
 
     # Initialize extensions with app
     logger.info("[3/10] Initializing database...")
@@ -275,7 +276,10 @@ def create_app(config_name=None, config_overrides=None):
     @app.context_processor
     def utility_processor():
         """Make utility functions available in templates"""
+        from flask import request, has_request_context
+        from app.utils.seo import is_private_path
         return {
+            'private_page': is_private_path(request.path) if has_request_context() else False,
             'app_name': app.config['APP_NAME'],
             'support_email': app.config['SUPPORT_EMAIL']
         }

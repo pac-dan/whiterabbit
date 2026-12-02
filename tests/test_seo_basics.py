@@ -99,3 +99,98 @@ def test_pages_long_package_name_and_text_are_cut_to_the_limits(client, app):
     assert 0 < len(_title(html)) <= 60
     desc = _meta(html, 'name', 'description')
     assert len(desc) == 1 and 0 < len(desc[0]) <= 160
+
+
+# ---- Run with -k private: noindex on private pages, robots.txt and the sitemap (G-18) ----
+
+from unittest.mock import patch  # noqa: E402
+
+from app.services.checkout_service import access_token  # noqa: E402
+from tests.test_functional_admin import login  # noqa: E402
+from tests.test_functional_commerce import payload, start  # noqa: E402
+
+NOINDEX = 'noindex, nofollow'
+
+
+def _private(response, path):
+    assert response.headers.get('X-Robots-Tag') == NOINDEX, (path, response.status_code)
+    if response.status_code == 200 and response.mimetype == 'text/html':
+        html = response.get_data(as_text=True)
+        assert _meta(html, 'name', 'robots') == [NOINDEX], path
+
+
+def test_private_payment_steps_carry_noindex(client, app, sample_package):
+    pid = sample_package.id
+    order, _ = start(client, app, sample_package)
+    with patch('stripe.checkout.Session.retrieve', return_value=payload(order)):
+        _private(client.get(f'/payment/success/{pid}?session_id=cs_test_order'), 'success')
+    waiver = client.get(f'/payment/waiver/{pid}')
+    assert waiver.status_code == 200
+    _private(waiver, 'waiver')
+    client.post(f'/payment/waiver/{pid}', data={'legal_name_typed': 'Test Rider',
+                                                'email': 'rider@example.test', 'agree_to_terms': 'on'})
+    token = access_token(order)
+    for path in [f'/payment/book-time/{pid}?token={token}', f'/payment/complete/{pid}?token={token}']:
+        r = client.get(path)
+        assert r.status_code == 200, path
+        _private(r, path)
+    for path in [f'/payment/checkout/{pid}', '/payment/cancelled', '/payment/complete/999?token=x']:
+        _private(client.get(path), path)
+
+
+def test_private_admin_login_showcase_and_sticker_carry_noindex(client, app, admin_user):
+    for path in ['/auth/login', '/auth/forgot-password', '/auth/register', '/auth/reset-password/bad',
+                 '/showcase', '/s/', '/s/abc']:
+        _private(client.get(path), path)
+    for path in ['/showcase', '/auth/login']:
+        assert client.get(path).status_code == 200, path
+    _private(client.get('/admin/'), 'admin before login')
+    login(client, admin_user)
+    for path in ['/admin/', '/admin/bookings', '/admin/packages', '/admin/readiness']:
+        r = client.get(path)
+        assert r.status_code == 200, path
+        _private(r, path)
+
+
+def test_private_error_pages_carry_noindex(client, app):
+    def boom():
+        raise RuntimeError('test')
+    app.add_url_rule('/boom-for-test', 'boom_for_test', boom)
+    app.config['PROPAGATE_EXCEPTIONS'] = False
+    for path, code in [('/no-such-page', 404), ('/gallery/99999', 404), ('/boom-for-test', 500)]:
+        r = client.get(path)
+        assert r.status_code == code, path
+        _private(r, path)
+        assert _meta(r.get_data(as_text=True), 'name', 'robots') == [NOINDEX], path
+
+
+def test_private_public_pages_carry_no_noindex_header(client, seo_site):
+    for path in seo_site:
+        r = client.get(path)
+        assert r.status_code == 200 and 'X-Robots-Tag' not in r.headers, path
+
+
+def test_private_robots_txt_matches_g18(client, app):
+    app.config['SITE_URL'] = SITE + '/'
+    r = client.get('/robots.txt')
+    assert r.status_code == 200 and r.mimetype == 'text/plain'
+    lines = [line.strip() for line in r.get_data(as_text=True).splitlines() if line.strip()]
+    assert lines[:2] == ['User-agent: *', 'Allow: /']
+    assert [line for line in lines if line.startswith('Disallow:')] == [
+        'Disallow: /admin', 'Disallow: /auth', 'Disallow: /payment', 'Disallow: /s/', 'Disallow: /api']
+    assert lines[-1] == f'Sitemap: {SITE}/sitemap.xml'
+    assert len(lines) == 8
+
+
+def test_private_sitemap_lists_every_indexable_page_and_nothing_else(client, app, seo_site):
+    from app import db as _db
+    from app.models.package import Package as _Package
+    hidden = _Package(name='Hidden', description='Not offered', price=10, duration=1, is_active=False)
+    _db.session.add(hidden)
+    _db.session.commit()
+    r = client.get('/sitemap.xml')
+    assert r.status_code == 200 and r.mimetype == 'application/xml'
+    locs = re.findall(r'<loc>([^<]*)</loc>', r.get_data(as_text=True))
+    assert len(locs) == len(set(locs))
+    assert set(locs) == {SITE + path for path in seo_site}
+    assert f'{SITE}/packages/{hidden.id}' not in locs
