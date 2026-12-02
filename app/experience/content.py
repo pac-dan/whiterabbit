@@ -84,8 +84,8 @@ EXPERIENCE = {
               'height': 2.5, 'board_node': 'Snowboard', 'poses': None},
     'beats': [
         {'label': '4K follow-cam', 'media': {'type': 'video', 'src': None}},
-        {'label': 'Drone shots', 'media': {'type': 'video', 'src': None}},
-        {'label': 'Edited the same day', 'media': {'type': 'image', 'src': None}},
+        {'label': 'Wide shots', 'media': {'type': 'video', 'src': None}},
+        {'label': 'Edited for you', 'media': {'type': 'image', 'src': None}},
     ],
     'ring': {
         'title': 'Recent edits', 'source': 'videos', 'count': 12,
@@ -165,5 +165,5 @@ def build_experience(videos, packages, gallery_url, package_url):
                           youtube_id=video.youtube_id, link=f'{gallery_url}/{video.id}', concept=False))
     data['films']['cards'] = films
     data['packages'] = [dict(name=p.name, price=float(p.price), duration=p.duration,
-                            features=p.to_dict()['features'][:3], link=package_url(p.id)) for p in packages]
+                            duration_text=p.duration_text, features=p.feature_list[:3], link=package_url(p.id)) for p in packages]
     return data

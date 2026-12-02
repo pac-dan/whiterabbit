@@ -7,7 +7,8 @@ SCHEMAS = {
  'package': [
   ('name','Session name','text',3,100,''),('description','Description','textarea',1,2000,''),
   ('price','Price (EUR)','price',0,100000,150),('duration','Duration (hours)','number',1,480,2),
-  ('features','Features (comma separated)','textarea',0,3000,''),('max_riders','Maximum riders','number',1,20,1),
+  ('duration_label','Duration shown on the site (optional, e.g. "Two days, about 3 hours each")','text',0,120,''),
+  ('features','Features (one per line)','textarea',0,3000,''),('max_riders','Maximum riders','number',1,20,1),
   ('video_count','Edited videos','number',1,50,1),('display_order','Display order','number',0,9999,0),
   ('thumbnail_url','Cover image URL','url',0,255,''),('calendly_url','Calendly booking URL (optional)','calendar',0,500,''),
   ('includes_drone','Includes drone footage','checkbox',0,0,False),('includes_editing','Includes editing','checkbox',0,0,True),

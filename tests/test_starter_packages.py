@@ -166,3 +166,98 @@ def test_unpriced_packages_page_shows_coming_soon_with_none_active(app):
     assert 'Session details are coming soon' in text
     assert 'Talk to us' in text
     assert 'Plateau Session' not in text
+
+
+# --- B4: the duration label, and no drone or delivery-time promise ---------
+
+import re
+
+PUBLIC_PAGES = ('/', '/about', '/gallery', '/packages', '/testimonials',
+                '/contact', '/faq', '/is-this-a-snowboard-tour', '/feedback')
+# The one FAQ answer that mentions a drone says there is none.
+NO_DRONE_FAQ = 'Do you film with a drone? Not at the moment. We film from the snow, riding with you.'
+DELIVERY_TIME = re.compile(
+    r'within\s+\d|\d+\s*(?:-|–|to)\s*\d+\s*(?:hours?|hrs?|days?)\b|\b\d+\s*(?:hr|hour|day)s?\s+delivery'
+    r'|same[- ]day|delivered (?:within|in)\s+\d|\bfast delivery|edited the same day|immediately after your session',
+    re.I)
+
+
+def _visible_text(html):
+    html = re.sub(r'<(script|style)\b[^>]*>.*?</\1>', ' ', html, flags=re.S | re.I)
+    html = re.sub(r'<[^>]+>', ' ', html)
+    from html import unescape
+    return re.sub(r'\s+', ' ', unescape(html))
+
+
+def _plain_packages(label_first=True):
+    """Packages whose own feature lines promise nothing, so only the site's
+    wording is under test."""
+    first = Package(name='Label Session', description='A morning on the plateau',
+                    price=Decimal('220.00'), duration=6, max_riders=4, video_count=2,
+                    display_order=1, is_active=True, includes_drone=False,
+                    features='An edited film\nOne vertical cut, for your phone',
+                    duration_label='Two days, about 3 hours each' if label_first else None)
+    second = Package(name='Hours Session', description='An afternoon',
+                     price=Decimal('300.00'), duration=3, max_riders=2, video_count=1,
+                     display_order=2, is_active=True, includes_drone=False,
+                     features='An edited film')
+    db.session.add_all([first, second])
+    db.session.commit()
+    return first, second
+
+
+def test_label_replaces_hours_on_public_pages(app):
+    first, second = _plain_packages()
+    client = app.test_client()
+    packages = _visible_text(client.get('/packages').get_data(as_text=True))
+    assert 'Two days, about 3 hours each' in packages
+    assert '6 hours on the mountain' not in packages.lower()
+    assert '3 hours on the mountain' in packages.lower()
+    detail = _visible_text(client.get(f'/packages/{first.id}').get_data(as_text=True))
+    assert 'Two days, about 3 hours each' in detail
+    assert '6 HOURS' not in detail.upper().replace('ABOUT 3 HOURS', '')
+    assert '3 hours' in _visible_text(client.get(f'/packages/{second.id}').get_data(as_text=True))
+    home = _visible_text(client.get('/').get_data(as_text=True))
+    assert 'Two days, about 3 hours each' in home
+    assert '/ 6 hours' not in home
+    # A feature with a comma stays one feature.
+    assert 'One vertical cut, for your phone' in packages
+
+
+def test_label_is_editable_in_admin_and_in_the_api(app):
+    client = _admin_client(app)
+    form = _package_form(name='Labelled Session', price='220',
+                         duration_label='Two days, about 3 hours each')
+    assert client.post('/admin/packages/new', data=form).status_code == 302
+    package = Package.query.filter_by(name='Labelled Session').one()
+    assert package.duration_label == 'Two days, about 3 hours each'
+    page = client.get(f'/admin/packages/{package.id}/edit').get_data(as_text=True)
+    assert 'name="duration_label"' in page and 'Two days, about 3 hours each' in page
+    api = client.get('/api/packages').get_json()
+    rows = api if isinstance(api, list) else api.get('packages', api)
+    assert any(row.get('duration_label') == 'Two days, about 3 hours each' for row in rows)
+
+
+def test_label_public_pages_promise_no_drone_and_no_delivery_time(app):
+    first, second = _plain_packages()
+    client = app.test_client()
+    pages = list(PUBLIC_PAGES) + [f'/packages/{first.id}', f'/packages/{second.id}']
+    for url in pages:
+        response = client.get(url)
+        assert response.status_code == 200, url
+        text = _visible_text(response.get_data(as_text=True))
+        assert 'drone' not in text.replace(NO_DRONE_FAQ, '').lower(), url
+        match = DELIVERY_TIME.search(text)
+        assert match is None, (url, match and text[max(0, match.start() - 60):match.end() + 40])
+    raw = client.get('/packages').get_data(as_text=True)
+    assert 'Follow-cam &amp; drone' not in raw and 'Follow-cam & drone' not in raw
+
+
+def test_label_drone_shown_only_when_the_package_includes_it(app):
+    first, _ = _plain_packages()
+    client = app.test_client()
+    assert 'Drone' not in _visible_text(client.get(f'/packages/{first.id}').get_data(as_text=True))
+    first.includes_drone = True
+    db.session.commit()
+    assert 'Drone footage included' in _visible_text(
+        client.get(f'/packages/{first.id}').get_data(as_text=True))
