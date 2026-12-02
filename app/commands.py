@@ -1,4 +1,4 @@
-﻿"""Explicit operator commands; never seed a publicly known administrator."""
+"""Explicit operator commands; never seed a publicly known administrator."""
 import click
 from app import db
 from app.models.user import User
@@ -22,8 +22,14 @@ def register_commands(app):
 
     @app.cli.command('service-readiness')
     def readiness():
-        import json
-        uri=app.config['SQLALCHEMY_DATABASE_URI']
-        click.echo(json.dumps({'database_kind':uri.split(':',1)[0], 'ephemeral_sqlite':uri.startswith('sqlite') and '/tmp/' in uri,
-             'configuration_present':{k:bool(app.config.get(k)) for k in ['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','MAIL_USERNAME','MAIL_PASSWORD']},
-             'provider_connections_verified':False},indent=2))
+        """Print the readiness page's lines (GAPS.md G-11), never a secret value."""
+        from app.services.readiness import readiness_lines
+        lines = readiness_lines(app)
+        for line in lines:
+            click.echo(f"{line['status']:<9} | {line['label']}")
+            if line['note']:
+                click.echo(f"          | {line['note']}")
+            if line['todo']:
+                click.echo(f"          | To do: {line['todo']}")
+        ready = sum(1 for line in lines if line['ready'])
+        click.echo(f'{ready} of {len(lines)} ready. Provider connections are not checked by this command.')

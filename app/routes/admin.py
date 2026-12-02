@@ -448,15 +448,6 @@ def readiness():
                            ready_count=sum(1 for line in lines if line['ready']))
 
 
-@admin_bp.route('/social')
-@login_required
-@admin_required
-def social_media():
-    """Social media management dashboard"""
-    # TODO: Integrate with Ayrshare API
-
-    return render_template('admin/social.html')
-
 @admin_bp.route('/inquiries', methods=['GET', 'POST'])
 @login_required
 @admin_required
