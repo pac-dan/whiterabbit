@@ -24,40 +24,9 @@
     <meta name="twitter:description" content="{{ self.meta_description() }}">
     <meta name="twitter:image" content="{{ self.og_image() }}">
 
-    <!-- JSON-LD Structured Data for Local Business (not on the showcase, which is kept out of search) -->
-    {% if not showcase %}<script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>
-    {
-        "@context": "https://schema.org",
-        "@type": "LocalBusiness",
-        "name": "Momentum Clips",
-        "image": "{{ url_for('static', filename='images/hero_2.jpg', _external=True) }}",
-        "description": "Professional snowboard video production services in Bansko, Bulgaria. We capture your moments on the mountain with 4K cameras and careful editing.",
-        "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Bansko",
-            "addressCountry": "Bulgaria"
-        },
-        "telephone": "+353873684392",
-        "priceRange": "$$",
-        "geo": {
-            "@type": "GeoCoordinates",
-            "latitude": "41.8367",
-            "longitude": "23.4870"
-        },
-        "url": "{{ request.url_root }}",
-        "sameAs": [
-            "{{ SOCIAL_INSTAGRAM }}",
-            "{{ SOCIAL_TIKTOK }}",
-            "{{ SOCIAL_YOUTUBE }}"
-        ],
-        "openingHours": "Mo-Su",
-        "areaServed": {
-            "@type": "Place",
-            "name": "Bansko, Bulgaria"
-        },
-        "serviceType": ["Video Production", "Snowboard Photography", "Action Sports Videography"]
-    }
-    </script>{% endif %}
+    <!-- Data search engines read (GAPS.md G-18): JSON-LD from real values only, set per page -->
+    {% if not showcase and structured_data is defined and structured_data %}{% for block in structured_data %}<script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ block|tojson }}</script>
+    {% endfor %}{% endif %}
     
     <title>{% block page_title %}Momentum Clips{% endblock %}</title>
 

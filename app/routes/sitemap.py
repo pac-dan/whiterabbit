@@ -6,12 +6,12 @@ allows everything except the addresses in app.utils.seo.ROBOTS_DISALLOW and
 names the sitemap. Both build addresses from SITE_URL (the request's own
 address when it is unset), the same way the canonical tags do.
 """
-from flask import Blueprint, render_template, make_response, url_for, current_app, request
+from flask import Blueprint, render_template, make_response, url_for
 
 from app.models.package import Package
 from app.models.video import Video
 from app.utils.clock import utc_now
-from app.utils.seo import ROBOTS_DISALLOW
+from app.utils.seo import ROBOTS_DISALLOW, site_root
 
 seo_bp = Blueprint('seo', __name__)
 
@@ -28,11 +28,6 @@ STATIC_PAGES = (
     ('main.booking_terms', '0.4', 'yearly'),
     ('main.privacy', '0.3', 'yearly'),
 )
-
-
-def _site_root():
-    site = current_app.config.get('SITE_URL') or ''
-    return (site or request.url_root).rstrip('/')
 
 
 def _day(value):
@@ -54,7 +49,7 @@ def indexable_urls():
 
 @seo_bp.route('/sitemap.xml')
 def sitemap():
-    root = _site_root()
+    root = site_root()
     pages = [{'loc': root + path, 'lastmod': lastmod, 'priority': priority, 'changefreq': freq}
              for path, lastmod, priority, freq in indexable_urls()]
     response = make_response(render_template('sitemap.xml', pages=pages))
@@ -66,7 +61,7 @@ def sitemap():
 def robots():
     lines = ['User-agent: *', 'Allow: /']
     lines += [f'Disallow: {path}' for path in ROBOTS_DISALLOW]
-    lines += ['', f'Sitemap: {_site_root()}/sitemap.xml', '']
+    lines += ['', f'Sitemap: {site_root()}/sitemap.xml', '']
     response = make_response('\n'.join(lines))
     response.headers['Content-Type'] = 'text/plain'
     return response

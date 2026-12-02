@@ -194,3 +194,121 @@ def test_private_sitemap_lists_every_indexable_page_and_nothing_else(client, app
     assert len(locs) == len(set(locs))
     assert set(locs) == {SITE + path for path in seo_site}
     assert f'{SITE}/packages/{hidden.id}' not in locs
+
+
+# ---- Run with -k data: the JSON-LD blocks (G-18), real values only ----
+
+import json  # noqa: E402
+
+from app.utils.faq import FAQ_ENTRIES  # noqa: E402
+from app.utils.seo import faq_data_entries  # noqa: E402
+
+INVENTED_KEYS = {'telephone', 'streetAddress', 'aggregateRating', 'review', 'geo', 'openingHours',
+                 'priceRange', 'postalCode', 'email'}
+
+
+def _ld_blocks(html):
+    blocks = re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', html, re.S)
+    return [json.loads(b) for b in blocks]
+
+
+def _keys(value):
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield k
+            yield from _keys(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _keys(v)
+
+
+def _no_invented_values(block):
+    assert not INVENTED_KEYS & set(_keys(block)), block
+    text = json.dumps(block)
+    assert '{{' not in text and '{%' not in text and 'None' not in text, text
+
+
+def test_data_homepage_names_the_business_and_bansko(client, app, sample_package):
+    app.config['SITE_URL'] = SITE + '/'
+    blocks = _ld_blocks(client.get('/').get_data(as_text=True))
+    assert len(blocks) == 1
+    business = blocks[0]
+    _no_invented_values(business)
+    assert business['@context'] == 'https://schema.org'
+    assert business['@type'] == 'LocalBusiness'
+    assert business['name'] == 'Momentum Clips'
+    assert business['url'] == SITE + '/'
+    assert business['areaServed']['name'] == 'Bansko, Bulgaria'
+    assert business['areaServed']['address'] == {
+        '@type': 'PostalAddress', 'addressLocality': 'Bansko', 'addressCountry': 'BG'}
+    for link in business.get('sameAs', []):
+        assert link.startswith('https://'), link
+
+
+def test_data_packages_offers_match_the_active_priced_packages(client, app, sample_package):
+    app.config['SITE_URL'] = SITE + '/'
+    second = Package(name='Hosted Weekend', description='Two days', price=880, duration=16, is_active=True)
+    hidden = Package(name='Hidden', description='Not offered', price=10, duration=1, is_active=False)
+    free = Package(name='Free look', description='No price', price=0, duration=1, is_active=True)
+    db.session.add_all([second, hidden, free])
+    db.session.commit()
+
+    blocks = _ld_blocks(client.get('/packages').get_data(as_text=True))
+    assert len(blocks) == 1
+    service = blocks[0]
+    _no_invented_values(service)
+    assert service['@type'] == 'Service'
+    assert service['areaServed']['name'] == 'Bansko, Bulgaria'
+    assert service['provider']['url'] == SITE + '/'
+
+    expected = {(p.name, '%.2f' % float(p.price), f'{SITE}/packages/{p.id}')
+                for p in Package.query.filter_by(is_active=True).all() if float(p.price) > 0}
+    offers = {(o['name'], o['price'], o['url']) for o in service['offers']}
+    assert offers == expected
+    assert len(service['offers']) == len(expected) == 2
+    for offer in service['offers']:
+        assert offer['@type'] == 'Offer' and offer['priceCurrency'] == 'EUR'
+    names = [o['name'] for o in service['offers']]
+    assert 'Hidden' not in names and 'Free look' not in names
+
+
+def test_data_packages_with_none_active_has_no_offers(client, app):
+    blocks = _ld_blocks(client.get('/packages').get_data(as_text=True))
+    assert len(blocks) == 1 and blocks[0]['offers'] == []
+
+
+def test_data_faq_entries_match_the_page_word_for_word(client):
+    html = client.get('/faq').get_data(as_text=True)
+    blocks = _ld_blocks(html)
+    assert len(blocks) == 1
+    faq = blocks[0]
+    _no_invented_values(faq)
+    assert faq['@type'] == 'FAQPage'
+    shown = [html_lib.unescape(q).strip() for q in re.findall(r'<details data-faq[^>]*><summary>(.*?)</summary>', html, re.S)]
+    assert shown == [e['question'] for e in FAQ_ENTRIES]
+    in_data = faq_data_entries(FAQ_ENTRIES)
+    # Every entry except the one that links to the tour question page (G-13 wording).
+    assert [e['question'] for e in FAQ_ENTRIES if e not in in_data] == ['Is this a Bansko snowboard tour?']
+    asked = [entry['name'] for entry in faq['mainEntity']]
+    assert asked == [e['question'] for e in in_data] and len(asked) == len(shown) - 1
+    assert not re.search(r'(?<![A-Za-z])tours?(?![A-Za-z])', json.dumps(faq), re.I)
+    for entry, source in zip(faq['mainEntity'], in_data):
+        assert entry['@type'] == 'Question'
+        assert entry['acceptedAnswer'] == {'@type': 'Answer', 'text': source['answer']}
+        assert html_lib.escape(source['answer'], quote=False) in html.replace('&#34;', '"').replace('&#39;', "'")
+
+
+def test_data_json_ld_cannot_be_broken_by_package_text(client, app):
+    package = Package(name='</script><b>x</b> "quoted"', description='d', price=50, duration=1, is_active=True)
+    db.session.add(package)
+    db.session.commit()
+    html = client.get('/packages').get_data(as_text=True)
+    offers = _ld_blocks(html)[0]['offers']
+    assert [o['name'] for o in offers] == ['</script><b>x</b> "quoted"']
+
+
+def test_data_only_on_the_pages_g18_names_and_never_on_the_showcase(client, sample_package):
+    for path in ['/about', '/contact', '/gallery', '/testimonials', '/booking-terms', '/privacy',
+                 f'/packages/{sample_package.id}', '/showcase']:
+        html = client.get(path).get_data(as_text=True)
+        assert _ld_blocks(html) == [], path

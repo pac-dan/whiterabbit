@@ -9,6 +9,8 @@ from app import db, limiter, csrf
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from app.utils.clock import utc_now
+from app.utils.faq import FAQ_ENTRIES
+from app.utils.seo import business_data, faq_data, offers_data
 import re
 import hashlib
 
@@ -51,7 +53,8 @@ def index():
         testimonials=featured_testimonials,
         average_rating=average_rating,
         experience=experience,
-        experience_version=VERSION
+        experience_version=VERSION,
+        structured_data=[business_data()],
     )
 
 
@@ -119,7 +122,8 @@ def packages():
 
     return render_template(
         'packages.html',
-        packages=all_packages
+        packages=all_packages,
+        structured_data=[offers_data(all_packages)],
     )
 
 
@@ -181,7 +185,8 @@ def contact():
 @main_bp.route('/faq')
 def faq():
     """FAQ page"""
-    return render_template('faq.html')
+    return render_template('faq.html', faq_entries=FAQ_ENTRIES,
+                           structured_data=[faq_data(FAQ_ENTRIES)])
 
 
 @main_bp.route('/is-this-a-snowboard-tour')
