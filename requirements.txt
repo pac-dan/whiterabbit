@@ -11,17 +11,9 @@ PyMySQL==1.1.1  # bumped from 1.1.0 — CVE-2024-36039 (escape_dict SQLi)
 psycopg2-binary==2.9.9
 SQLAlchemy==2.0.44
 
-# AI & API Integrations
-anthropic==0.39.0
-retell-sdk==4.56.0
+# Payments and outside requests
 stripe==14.0.1
 requests==2.33.0  # bumped 2.31.0 → 2.32.4 → 2.33.0: CVE-2024-35195, CVE-2024-47081 (TLS verify leakage); CVE-2026-25645 (extract_zipped_paths predictable tmp path — app does not use that helper so standard usage per the advisory is unaffected, bumped as cheap minor hygiene)
-
-# Social Media Automation
-# social-post-api not needed - using Ayrshare API directly via requests
-
-# Task Scheduling
-APScheduler==3.10.4
 
 # WSGI Server
 # NOTE: gunicorn 21.2.0 has CVE-2024-1135 + CVE-2024-6827; fix in 22.0.0 is a

@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app, abort
 from app.models.package import Package
 from app.models.video import Video
 from app.models.testimonial import Testimonial
@@ -8,10 +8,29 @@ from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app import db, limiter, csrf
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
+from app.utils.clock import utc_now
+from app.utils.faq import FAQ_ENTRIES
+from app.utils.seo import business_data, faq_data, offers_data
 import re
 import hashlib
 
 main_bp = Blueprint('main', __name__)
+
+STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
+
+
+@main_bp.route('/s/', defaults={'code': ''})
+@main_bp.route('/s/<path:code>')
+def sticker(code):
+    """Printed sticker link: every code, known or not, is sent to the one target."""
+    from app.experience.content import STICKER_TARGET
+    from app.models.sticker_scan import StickerScan
+    try:
+        StickerScan.record(code if STICKER_CODE.fullmatch(code) else 'other')
+    except Exception:  # a counting failure must never stop the redirect
+        db.session.rollback()
+        current_app.logger.exception('sticker scan count failed')
+    return redirect(STICKER_TARGET, code=302)
 
 
 @main_bp.route('/')
@@ -34,7 +53,8 @@ def index():
         testimonials=featured_testimonials,
         average_rating=average_rating,
         experience=experience,
-        experience_version=VERSION
+        experience_version=VERSION,
+        structured_data=[business_data()],
     )
 
 
@@ -102,7 +122,8 @@ def packages():
 
     return render_template(
         'packages.html',
-        packages=all_packages
+        packages=all_packages,
+        structured_data=[offers_data(all_packages)],
     )
 
 
@@ -110,6 +131,10 @@ def packages():
 def package_detail(package_id):
     """Individual package detail page"""
     package = Package.query.get_or_404(package_id)
+    # GAPS.md G-03: the public pages show only active packages, so an
+    # inactive one has no page and no Book button.
+    if not package.is_active:
+        abort(404)
 
     # Get sample videos for this package type
     sample_videos = Video.get_featured_videos(limit=3)
@@ -160,7 +185,89 @@ def contact():
 @main_bp.route('/faq')
 def faq():
     """FAQ page"""
-    return render_template('faq.html')
+    return render_template('faq.html', faq_entries=FAQ_ENTRIES,
+                           structured_data=[faq_data(FAQ_ENTRIES)])
+
+
+@main_bp.route('/is-this-a-snowboard-tour')
+def tour_question():
+    """The tour question page (GAPS.md G-02): we film your day, we do not run tours."""
+    return render_template('tour_question.html')
+
+
+# The service page (GAPS.md G-18): the three FAQ entries it shows, by question.
+SERVICE_FAQ_QUESTIONS = (
+    'When is my day fixed?',
+    'What if the weather or an injury stops the session?',
+    'Do I need my own lift pass and kit?',
+)
+
+
+@main_bp.route('/snowboard-filming-bansko')
+def service_page():
+    """The service page (GAPS.md G-18): what we do, the packages, the booking steps."""
+    from app.utils.seo import priced_packages
+    active = Package.get_active_packages()
+    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in FAQ_ENTRIES if e['question'] == q]
+    return render_template('service.html', packages=priced_packages(active), faq_entries=entries,
+                           structured_data=[offers_data(active)])
+
+
+@main_bp.route('/partners')
+def partners():
+    """For Bansko businesses: what we do and how to work with us."""
+    return render_template('partners.html', alpine_page=True)
+
+
+# The three tips pages (GAPS.md G-18): (endpoint, address, template, link text).
+TIPS_PAGES = (
+    ('tips_what_to_wear', '/tips/what-to-wear-on-camera', 'tips/what_to_wear_on_camera.html',
+     'What to wear on camera'),
+    ('tips_best_video', '/tips/getting-the-best-snowboard-video', 'tips/getting_the_best_snowboard_video.html',
+     'Getting the best snowboard video'),
+    ('tips_holiday_on_film', '/tips/your-bansko-snowboard-holiday-on-film',
+     'tips/your_bansko_snowboard_holiday_on_film.html', 'Your Bansko snowboard holiday on film'),
+)
+
+
+def _tips_view(template):
+    def view():
+        return render_template(template, tips_pages=TIPS_PAGES)
+    return view
+
+
+for _endpoint, _path, _template, _label in TIPS_PAGES:
+    main_bp.add_url_rule(_path, _endpoint, _tips_view(_template))
+
+
+@main_bp.route('/booking-terms')
+def booking_terms():
+    """The booking terms page (GAPS.md G-10): the body is fixed word for word."""
+    return render_template('booking_terms.html')
+
+
+@main_bp.route('/privacy')
+def privacy():
+    """The privacy page (GAPS.md G-17): what the site stores and why. Draft for the legal check."""
+    return render_template('privacy.html')
+
+
+@main_bp.route('/showcase')
+def showcase():
+    """The showcase switch (GAPS.md G-10): the homepage journey with no booking parts.
+
+    Kept out of search, the sitemap and the navigation: it is shown to a resort.
+    """
+    from app.experience.content import build_experience, VERSION
+    from app.experience.public import showcase_experience
+    experience = showcase_experience(build_experience(
+        Video.get_featured_videos(limit=6), [], url_for('main.gallery'),
+        lambda ident: url_for('main.package_detail', package_id=ident)))
+    response = current_app.make_response(render_template(
+        'index.html', experience=experience, experience_version=VERSION,
+        testimonials=[], showcase=True))
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
 
 
 @main_bp.route('/feedback', methods=['GET', 'POST'])
@@ -422,7 +529,7 @@ def waiver_submit(token):
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow()
+            signed_at=utc_now()
         )
         db.session.add(waiver)
         
@@ -506,7 +613,10 @@ def waiver_standalone():
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow()
+            signed_at=utc_now(),
+            # GAPS.md G-08: the same separate, optional box; unticked means no.
+            may_post=request.form.get('may_post') == 'on',
+            may_post_at=utc_now()
         )
         db.session.add(waiver)
         db.session.commit()
@@ -574,6 +684,13 @@ def health_check():
         health_status['services']['database'] = f'error: {str(e)}'
         health_status['status'] = 'unhealthy'
     
+    # GAPS.md G-06: whether bookings survive a restart
+    try:
+        from app.services.bookings_kept import bookings_are_kept
+        health_status['bookings_kept'] = bookings_are_kept()
+    except Exception:
+        health_status['bookings_kept'] = False
+
     # Return appropriate status code
     status_code = 200 if health_status['status'] == 'healthy' else 503
     

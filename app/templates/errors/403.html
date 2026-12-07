@@ -1,3 +1,4 @@
 {% extends 'workflow_base.html' %}
+{% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}403 ? Momentum Clips{% endblock %}
 {% block workflow %}<p class="ap-eyebrow">403 / MOMENTUM CLIPS</p><h1>Access restricted.</h1><section class="workflow-panel"><p>This page needs a valid session or booking link. Sign in as an administrator, or contact the team about your booking.</p><a class="exp-button" href="{{ url_for('main.index') }}">Back home ?</a><a class="ap-text-link" href="{{ url_for('main.contact') }}">Contact the team</a></section>{% endblock %}

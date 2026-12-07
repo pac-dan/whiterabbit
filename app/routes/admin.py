@@ -16,11 +16,13 @@ from app.utils.validators import (
     validate_text_length, sanitize_string
 )
 from datetime import datetime, timedelta
+from app.utils.clock import utc_now
 from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from app.services.admin_forms import SCHEMAS, validate_record
 from app.models.package_schedule import PackageSchedule
 from app.services.email_service import EmailService
+from app.services.bookings_kept import payments_closed
 from urllib.parse import urlparse
 
 admin_bp = Blueprint('admin', __name__)
@@ -50,14 +52,14 @@ def dashboard():
 
     # Get revenue statistics
     revenue_cents = db.session.query(func.coalesce(func.sum(PublicBooking.amount_cents), 0))\
-        .filter(PublicBooking.status.in_(['paid', 'waiver_signed', 'scheduled', 'completed']))\
+        .filter(PublicBooking.status.in_(['paid', 'waiver_signed', 'date_requested', 'scheduled', 'completed']))\
         .scalar()
     total_revenue = float(revenue_cents or 0) / 100.0
 
     # Get upcoming bookings
     upcoming_bookings = PublicBooking.query.filter(
         PublicBooking.calendly_event_start.isnot(None),
-        PublicBooking.calendly_event_start >= datetime.utcnow()
+        PublicBooking.calendly_event_start >= utc_now()
     ).order_by(PublicBooking.calendly_event_start.asc()).limit(10).all()
 
     # Get recent bookings
@@ -71,6 +73,7 @@ def dashboard():
 
     return render_template(
         'admin/dashboard.html',
+        bookings_not_kept=payments_closed(),
         total_users=total_users,
         total_bookings=total_bookings,
         total_videos=total_videos,
@@ -128,11 +131,14 @@ def update_booking_status(booking_id):
     new_status = request.form.get('status')
     admin_notes = request.form.get('admin_notes')
 
-    if new_status not in ('paid', 'waiver_signed', 'scheduled', 'cancelled') or not booking.paid_at:
+    if new_status not in ('paid', 'waiver_signed', 'date_requested', 'scheduled', 'cancelled') or not booking.paid_at:
         flash('Choose a valid status for a verified paid order.', 'danger')
         return redirect(url_for('admin.view_booking', booking_id=booking_id))
     if new_status == 'waiver_signed' and not booking.latest_waiver_id:
         flash('This order has no signed waiver.', 'danger')
+        return redirect(url_for('admin.view_booking', booking_id=booking_id))
+    if new_status == 'date_requested' and not booking.date_requested_at:
+        flash('This order has no days asked for yet.', 'danger')
         return redirect(url_for('admin.view_booking', booking_id=booking_id))
     if new_status == 'scheduled':
         try:
@@ -146,6 +152,37 @@ def update_booking_status(booking_id):
     db.session.commit()
     flash('Booking updated successfully.', 'success')
 
+    return redirect(url_for('admin.view_booking', booking_id=booking_id))
+
+
+@admin_bp.route('/bookings/<int:booking_id>/may-post-no', methods=['POST'])
+@login_required
+@admin_required
+def set_may_post_no(booking_id):
+    """GAPS.md G-08: staff can set permission to post to no, never to yes."""
+    booking = PublicBooking.query.get_or_404(booking_id)
+    booking.may_post, booking.may_post_at = False, utc_now()
+    db.session.commit()
+    flash('May post: no. Clips that show this guest must not be posted.', 'success')
+    return redirect(url_for('admin.view_booking', booking_id=booking_id))
+
+
+@admin_bp.route('/bookings/<int:booking_id>/send-emails-again', methods=['POST'])
+@login_required
+@admin_required
+def send_booking_emails_again(booking_id):
+    """GAPS.md G-09: staff send again whichever booking email has not gone yet."""
+    from app.services.booking_emails import send_booking_emails
+    booking = PublicBooking.query.get_or_404(booking_id)
+    if not booking.date_requested_at:
+        flash('This order has no days asked for yet, so there is nothing to send.', 'danger')
+        return redirect(url_for('admin.view_booking', booking_id=booking_id))
+    sent = send_booking_emails(booking)
+    if all(sent.values()):
+        flash('Both booking emails are sent.', 'success')
+    else:
+        unsent = ' and '.join(name for name in ('guest', 'staff') if not sent[name])
+        flash(f'The {unsent} email did not send. Check the mail settings and try again.', 'danger')
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
 
 
@@ -165,7 +202,7 @@ def deliver_booking(booking_id):
         flash('Delivery already sent. Select resend to send it again.', 'info')
     elif EmailService().send_email(to=booking.customer_email, subject='Your Momentum Clips films', body=f'Your films for {booking.package_name}:\n\n{booking.video_links}\n\nThank you for riding with us.'):
         booking.status = 'completed'
-        booking.delivered_at = datetime.utcnow()
+        booking.delivered_at = utc_now()
         db.session.commit()
         flash('Film links emailed to the customer.', 'success')
     else:
@@ -401,14 +438,16 @@ def waivers_by_email(email):
 
 # Social Media Management (Future Integration)
 
-@admin_bp.route('/social')
+@admin_bp.route('/readiness')
 @login_required
 @admin_required
-def social_media():
-    """Social media management dashboard"""
-    # TODO: Integrate with Ayrshare API
+def readiness():
+    """Go-live readiness: one Ready / Not ready line per GAPS.md G-11 fact, no secret shown"""
+    from app.services.readiness import readiness_lines
+    lines = readiness_lines()
+    return render_template('admin/readiness.html', lines=lines,
+                           ready_count=sum(1 for line in lines if line['ready']))
 
-    return render_template('admin/social.html')
 
 @admin_bp.route('/inquiries', methods=['GET', 'POST'])
 @login_required
@@ -432,3 +471,18 @@ def subscribers():
     from app.models.newsletter import Newsletter
     rows = Newsletter.query.order_by(Newsletter.subscribed_at.desc()).paginate(page=request.args.get('page',1,type=int),per_page=50,error_out=False)
     return render_template('admin/subscribers.html', subscribers=rows)
+
+
+@admin_bp.route('/stickers')
+@login_required
+@admin_required
+def stickers():
+    """Sticker scan totals per code (GAPS.md G-09): last 30 days and all time."""
+    from datetime import timezone
+    from app.models.sticker_scan import StickerScan
+    since = datetime.now(timezone.utc).date() - timedelta(days=29)
+    recent = func.coalesce(func.sum(db.case((StickerScan.day >= since, StickerScan.count), else_=0)), 0)
+    total = func.coalesce(func.sum(StickerScan.count), 0)
+    rows = (db.session.query(StickerScan.code, recent.label('recent'), total.label('total'))
+            .group_by(StickerScan.code).order_by(total.desc(), StickerScan.code).all())
+    return render_template('admin/stickers.html', rows=rows)

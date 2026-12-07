@@ -4,63 +4,31 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
-    <!-- SEO Meta Tags -->
-    <meta name="description" content="{% block meta_description %}Professional snowboard video production - We capture your epic moments on the slopes and create stunning highlight reels{% endblock %}">
-    <meta name="keywords" content="{% block meta_keywords %}snowboard video, snowboarding footage, action sports videography, slope video production, snowboard cinematography, momentum clips{% endblock %}">
-    <meta name="author" content="Momentum Clips">
-    <meta name="robots" content="index, follow">
-    <link rel="canonical" href="{{ request.url }}">
-    
+    <!-- Search and link previews (GAPS.md G-18): one title, one description, one canonical address per page -->
+    {% set canonical_url = (config.SITE_URL.rstrip('/') if config.SITE_URL else request.url_root.rstrip('/')) ~ request.path %}
+    <meta name="description" content="{% block meta_description %}Snowboard filming in Bansko by Momentum Clips: your own film crew for the day on the mountain.{% endblock %}">
+    <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if showcase or private_page else 'index, follow' }}{% endblock %}">
+    <link rel="canonical" href="{{ canonical_url }}">
+
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
-    <meta property="og:url" content="{{ request.url }}">
-    <meta property="og:title" content="{% block og_title %}{% block title %}Momentum Clips - Professional Slope Footage & Editing{% endblock %}{% endblock %}">
-    <meta property="og:description" content="{% block og_description %}Professional snowboard video production - We capture your epic moments on the slopes{% endblock %}">
-    <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='images/og-image.jpg', _external=True) }}{% endblock %}">
+    <meta property="og:site_name" content="Momentum Clips">
+    <meta property="og:url" content="{{ canonical_url }}">
+    <meta property="og:title" content="{{ self.page_title() }}">
+    <meta property="og:description" content="{{ self.meta_description() }}">
+    <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='images/hero_2.jpg', _external=True) }}{% endblock %}">
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ self.page_title() }}">
+    <meta name="twitter:description" content="{{ self.meta_description() }}">
+    <meta name="twitter:image" content="{{ self.og_image() }}">
+
+    <!-- Data search engines read (GAPS.md G-18): JSON-LD from real values only, set per page -->
+    {% if not showcase and structured_data is defined and structured_data %}{% for block in structured_data %}<script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ block|tojson }}</script>
+    {% endfor %}{% endif %}
     
-    <!-- Twitter -->
-    <meta property="twitter:card" content="summary_large_image">
-    <meta property="twitter:url" content="{{ request.url }}">
-    <meta property="twitter:title" content="{% block twitter_title %}{% block title_tag %}Momentum Clips - Professional Slope Footage & Editing{% endblock %}{% endblock %}">
-    <meta property="twitter:description" content="{% block twitter_description %}Professional snowboard video production{% endblock %}">
-    <meta property="twitter:image" content="{% block twitter_image %}{{ url_for('static', filename='images/og-image.jpg', _external=True) }}{% endblock %}">
-    
-    <!-- JSON-LD Structured Data for Local Business -->
-    <script type="application/ld+json"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>
-    {
-        "@context": "https://schema.org",
-        "@type": "LocalBusiness",
-        "name": "Momentum Clips",
-        "image": "{{ url_for('static', filename='images/hero_2.jpg', _external=True) }}",
-        "description": "Professional snowboard video production services in Bansko, Bulgaria. We capture your epic moments on the slopes with 4K cameras, drones, and expert editing.",
-        "address": {
-            "@type": "PostalAddress",
-            "addressLocality": "Bansko",
-            "addressCountry": "Bulgaria"
-        },
-        "telephone": "+353873684392",
-        "priceRange": "$$",
-        "geo": {
-            "@type": "GeoCoordinates",
-            "latitude": "41.8367",
-            "longitude": "23.4870"
-        },
-        "url": "{{ request.url_root }}",
-        "sameAs": [
-            "{{ SOCIAL_INSTAGRAM }}",
-            "{{ SOCIAL_TIKTOK }}",
-            "{{ SOCIAL_YOUTUBE }}"
-        ],
-        "openingHours": "Mo-Su",
-        "areaServed": {
-            "@type": "Place",
-            "name": "Bansko, Bulgaria"
-        },
-        "serviceType": ["Video Production", "Snowboard Photography", "Action Sports Videography", "Drone Filming"]
-    }
-    </script>
-    
-    <title>{% block page_title %}Momentum Clips - Professional Slope Footage & Editing{% endblock %}</title>
+    <title>{% block page_title %}Momentum Clips{% endblock %}</title>
 
     <!-- Favicon (SVG inline to avoid 404) -->
     <link rel="icon" type="image/png" href="{{ url_for('static', filename='images/logo.png') }}">
@@ -103,8 +71,8 @@
                 <div class="hidden md:flex items-center space-x-6 lg:space-x-8">
                     <a href="{{ url_for('main.index') }}" class="nav-link-clean">Home</a>
                     <a href="{{ url_for('main.packages') }}" class="nav-link-clean">Packages</a>
-                    <a href="{{ url_for('main.gallery') }}" class="nav-link-clean">Gallery</a>
-                    <a href="{{ url_for('main.testimonials') }}" class="nav-link-clean">Testimonials</a>
+                    {% if has_films %}<a href="{{ url_for('main.gallery') }}" class="nav-link-clean">Gallery</a>{% endif %}
+                    {% if has_stories %}<a href="{{ url_for('main.testimonials') }}" class="nav-link-clean">Testimonials</a>{% endif %}
                     {% if current_user.is_authenticated and current_user.is_admin %}
                     <a href="{{ url_for('admin.dashboard') }}" class="nav-link-clean" style="color: #8B5CF6;">
                         <i class="fas fa-cog mr-1"></i>Admin
@@ -136,8 +104,8 @@
             <div class="bg-[#0F172A]/98 backdrop-blur-xl border border-white/10 rounded-2xl px-4 py-4 space-y-1 shadow-xl">
                 <a href="{{ url_for('main.index') }}" class="block px-4 py-3 text-white hover:bg-white/10 rounded-xl font-medium transition">Home</a>
                 <a href="{{ url_for('main.packages') }}" class="block px-4 py-3 text-white hover:bg-white/10 rounded-xl font-medium transition">Packages</a>
-                <a href="{{ url_for('main.gallery') }}" class="block px-4 py-3 text-white hover:bg-white/10 rounded-xl font-medium transition">Gallery</a>
-                <a href="{{ url_for('main.testimonials') }}" class="block px-4 py-3 text-white hover:bg-white/10 rounded-xl font-medium transition">Testimonials</a>
+                {% if has_films %}<a href="{{ url_for('main.gallery') }}" class="block px-4 py-3 text-white hover:bg-white/10 rounded-xl font-medium transition">Gallery</a>{% endif %}
+                {% if has_stories %}<a href="{{ url_for('main.testimonials') }}" class="block px-4 py-3 text-white hover:bg-white/10 rounded-xl font-medium transition">Testimonials</a>{% endif %}
                 {% if current_user.is_authenticated and current_user.is_admin %}
                 <a href="{{ url_for('admin.dashboard') }}" class="block px-4 py-3 text-[#8B5CF6] hover:bg-[#8B5CF6]/10 rounded-xl font-medium transition">
                     <i class="fas fa-cog mr-2"></i>Admin
@@ -198,11 +166,18 @@
                     <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
-                        <li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>
-                        <li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>
+                        {% if not showcase %}<li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>{% endif %}
+                        {% if has_films %}<li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>{% endif %}
+                        <li><a href="{{ url_for('main.partners') }}" class="hover:text-white transition">For Bansko businesses</a></li>
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>
                         <li><a href="{{ url_for('main.faq') }}" class="hover:text-white transition">FAQ</a></li>
                     </ul>
+                    {% if not showcase %}<h3 class="text-base sm:text-lg font-semibold mt-5 mb-3 sm:mb-4">Tips</h3>
+                    <ul class="space-y-2 text-sm sm:text-base text-gray-400" data-footer-tips>
+                        <li><a href="{{ url_for('main.tips_what_to_wear') }}" class="hover:text-white transition">What to wear on camera</a></li>
+                        <li><a href="{{ url_for('main.tips_best_video') }}" class="hover:text-white transition">Getting the best snowboard video</a></li>
+                        <li><a href="{{ url_for('main.tips_holiday_on_film') }}" class="hover:text-white transition">Your Bansko snowboard holiday on film</a></li>
+                    </ul>{% endif %}
                 </div>
 
                 <!-- Contact -->
@@ -212,7 +187,7 @@
                         <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <span class="break-all">{{ support_email }}</span></li>
                         <li><i class="fas fa-phone mr-2"></i> +353 873 684 392</li>
                         <li><i class="fas fa-map-marker-alt mr-2"></i> Bansko, Bulgaria</li>
-                        <li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>
+                        {% if not showcase %}<li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>{% endif %}
                     </ul>
                 </div>
 
@@ -223,7 +198,7 @@
                     <form method="POST" action="{{ url_for('main.newsletter_subscribe') }}" class="flex">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <input type="email" name="email" aria-label="Newsletter email address" maxlength="120" placeholder="Your email" required class="flex-1 px-3 sm:px-4 py-2 text-sm sm:text-base rounded-l-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]">
-                        <button type="submit" class="bg-[#00D4FF] px-3 sm:px-4 py-2 rounded-r-lg hover:bg-[#00B8E6] transition">
+                        <button type="submit" aria-label="Subscribe" class="bg-[#00D4FF] px-3 sm:px-4 py-2 rounded-r-lg hover:bg-[#00B8E6] transition">
                             <i class="fas fa-arrow-right"></i>
                         </button>
                     </form>
@@ -231,7 +206,8 @@
             </div>
 
             <div class="border-t border-gray-800 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center text-gray-400">
-                <p class="text-xs sm:text-sm">&copy; 2025 Momentum Clips. All rights reserved. | <a href="#" class="hover:text-white transition">Privacy Policy</a> | <a href="#" class="hover:text-white transition">Terms of Service</a></p>
+                <p class="text-xs sm:text-sm mb-2" data-independence>Momentum Clips is an independent film crew. We are not connected to the lift operator or any ski school.</p>
+                <p class="text-xs sm:text-sm">&copy; {{ current_year }} Momentum Clips. All rights reserved. | <a href="{{ url_for('main.privacy') }}" class="hover:text-white transition">Privacy</a> | <a href="{{ url_for('main.booking_terms') }}" class="hover:text-white transition">Booking terms</a></p>
                 <p class="mt-2 text-xs sm:text-sm font-medium">Powered by <span style="color: #8B5CF6;">Momentum Digital</span> <i class="fas fa-robot" style="color: #00D4FF;"></i></p>
                 {% if experience or alpine_page %}<details class="alpine-credits"><summary>Terrain texture credits</summary><p>Contours: Mapzen / AWS Terrain Tiles. Produced using Copernicus data and information funded by the European Union — EU-DEM layers. Global SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Elevations resampled. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Source attribution</a>.</p></details>{% endif %}
             </div>

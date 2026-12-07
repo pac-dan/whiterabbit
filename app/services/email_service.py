@@ -60,29 +60,6 @@ class EmailService:
             current_app.logger.error(f'Email send error: {str(e)}')
             return False
 
-    def send_booking_confirmation(self, booking):
-        """
-        Send booking confirmation email
-
-        Args:
-            booking: Booking model instance
-
-        Returns:
-            True if sent successfully
-        """
-        try:
-            return self.send_email(
-                to=booking.user.email,
-                subject='Booking Confirmation',
-                template='booking_confirmation',
-                booking=booking,
-                user=booking.user,
-                package=booking.package
-            )
-        except Exception as e:
-            current_app.logger.error(f'Booking confirmation email error: {str(e)}')
-            return False
-
     def send_booking_reminder(self, booking, days_until=1):
         """
         Send booking reminder email

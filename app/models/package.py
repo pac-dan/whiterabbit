@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from app.utils.clock import utc_now
 
 
 class Package(db.Model):
@@ -14,6 +15,8 @@ class Package(db.Model):
 
     # Duration in hours
     duration = db.Column(db.Integer, nullable=False)
+    # Shown on the public pages in place of "N hours on the mountain" when set
+    duration_label = db.Column(db.String(120), nullable=True)
 
     # Features as text (can be JSON or comma-separated)
     features = db.Column(db.Text, nullable=True)
@@ -35,8 +38,8 @@ class Package(db.Model):
     gallery_images = db.Column(db.Text, nullable=True)  # JSON array of image URLs
 
     # Timestamps
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     # Relationships
     bookings = db.relationship('Booking', backref='package', lazy='dynamic')
@@ -52,7 +55,9 @@ class Package(db.Model):
             'description': self.description,
             'price': float(self.price),
             'duration': self.duration,
-            'features': self.features.split(',') if self.features else [],
+            'duration_label': self.duration_label or None,
+            'duration_text': self.duration_text,
+            'features': self.feature_list,
             'max_riders': self.max_riders,
             'includes_drone': self.includes_drone,
             'includes_editing': self.includes_editing,
@@ -61,6 +66,21 @@ class Package(db.Model):
             'thumbnail_url': self.thumbnail_url,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
+
+    @property
+    def feature_list(self):
+        """Features one per line; older rows written comma separated still split on commas."""
+        text = (self.features or '').strip()
+        if not text:
+            return []
+        parts = text.splitlines() if '\n' in text else text.split(',')
+        return [part.strip() for part in parts if part.strip()]
+
+    @property
+    def duration_text(self):
+        """The public duration wording: the owner's label, or "N hours"."""
+        label = (self.duration_label or '').strip()
+        return label or f'{self.duration} hour{"" if self.duration == 1 else "s"}'
 
     @property
     def booking_count(self):

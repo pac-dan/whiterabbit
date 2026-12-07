@@ -1,204 +1,103 @@
-# Momentum Clips ? current operating guide
+# Momentum Clips
 
-The supported application is Flask/Jinja with plain JavaScript and a guest checkout flow. Start with [the functional operations guide](docs/functional-operations.md) for package management, admin setup, Stripe verification, waiver/scheduling, film delivery, enquiries and deployment prerequisites. The site has no JavaScript build step.
+The website for Momentum Clips: snowboard filming in Bansko, your own film
+crew for the day. Guests pick a package, pay for it on Stripe's hosted
+checkout, sign the waiver, ask for their days, and get an email saying the
+day is confirmed only when staff confirm it. Staff run everything from the
+admin at `/admin/`.
 
-The historical feature list below includes retired account booking, chat and social automation plans. Those are not claims of active functionality. Public customers do not need an account. Social publishing automation is not connected. Use the current guide instead of the historical Redis/Socket.IO setup instructions.
+It is a Flask app with Jinja templates and plain JavaScript. There is no
+JavaScript build step and guests never make an account.
 
----
+## What it does
 
-# Momentum Clips - Professional Snowboard Video Production
+- **Public pages:** the homepage film journey, packages and each package's
+  page, the showcase and gallery, reviews, about, FAQ, contact, booking terms
+  (`/booking-terms`), privacy (`/privacy`), feedback, and the sticker links
+  under `/s/`.
+- **Booking, one page per step:** a guest goes through four pages.
+  1. The package page: `Book this session` goes to Stripe's hosted checkout.
+     Card details never touch this app.
+  2. Back from Stripe, the server reads the payment back from Stripe (or takes
+     its signed webhook) before anything unlocks. Then the waiver page, with a
+     separate, unticked box for permission to post clips.
+  3. The date page: first and second choice of day, how many riders, how they
+     ride, a phone number and a note. The booking is then `date requested`,
+     never "confirmed".
+  4. The confirmation page, and two emails: one to the guest, one to the staff
+     address.
+- **Walk-in waiver** at `/waiver/standalone`. It does not make a booking.
+- **Admin** (staff only): bookings with every date-form answer, permission to
+  post, the emails' sent times and `Send again`, film delivery; packages,
+  films, reviews, waivers, enquiries, subscribers, stickers, and the
+  readiness page at `/admin/readiness`.
+- **Bookings kept:** when the database is SQLite in memory or under a temp
+  folder, and the app is not in debug or testing mode, checkout takes no
+  payment and the admin dashboard says so.
 
-> Premium slope footage & editing services platform with AI-powered customer service
+## Run it
 
-A full-featured web platform for booking professional snowboard video sessions in Bansko, Bulgaria. Features interactive booking, video gallery, AI customer support, and automated social media management.
+On this PC there is no virtual environment in this folder; use the base
+checkout's Python and install nothing.
 
-![Flask](https://img.shields.io/badge/Flask-3.0-blue)
-![Python](https://img.shields.io/badge/Python-3.11+-green)
-![License](https://img.shields.io/badge/License-Proprietary-red)
+```powershell
+# Settings: copy env.example to .env and fill in what you have.
+# Only SECRET_KEY and DATABASE_URL are needed to start; payment and email
+# settings may be missing and those features then stay closed.
+Copy-Item C:/Users/Dan/dan_file/white-rabbit-run-business/env.example C:/Users/Dan/dan_file/white-rabbit-run-business/.env
 
-## Features
+# Start the site on http://127.0.0.1:5000
+C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe -m flask --app C:/Users/Dan/dan_file/white-rabbit-run-business/wsgi.py run --debug
 
-- **📅 Interactive Booking System**: Browse packages, select dates/locations, book with Stripe integration
-- **🎥 Video Portfolio Gallery**: Showcase work with filtering by location, style, and rider level
-- **🤖 AI Customer Service**: 24/7 real-time chat powered by Claude AI (Anthropic)
-- **📱 Social Media Automation**: Auto-post to Instagram, TikTok, Facebook, LinkedIn
-- **⭐ Testimonials & Reviews**: Customer success stories with ratings
-- **🔒 Secure Payments**: Stripe integration with PCI compliance
-- **📊 Admin Dashboard**: Complete content & booking management
+# Make the first staff account (asks for the password privately)
+C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe -m flask --app C:/Users/Dan/dan_file/white-rabbit-run-business/wsgi.py create-admin --email OWNER_EMAIL --name OWNER_NAME
 
-## Tech Stack
-
-**Backend**
-- Flask 3.0, SQLAlchemy ORM, MySQL/SQLite
-- Flask-SocketIO + Redis for real-time chat
-- Gunicorn WSGI server with Eventlet worker
-
-**APIs & Services**
-- **AI**: Anthropic Claude API (Sonnet 4.5)  
-- **Voice AI**: Retell AI (voice assistant widget)
-- **Payments**: Stripe (optional - can be skipped)
-- **Social Media**: Ayrshare API (optional)
-- **Video**: YouTube (free hosting)
-
-**Frontend**
-- HTML5, CSS3 (Tailwind CSS), JavaScript ES6+
-- Socket.IO client, Swiper.js, FullCalendar.js
-- Cyberpunk-inspired UI with glass-morphism effects
-
-**Infrastructure**
-- Docker + Docker Compose
-- Nginx reverse proxy
-- Let's Encrypt SSL
-- Hostinger VPS ready
-
-## Quick Start
-
-### Prerequisites
-- Python 3.11+
-- MySQL 8.0+ (or SQLite for development)
-- Redis (for real-time features)
-
-### Installation
-
-```bash
-# Clone repository
-git clone <your-repo-url>
-cd whiterabbit
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
-
-# Configure environment
-cp .env.example .env
-# Edit .env with your API keys
-
-# Run development server
-python app.py
+# Print what is set up and what is missing, without any secret value
+C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe -m flask --app C:/Users/Dan/dan_file/white-rabbit-run-business/wsgi.py service-readiness
 ```
 
-Visit `http://localhost:5000`
+On a fresh, empty database the three starter packages are added at startup.
+In production the app runs under gunicorn (`gunicorn wsgi:app`, see
+`Procfile`) or on Vercel (`vercel.json`, `api/`).
 
-## Documentation
+## Tests
 
-📚 **Complete documentation organized by topic:**
+```powershell
+# The whole Python suite (payment calls are mocked; nothing goes online)
+C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe -m pytest C:/Users/Dan/dan_file/white-rabbit-run-business/tests/ -q --rootdir C:/Users/Dan/dan_file/white-rabbit-run-business -p no:cacheprovider
 
-### Getting Started
-- [Quick Start Guide](docs/getting-started/quickstart.md) - 5-minute setup
-- [Detailed Setup](docs/getting-started/setup.md) - Complete installation guide
+# The wording check on public pages and emails
+C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe C:/Users/Dan/dan_file/white-rabbit-run-business/scripts/check_wording.py
 
-### Deployment
-- [Hostinger VPS Deployment](docs/deployment/hostinger-vps.md) - Production deployment to Hostinger
-- [Platform Deployment Guide](docs/deployment/platforms.md) - Deploy to Render, Railway, Fly.io, Heroku
-
-### Customization
-- [Theming & Styling Guide](docs/customization/theming-guide.md) - Customize colors, fonts, and UI
-
-### Development
-- [Architecture Overview](docs/development/architecture.md) - Project structure and technical details
-
-## Project Structure
-
-```
-whiterabbit/
-├── app/
-│   ├── models/          # Database models (User, Booking, Package, Video, Testimonial)
-│   ├── routes/          # Flask blueprints (main, auth, booking, admin, chat)
-│   ├── services/        # Business logic (AI, payments, email, social media)
-│   ├── static/          # CSS, JS, images, videos
-│   └── templates/       # Jinja2 HTML templates
-├── config/              # Configuration classes (Development, Production, Testing)
-├── deployment/          # Nginx, supervisor, docker-compose configs
-├── docs/                # 📚 Organized documentation
-│   ├── getting-started/
-│   ├── deployment/
-│   ├── customization/
-│   └── development/
-├── tests/               # Test suite
-├── app.py               # Development entry point
-├── wsgi.py              # Production WSGI entry point
-├── requirements.txt     # Python dependencies
-├── Dockerfile           # Docker image definition
-├── Procfile             # For Render/Railway/Heroku deployment
-└── .env.example         # Environment variables template
+# A booking end to end in installed Chrome, with a local payment stand-in
+# that lives only in scripts/serve_booking_check.py
+node C:/Users/Dan/dan_file/white-rabbit-run-business/scripts/check_booking_flow.mjs
 ```
 
-## Required API Keys
+Browser checks start and stop their own local server with an empty database
+in a temp folder; no check talks to the internet and no email leaves the
+machine.
 
-Get your API keys before deployment:
+## Docs
 
-1. **Anthropic Claude API** - https://console.anthropic.com/ (for AI chat)
-2. **Retell AI** - https://beta.retellai.com/ (for voice assistant)
-3. **Stripe** - https://stripe.com/ (optional - for payments)
-4. **Ayrshare** - https://www.ayrshare.com/ (optional - for social media automation)
-5. **YouTube** - No API key needed! Just upload videos and use video IDs
+- [Running the studio](docs/functional-operations.md): the admin, payments,
+  the booking steps, waivers, delivery, enquiries and staff accounts.
+- [Legal check](docs/legal-check.md): the waiver, booking terms and privacy
+  wording waiting for a lawyer.
+- [October open items](docs/october-open-items.md): what was closed and what
+  was parked.
+- [Content drop-in](docs/content-drop-in.md) and [shot list](docs/shot-list.md):
+  adding real films and photos.
+- [Film journey](docs/video-journey.md) and
+  [texture and motion](docs/texture-and-motion.md): how the homepage is built.
 
-See [Setup Guide](docs/getting-started/setup.md) for detailed configuration.
+The older notes under `docs/development/`, `docs/deployment/` and
+`docs/getting-started/` describe the app before the October clean-up (the
+retired AI, social posting and phone services and their keys). They are not
+current; follow this README and the docs above instead.
 
-## Deployment
+## Contact
 
-### Production-Ready Features
+Bansko, Bulgaria. support@momentumclips.com
 
-✅ **Security**
-- Flask-Talisman (HTTPS enforcement, HSTS, CSP headers)
-- Rate limiting on auth & payment routes
-- Bcrypt password hashing
-- CSRF protection, SQL injection prevention
-- Secret validation (refuses to start with placeholder values)
-
-✅ **Production WSGI**
-- Gunicorn with Eventlet worker for WebSocket support
-- Auto-detected `Procfile` for instant deployment
-
-✅ **Error Handling**
-- Custom 404, 403, 500 pages
-- No debug info exposed in production
-- Comprehensive logging
-
-### Quick Deploy
-
-**Render / Railway / Heroku** - Push to deploy:
-```bash
-git push origin main
-# Platform auto-detects Procfile and deploys
-```
-
-**Hostinger VPS** - See [VPS Deployment Guide](docs/deployment/hostinger-vps.md):
-```bash
-docker-compose -f deployment/docker-compose.yml up -d
-```
-
-## Contact Information
-
-**Location**: Bansko, Bulgaria - Premier ski resort destination  
-**Phone**: 0873684392  
-**Email**: support@momentumclips.com  
-**Hours**: Monday - Sunday, 7:00 AM - 5:00 PM EET
-
-## Monthly Operating Costs
-
-- Hostinger VPS KVM 2: $8.49
-- YouTube: **FREE** (unlimited video hosting)
-- Ayrshare Basic: $10 (optional)
-- Claude API: $20-50 (usage-based)
-- Retell AI: Variable (usage-based, optional)
-- **Total**: ~$40-70/month (or $10-30/month without optional services)
-
-## License
-
-Proprietary - All Rights Reserved
-
-## Support
-
-- **Documentation**: See [docs/](docs/) folder
-- **Email**: support@momentumclips.com
-- **AI Chat**: Available 24/7 on website
-
----
-
-**Built with Flask & Claude AI | Powered by Anthropic**
-
-*A production-ready platform demonstrating modern web development and AI integration capabilities.*
+Proprietary. All rights reserved.
