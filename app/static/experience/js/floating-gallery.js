@@ -4,8 +4,9 @@ export function createFloatingGallery(cards,asset){
  const dialog=document.getElementById('film-dialog'),player=document.getElementById('film-player');
  const previous=document.getElementById('film-prev'),next=document.getElementById('film-next');
  let active=0,invoker=null,startX=0,startY=0,playing=null,swipedAt=0,dragX=null,dragged=false;
+ let lastY=-1,movedAt=0,moving=false,tiltNow='0deg';
  const listeners=[];const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);listeners.push(()=>el.removeEventListener(type,fn,options));};
- function load(index){const image=items[index]?.querySelector('img');if(image&&!image.src){image.decoding='async';image.src=image.dataset.src;image.addEventListener('error',()=>{if(image.src!==image.dataset.fallback)image.src=image.dataset.fallback;},{once:true});}}
+ function load(index){const image=items[index]?.querySelector('img');if(image&&!image.src){image.decoding='async';image.src=image.dataset.src;image.decode?.().catch(()=>{});image.addEventListener('error',()=>{if(image.src!==image.dataset.fallback)image.src=image.dataset.fallback;},{once:true});}}
  function select(index){active=(index+cards.length)%cards.length;const small=innerWidth<768,step=small?215:260;
   items.forEach((item,i)=>{let delta=i-active;if(delta>cards.length/2)delta-=cards.length;if(delta< -cards.length/2)delta+=cards.length;const near=Math.abs(delta)<=2;item.classList.toggle('is-selected',i===active);item.classList.toggle('is-near',near);
    item.style.setProperty('--card-x',`${delta*step}px`);item.style.setProperty('--card-y',`${Math.abs(delta)**2*-7}px`);item.style.setProperty('--card-z',`${-Math.abs(delta)*(small?100:135)}px`);item.style.setProperty('--card-angle',`${-delta*(small?16:22)}deg`);item.style.setProperty('--card-opacity',Math.abs(delta)===0?1:Math.abs(delta)===1?.94:.8);item.style.setProperty('--card-order',10-Math.abs(delta));item.style.setProperty('--float-delay',`${i*-.8}s`);
@@ -34,5 +35,11 @@ export function createFloatingGallery(cards,asset){
  on(stage,'touchend',e=>{const dx=e.changedTouches[0].clientX-startX,dy=e.changedTouches[0].clientY-startY;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.5){swipedAt=performance.now();select(active+(dx<0?1:-1));}},{passive:true});
  on(document.getElementById('close-film'),'click',close);on(dialog,'close',()=>{if(playing?.tagName==='VIDEO'){playing.pause();playing.removeAttribute('src');playing.load();}player.replaceChildren();playing=null;invoker?.focus({preventScroll:true});});
  on(window,'resize',()=>select(active));select(0);
- return {get active(){return active;},update(time,enabled){const r=stage.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight;region.classList.toggle('gallery-moving',enabled&&visible&&!dialog.open);if(enabled&&visible)stage.style.setProperty('--arc-tilt',`${Math.max(-2,Math.min(2,(r.top-innerHeight*.3)/160))}deg`);else stage.style.setProperty('--arc-tilt','0deg');},pause(){playing?.pause?.();},dispose(){close();listeners.forEach(off=>off());}};
+ return {get active(){return active;},update(time,enabled){// The float and the tilt start only once the page has stopped scrolling: starting them
+  // mid-scroll makes the browser redraw every card at once, which showed as a hitch.
+  if(scrollY!==lastY){lastY=scrollY;movedAt=time;}const resting=time-movedAt>250;
+  const r=stage.getBoundingClientRect(),visible=r.bottom>0&&r.top<innerHeight,on=enabled&&visible&&!dialog.open&&(resting||moving);
+  if(on!==moving){moving=on;region.classList.toggle('gallery-moving',on);}
+  const tilt=on&&resting?`${Math.max(-2,Math.min(2,(r.top-innerHeight*.3)/160)).toFixed(2)}deg`:(on?tiltNow:'0deg');
+  if(tilt!==tiltNow){tiltNow=tilt;stage.style.setProperty('--arc-tilt',tilt);}},pause(){playing?.pause?.();},dispose(){close();listeners.forEach(off=>off());}};
 }
