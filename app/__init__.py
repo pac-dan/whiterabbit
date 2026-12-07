@@ -59,7 +59,12 @@ def create_app(config_name=None, config_overrides=None):
     def cache_experience_assets(response):
         from flask import request
         if request.path.startswith(('/static/vendor/', '/static/experience/')) and response.status_code in (200, 206):
-            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+            # Versioned files: browsers and Vercel's edge keep them for a year.
+            response.headers['Cache-Control'] = 'public, max-age=31536000, s-maxage=31536000, immutable'
+        elif request.path.startswith('/static/') and response.status_code == 200:
+            # Unversioned files: five minutes in the browser, kept at Vercel's
+            # edge until the next deploy (a deploy clears the edge copy).
+            response.headers['Cache-Control'] = 'public, max-age=300, s-maxage=31536000'
         from app.utils.seo import robots_header
         return robots_header(response, request.path)
 

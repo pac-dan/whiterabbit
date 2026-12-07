@@ -68,7 +68,7 @@ def test_experience_cache_only(client):
     for path in ['/static/experience/js/main.js', '/static/vendor/lenis.mjs', '/static/experience/terrain/bansko-height.bin']:
         response = client.get(path)
         assert response.status_code == 200
-        assert response.headers['Cache-Control'] == 'public, max-age=31536000, immutable'
+        assert response.headers['Cache-Control'] == 'public, max-age=31536000, s-maxage=31536000, immutable'
     assert 'immutable' not in client.get('/static/css/style.css').headers['Cache-Control']
 
 
@@ -115,7 +115,7 @@ def test_journey_media_range_request(client):
     assert response.status_code == 206
     assert len(response.data) == 1024
     assert response.headers['Content-Type'].startswith('video/mp4')
-    assert response.headers['Cache-Control'] == 'public, max-age=31536000, immutable'
+    assert response.headers['Cache-Control'] == 'public, max-age=31536000, s-maxage=31536000, immutable'
 
 
 def test_refinement_order_and_empty_film_collection(client):
