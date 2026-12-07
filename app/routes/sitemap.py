@@ -1,85 +1,72 @@
 """
-Sitemap and robots.txt routes for SEO
+Sitemap and robots.txt (GAPS.md G-18).
+
+The sitemap lists every indexable public page and nothing else. robots.txt
+allows everything except the addresses in app.utils.seo.ROBOTS_DISALLOW and
+names the sitemap. Both build addresses from SITE_URL (the request's own
+address when it is unset), the same way the canonical tags do.
 """
 from flask import Blueprint, render_template, make_response, url_for
-from datetime import datetime
-from app.models.video import Video
+
 from app.models.package import Package
+from app.models.video import Video
+from app.utils.clock import utc_now
+from app.utils.seo import ROBOTS_DISALLOW, site_root
 
 seo_bp = Blueprint('seo', __name__)
+
+# Indexable public pages with a fixed address: (endpoint, priority, changefreq).
+STATIC_PAGES = (
+    ('main.index', '1.0', 'weekly'),
+    ('main.packages', '0.9', 'weekly'),
+    ('main.gallery', '0.9', 'weekly'),
+    ('main.testimonials', '0.7', 'monthly'),
+    ('main.about', '0.8', 'monthly'),
+    ('main.contact', '0.8', 'monthly'),
+    ('main.faq', '0.7', 'monthly'),
+    ('main.tour_question', '0.7', 'monthly'),
+    ('main.service_page', '0.9', 'monthly'),
+    ('main.tips_what_to_wear', '0.6', 'yearly'),
+    ('main.tips_best_video', '0.6', 'yearly'),
+    ('main.tips_holiday_on_film', '0.6', 'yearly'),
+    ('main.partners', '0.6', 'monthly'),
+    ('main.booking_terms', '0.4', 'yearly'),
+    ('main.privacy', '0.3', 'yearly'),
+)
+
+
+def _day(value):
+    return (value or utc_now()).strftime('%Y-%m-%d')
+
+
+def indexable_urls():
+    """Every indexable public page as (path, lastmod, priority, changefreq)."""
+    today = _day(None)
+    pages = [(url_for(endpoint), today, priority, freq) for endpoint, priority, freq in STATIC_PAGES]
+    for package in Package.get_active_packages():
+        pages.append((url_for('main.package_detail', package_id=package.id),
+                      _day(package.updated_at), '0.8', 'weekly'))
+    for video in Video.query.order_by(Video.created_at.desc()).all():
+        pages.append((url_for('main.video_detail', video_id=video.id),
+                      _day(video.updated_at), '0.6', 'monthly'))
+    return pages
 
 
 @seo_bp.route('/sitemap.xml')
 def sitemap():
-    """Generate dynamic sitemap for search engines"""
-    pages = []
-    
-    # Static pages
-    static_pages = [
-        {'loc': url_for('main.index', _external=True), 'priority': '1.0', 'changefreq': 'daily'},
-        {'loc': url_for('main.packages', _external=True), 'priority': '0.9', 'changefreq': 'weekly'},
-        {'loc': url_for('main.gallery', _external=True), 'priority': '0.9', 'changefreq': 'daily'},
-        {'loc': url_for('main.about', _external=True), 'priority': '0.8', 'changefreq': 'monthly'},
-        {'loc': url_for('main.contact', _external=True), 'priority': '0.8', 'changefreq': 'monthly'},
-        {'loc': url_for('main.faq', _external=True), 'priority': '0.7', 'changefreq': 'monthly'},
-        {'loc': url_for('main.tour_question', _external=True), 'priority': '0.7', 'changefreq': 'monthly'},
-        {'loc': url_for('auth.login', _external=True), 'priority': '0.5', 'changefreq': 'monthly'},
-        {'loc': url_for('auth.register', _external=True), 'priority': '0.6', 'changefreq': 'monthly'},
-    ]
-    
-    for page in static_pages:
-        pages.append({
-            'loc': page['loc'],
-            'lastmod': datetime.utcnow().strftime('%Y-%m-%d'),
-            'priority': page['priority'],
-            'changefreq': page['changefreq']
-        })
-    
-    # Dynamic package pages
-    try:
-        packages = Package.get_active_packages()
-        for package in packages:
-            pages.append({
-                'loc': url_for('main.package_detail', package_id=package.id, _external=True),
-                'lastmod': package.updated_at.strftime('%Y-%m-%d') if hasattr(package, 'updated_at') else datetime.utcnow().strftime('%Y-%m-%d'),
-                'priority': '0.8',
-                'changefreq': 'weekly'
-            })
-    except Exception:
-        pass
-    
-    # Dynamic video pages
-    try:
-        videos = Video.query.filter_by(is_featured=True).limit(50).all()
-        for video in videos:
-            pages.append({
-                'loc': url_for('main.video_detail', video_id=video.id, _external=True),
-                'lastmod': video.created_at.strftime('%Y-%m-%d') if hasattr(video, 'created_at') else datetime.utcnow().strftime('%Y-%m-%d'),
-                'priority': '0.7',
-                'changefreq': 'monthly'
-            })
-    except Exception:
-        pass
-    
-    sitemap_xml = render_template('sitemap.xml', pages=pages)
-    response = make_response(sitemap_xml)
+    root = site_root()
+    pages = [{'loc': root + path, 'lastmod': lastmod, 'priority': priority, 'changefreq': freq}
+             for path, lastmod, priority, freq in indexable_urls()]
+    response = make_response(render_template('sitemap.xml', pages=pages))
     response.headers['Content-Type'] = 'application/xml'
     return response
 
 
 @seo_bp.route('/robots.txt')
 def robots():
-    """Generate robots.txt for search engine crawlers"""
-    robots_txt = f"""User-agent: *
-Allow: /
-Disallow: /admin/
-Disallow: /booking/
-Disallow: /auth/
-Disallow: /api/
-
-Sitemap: {url_for('seo.sitemap', _external=True)}
-"""
-    response = make_response(robots_txt)
+    lines = ['User-agent: *', 'Allow: /']
+    lines += [f'Disallow: {path}' for path in ROBOTS_DISALLOW]
+    lines += ['', f'Sitemap: {site_root()}/sitemap.xml', '']
+    response = make_response('\n'.join(lines))
     response.headers['Content-Type'] = 'text/plain'
     return response
-

@@ -98,10 +98,10 @@ def test_functional_admin_booking_status_delivery_failure_and_retry(client,admin
 
 
 def test_functional_admin_access_and_template_pages(client,admin_user,sample_package,sample_video,sample_testimonial):
-    for path in ['/admin/','/admin/packages','/admin/videos','/admin/testimonials','/admin/bookings','/admin/users','/admin/waivers','/admin/social']:
+    for path in ['/admin/','/admin/packages','/admin/videos','/admin/testimonials','/admin/bookings','/admin/users','/admin/waivers']:
         assert client.get(path).status_code==302
     login(client,admin_user)
-    paths=['/admin/','/admin/packages','/admin/videos','/admin/testimonials','/admin/bookings','/admin/users','/admin/waivers','/admin/social','/admin/users/1']
+    paths=['/admin/','/admin/packages','/admin/videos','/admin/testimonials','/admin/bookings','/admin/users','/admin/waivers','/admin/users/1']
     paths += [f'/admin/{kind}/{record.id}/edit' for kind,record in [('packages',sample_package),('videos',sample_video),('testimonials',sample_testimonial)]]
     for path in paths:
         response=client.get(path)

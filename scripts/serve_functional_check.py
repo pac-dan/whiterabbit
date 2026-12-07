@@ -12,8 +12,7 @@ sys.path.insert(0, str(ROOT))
 sys.stdout.reconfigure(encoding='utf-8')
 sys.stderr.reconfigure(encoding='utf-8')
 os.environ.update(FLASK_ENV='production', SECRET_KEY='local-https-fixture-only',
-                  DATABASE_URL='sqlite:///:memory:', ANTHROPIC_API_KEY='local-check',
-                  MAIL_USERNAME='local@example.test', MAIL_PASSWORD='local-check',
+                  DATABASE_URL='sqlite:///:memory:', MAIL_USERNAME='local@example.test', MAIL_PASSWORD='local-check',
                   STRIPE_SECRET_KEY='', STRIPE_WEBHOOK_SECRET='')
 from app import create_app, db
 from app.models.user import User

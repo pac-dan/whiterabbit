@@ -202,3 +202,17 @@
 }
 @media(prefers-reduced-motion:reduce) {.alpine-page * {transition:none!important;animation:none!important;scroll-behavior:auto!important}}
 .alpine-page [hidden]{display:none!important}.comparison-grid{grid-template-columns:repeat(2,minmax(0,1fr))}@media(max-width:767px){.comparison-grid{grid-template-columns:1fr}}
+
+/* Phone touch targets: every button-like control at least 48 px tall (job 07, B21). */
+@media(max-width:767px) {.exp-book {min-height:48px}.alpine-menu summary {width:48px;height:48px;padding:0;place-content:center;justify-items:center}.alpine-credits summary {min-height:48px;display:flex;align-items:center;justify-content:center}}
+
+/* Long-read pages (tips, partners): readable column, calm headings. */
+.tips-article .tips-body{max-width:46rem}
+.tips-article .tips-body h2{font-size:clamp(1.25rem,2.2vw,1.6rem);line-height:1.2;letter-spacing:0;margin:2.2rem 0 .7rem}
+.tips-article .tips-body h2:first-child{margin-top:0}
+.tips-article .tips-body p,.tips-article .tips-body li{font-size:1.02rem;line-height:1.75;color:rgba(226,232,240,.86)}
+.tips-article .tips-body ul{margin:.4rem 0 0;padding-left:1.2rem;display:grid;gap:.7rem}
+.tips-article .tips-body li strong{color:#f1f5f9}
+.tips-article .tips-body a.ap-text-link,.tips-article .tips-end a.ap-text-link{font-size:inherit}
+.tips-article .tips-end,.tips-article .tips-more{max-width:46rem}
+.tips-article .tips-more ul{list-style:none;padding:0;display:grid;gap:.5rem}

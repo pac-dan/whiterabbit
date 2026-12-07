@@ -34,7 +34,7 @@ try:
             db.session.add_all([admin,package,video,testimonial,booking]);db.session.commit()
             client = app.test_client()
             with client.session_transaction() as s: s['_user_id']=str(admin.id);s['_fresh']=True
-            urls=['/','/packages','/packages/1','/gallery','/gallery/1','/testimonials','/about','/faq','/contact','/auth/login','/auth/forgot-password','/waiver/standalone','/admin/','/admin/bookings','/admin/bookings/1','/admin/packages','/admin/packages/new','/admin/packages/1/edit','/admin/videos','/admin/videos/new','/admin/videos/1/edit','/admin/testimonials','/admin/testimonials/new','/admin/testimonials/1/edit','/admin/users','/admin/users/1','/admin/waivers','/admin/social']
+            urls=['/','/packages','/packages/1','/gallery','/gallery/1','/testimonials','/about','/faq','/contact','/auth/login','/auth/forgot-password','/waiver/standalone','/admin/','/admin/bookings','/admin/bookings/1','/admin/packages','/admin/packages/new','/admin/packages/1/edit','/admin/videos','/admin/videos/new','/admin/videos/1/edit','/admin/testimonials','/admin/testimonials/new','/admin/testimonials/1/edit','/admin/users','/admin/users/1','/admin/waivers']
             report['pages']=[]
             for url in urls:
                 try:
@@ -42,7 +42,7 @@ try:
                     report['pages'].append({'url':url,'status':response.status_code})
                 except Exception as exc: report['pages'].append({'url':url,'error':str(exc)})
             report['routes']=[{'path':r.rule,'endpoint':r.endpoint,'methods':sorted(r.methods)} for r in app.url_map.iter_rules()]
-            report['integrations']={k:bool(app.config.get(k)) for k in ['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','MAIL_USERNAME','MAIL_PASSWORD','AYRSHARE_API_KEY','CALENDLY_API_TOKEN']}
+            report['integrations']={k:bool(app.config.get(k)) for k in ['STRIPE_SECRET_KEY','STRIPE_WEBHOOK_SECRET','MAIL_USERNAME','MAIL_PASSWORD']}
         command=[sys.executable,'-m','pytest','-q','tests']
         result=subprocess.run(command,cwd=ROOT,capture_output=True,text=True,encoding='utf-8',errors='replace')
         (OUT/'baseline-pytest.txt').write_text(result.stdout+result.stderr,encoding='utf-8')
