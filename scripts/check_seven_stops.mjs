@@ -159,9 +159,10 @@ async function fallback(viewport){
  report.views.push({viewport,reduced:true,blocked:true});
 }
 
-// Card wording comes straight from GAPS.md G-04, not from the manifest under test.
+// Card wording comes straight from the journey plan's G-04 (docs/plans/journey-gaps.md,
+// a kept copy of plan 1's GAPS.md), not from the manifest under test.
 async function cardWording(){
- const gaps=await fs.readFile(path.join(root,'GAPS.md'),'utf8');
+ const gaps=await fs.readFile(path.join(root,'docs/plans/journey-gaps.md'),'utf8');
  const section=gaps.split(/^## /m).find(x=>x.startsWith('G-04'));assert.ok(section,'GAPS.md has G-04');
  const cards=[...section.matchAll(/^\d+\. `([^`]+)` \/ `([^`]+)`(?: Button: `([^`]+)`)?/gm)].map(m=>({title:m[1],line:m[2],button:m[3]||null}));
  assert.equal(cards.length,7,'G-04 lists seven cards');return cards;
@@ -209,7 +210,7 @@ async function cards(viewport){
 
 // Map labels come straight from GAPS.md G-03, not from the manifest under test.
 async function mapLabels(){
- const gaps=await fs.readFile(path.join(root,'GAPS.md'),'utf8');
+ const gaps=await fs.readFile(path.join(root,'docs/plans/journey-gaps.md'),'utf8');
  const section=gaps.split(/^## /m).find(x=>x.startsWith('G-03'));assert.ok(section,'GAPS.md has G-03');
  const labels=[...section.matchAll(/^\d+\. `([^`]+)` — map label "([^"]+)"/gm)].map(m=>({id:m[1],label:m[2]}));
  assert.equal(labels.length,7,'G-03 lists seven stops');return labels;

@@ -40,12 +40,9 @@ document.getElementById('static-toggle').addEventListener('click',()=>{still();s
 document.getElementById('play-descent').addEventListener('click',()=>{scrollTo({top:0,behavior:'instant'});start();});
 motion.addEventListener('change',e=>{if(e.matches)still();});
 async function bootGallery(){if(loadingGallery||gallery)return;loadingGallery=true;
- try{const {createFloatingGallery}=await import('./floating-gallery.js?v=bansko-smooth-1');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
+ try{const {createFloatingGallery}=await import('./floating-gallery.js?v=bansko-smooth-2');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
 const galleryObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){bootGallery();galleryObserver.disconnect();}},{rootMargin:'450px'});
 galleryObserver.observe(document.getElementById('ring'));
-// Load the film cards during a quiet moment early on, so their images are decoded before the visitor scrolls to them.
-const warmGallery=()=>{if(!closed&&!gallery){bootGallery();galleryObserver.disconnect();}};
-addEventListener('load',()=>setTimeout(()=>(window.requestIdleCallback||setTimeout)(warmGallery),2500),{once:true});if(document.readyState==='complete')setTimeout(()=>(window.requestIdleCallback||setTimeout)(warmGallery),2500);
 markers.forEach(b=>b.addEventListener('click',()=>scroll?.goCard(Number(b.dataset.goStop))));
 if(motion.matches)still();else start();
 function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.update(time);if(document.hidden)return;
