@@ -168,7 +168,7 @@
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
                         {% if not showcase %}<li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>{% endif %}
                         {% if has_films %}<li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>{% endif %}
-                        <li><a href="{{ url_for('main.partners') }}" class="hover:text-white transition">For Bansko businesses</a></li>
+                        {% if not showcase %}<li><a href="{{ url_for('main.partners') }}" class="hover:text-white transition">For Bansko businesses</a></li>{% endif %}
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>
                         <li><a href="{{ url_for('main.faq') }}" class="hover:text-white transition">FAQ</a></li>
                     </ul>
@@ -207,7 +207,7 @@
 
             <div class="border-t border-gray-800 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center text-gray-400">
                 <p class="text-xs sm:text-sm mb-2" data-independence>Momentum Clips is an independent film crew. We are not connected to the lift operator or any ski school.</p>
-                <p class="text-xs sm:text-sm">&copy; {{ current_year }} Momentum Clips. All rights reserved. | <a href="{{ url_for('main.privacy') }}" class="hover:text-white transition">Privacy</a> | <a href="{{ url_for('main.booking_terms') }}" class="hover:text-white transition">Booking terms</a></p>
+                <p class="text-xs sm:text-sm">&copy; {{ current_year }} Momentum Clips. All rights reserved. | <a href="{{ url_for('main.privacy') }}" class="hover:text-white transition">Privacy</a>{% if not showcase %} | <a href="{{ url_for('main.booking_terms') }}" class="hover:text-white transition">Booking terms</a>{% endif %}</p>
                 <p class="mt-2 text-xs sm:text-sm font-medium">Powered by <span style="color: #8B5CF6;">Momentum Digital</span> <i class="fas fa-robot" style="color: #00D4FF;"></i></p>
                 {% if experience or alpine_page %}<details class="alpine-credits"><summary>Terrain texture credits</summary><p>Contours: Mapzen / AWS Terrain Tiles. Produced using Copernicus data and information funded by the European Union — EU-DEM layers. Global SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Elevations resampled. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Source attribution</a>.</p></details>{% endif %}
             </div>

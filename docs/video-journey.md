@@ -12,7 +12,7 @@ The 9.041667-second, 1280×720 source shows open slope to about 2.4 seconds, tre
 
 ## Media delivery
 
-`scripts/build_responsive_journey.py` creates silent H.264 files directly from the untouched source: 1280×720 CRF24 and 960×540 CRF23, 24fps, 12-frame keyframes, no B-frames, fast-start metadata. It verifies source hash, silence, metadata order and source similarity. The original sharp WebP poster is retained. `journey.src` and `mobile_src` select one file at startup. Each is below 4 MB for the existing Flask/Vercel path.
+`scripts/build_responsive_journey.py` creates silent H.264 files directly from the untouched source: 1280×720 CRF27 and 960×540 CRF26, motion-interpolated to 60fps (7 Dec 2026: 24fps gave about 7 picture changes a second while scrolling), 6-frame keyframes, no B-frames, fast-start metadata. It verifies source hash, silence, metadata order and source similarity. The original sharp WebP poster is retained. `journey.src` and `mobile_src` select one file at startup. Each is below 4 MB for the existing Flask/Vercel path.
 
 The poster and usable HTML arrive before motion. Gallery code/posters load near the gallery; only an explicitly opened film gets a playback decoder. Immutable caching requires new media names or updated VERSION; update changed internal import query strings too. No deployment build is needed.
 

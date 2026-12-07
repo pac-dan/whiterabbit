@@ -5,18 +5,18 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'bansko-texture-1'
+VERSION = 'bansko-smooth-1'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
 EXPERIENCE = {
     'journey': {
         'mode': 'video',  # 'procedural' restores the previous terrain/rider engine.
-        'src': 'experience/media/bansko-descent-720-v3.mp4',
-        'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+        'src': 'experience/media/bansko-descent-720-v4.mp4',
+        'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
         'poster': 'experience/media/bansko-journey-poster.webp',
         'town_poster': 'experience/media/bansko-town-poster.webp',
-        'fps': 24,
+        'fps': 60,
         # Progress spans hero top to town arrival, independently of later content.
         # Hold the opening through the first quarter of that scroll distance.
         'cues': [[0, 0], [.25, 0], [.42, .15], [.80, .72], [1, .995], [1.1, .995]],
@@ -30,45 +30,45 @@ EXPERIENCE = {
         'stops': [
             {'id': 'arriving', 'title': 'Morning in Bansko.',
              'lines': ['The mountain is waiting. So are we.'], 'map_label': 'Arriving',
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/bansko-town-poster.webp',
                       'start': 7.6, 'end': 8.6, 'standin': True}},
             {'id': 'gear', 'title': 'Boots on.',
              'lines': ['You sort your kit. We bring the cameras.'], 'map_label': 'Gear',
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/moments/moment-1.webp',
                       'start': 0.0, 'end': 1.2, 'standin': True}},
             {'id': 'ride-up', 'title': 'Up through the pines.',
              'lines': ['Time to plan your first run.'], 'map_label': 'The ride up',
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/moments/moment-2.webp',
                       'start': 2.4, 'end': 4.0, 'standin': True}},
             {'id': 'top', 'title': 'The whole mountain opens up.',
              'lines': ['Pick your line. We follow.'], 'map_label': 'The top',
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/moments/moment-4.webp',
                       'start': 6.8, 'end': 7.6, 'standin': True}},
             {'id': 'run', 'title': 'This is the part we film.',
              'lines': ['Follow-cam right behind you.'], 'map_label': 'The run',
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/moments/moment-3.webp',
                       'start': 4.0, 'end': 6.8, 'standin': True}},
             {'id': 'back-in-town', 'title': 'Back in Bansko.',
              'lines': ['Your day, cut into a film you keep.'], 'map_label': 'Back in town',
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/moments/moment-5.webp',
-                      'start': 8.0, 'end': 8.98, 'standin': True}},
+                      'start': 8.0, 'end': 8.95, 'standin': True}},
             {'id': 'book', 'title': 'Book your session',
              'lines': ['You ride. We make it unforgettable.'], 'map_label': 'Book',
              'button': 'See packages', 'packages': True,
-             'clip': {'src': 'experience/media/bansko-descent-720-v3.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v3.mp4',
+             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
+                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
                       'poster': 'experience/media/bansko-journey-poster.webp',
                       'start': 1.2, 'end': 2.4, 'standin': True}},
         ],
@@ -104,7 +104,7 @@ EXPERIENCE = {
               'note': 'Explore moments from our generated concept film. Client films join the collection as footage is added.',
               'concept': {'title': 'From mountain to town', 'label': 'Generated concept film',
                           'poster': 'experience/media/bansko-journey-poster.webp',
-                          'src': 'experience/media/bansko-descent-720-v3.mp4'},
+                          'src': 'experience/media/bansko-descent-720-v4.mp4'},
               'moments': [
                   {'title': 'The open line', 'start': 0, 'poster': 'experience/media/moments/moment-1.webp'},
                   {'title': 'Into the pines', 'start': 2.4, 'poster': 'experience/media/moments/moment-2.webp'},
