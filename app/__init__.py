@@ -273,6 +273,18 @@ def create_app(config_name=None, config_overrides=None):
 
     # Context processors
     logger.info("[10/10] Setting up template context processors...")
+    from datetime import datetime
+    from app.models.video import Video
+    from app.models.testimonial import Testimonial
+
+    def _has_rows(model):
+        """True when the table has a published row; False on any database error."""
+        try:
+            return bool(model())
+        except Exception:
+            db.session.rollback()
+            return False
+
     @app.context_processor
     def utility_processor():
         """Make utility functions available in templates"""
@@ -281,7 +293,10 @@ def create_app(config_name=None, config_overrides=None):
         return {
             'private_page': is_private_path(request.path) if has_request_context() else False,
             'app_name': app.config['APP_NAME'],
-            'support_email': app.config['SUPPORT_EMAIL']
+            'support_email': app.config['SUPPORT_EMAIL'],
+            'current_year': datetime.utcnow().year,
+            'has_films': _has_rows(lambda: Video.get_recent_videos(limit=1)),
+            'has_stories': _has_rows(lambda: Testimonial.get_recent_testimonials(limit=1)),
         }
 
     logger.info("[OK] Application created successfully")

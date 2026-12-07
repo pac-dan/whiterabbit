@@ -213,6 +213,12 @@ def service_page():
                            structured_data=[offers_data(active)])
 
 
+@main_bp.route('/partners')
+def partners():
+    """For Bansko businesses: what we do and how to work with us."""
+    return render_template('partners.html', alpine_page=True)
+
+
 # The three tips pages (GAPS.md G-18): (endpoint, address, template, link text).
 TIPS_PAGES = (
     ('tips_what_to_wear', '/tips/what-to-wear-on-camera', 'tips/what_to_wear_on_camera.html',

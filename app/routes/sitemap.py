@@ -29,6 +29,7 @@ STATIC_PAGES = (
     ('main.tips_what_to_wear', '0.6', 'yearly'),
     ('main.tips_best_video', '0.6', 'yearly'),
     ('main.tips_holiday_on_film', '0.6', 'yearly'),
+    ('main.partners', '0.6', 'monthly'),
     ('main.booking_terms', '0.4', 'yearly'),
     ('main.privacy', '0.3', 'yearly'),
 )

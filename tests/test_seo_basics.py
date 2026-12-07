@@ -20,7 +20,7 @@ def _public_paths(package_id, video_id):
     return [
         '/', '/packages', f'/packages/{package_id}', '/gallery', f'/gallery/{video_id}',
         '/testimonials', '/about', '/contact', '/faq', '/is-this-a-snowboard-tour',
-        '/booking-terms', '/privacy', '/tips/what-to-wear-on-camera',
+        '/booking-terms', '/privacy', '/partners', '/tips/what-to-wear-on-camera',
         '/tips/getting-the-best-snowboard-video', '/tips/your-bansko-snowboard-holiday-on-film',
     ]
 
