@@ -5,7 +5,7 @@ prove the journey template takes its stops from the data it is handed. The
 clip slots reuse the existing stand-in film so no new media is needed.
 """
 
-FILM = 'experience/media/bansko-descent-720-v3.mp4'
+FILM = 'experience/media/bansko-descent-720-v4.mp4'
 POSTER = 'experience/media/bansko-journey-poster.webp'
 
 

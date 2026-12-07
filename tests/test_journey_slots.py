@@ -7,8 +7,8 @@ from app.experience.content import EXPERIENCE
 STATIC = Path(__file__).resolve().parents[1] / 'app' / 'static'
 MEDIA = STATIC / 'experience' / 'media'
 ALLOWED_FILMS = {
-    'experience/media/bansko-descent-720-v3.mp4',
-    'experience/media/bansko-descent-540-v3.mp4',
+    'experience/media/bansko-descent-720-v4.mp4',
+    'experience/media/bansko-descent-540-v4.mp4',
     'experience/media/bansko-journey-v2.mp4',
 }
 

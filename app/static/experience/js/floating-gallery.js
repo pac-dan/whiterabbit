@@ -5,7 +5,7 @@ export function createFloatingGallery(cards,asset){
  const previous=document.getElementById('film-prev'),next=document.getElementById('film-next');
  let active=0,invoker=null,startX=0,startY=0,playing=null,swipedAt=0,dragX=null,dragged=false;
  const listeners=[];const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);listeners.push(()=>el.removeEventListener(type,fn,options));};
- function load(index){const image=items[index]?.querySelector('img');if(image&&!image.src){image.src=image.dataset.src;image.addEventListener('error',()=>{if(image.src!==image.dataset.fallback)image.src=image.dataset.fallback;},{once:true});}}
+ function load(index){const image=items[index]?.querySelector('img');if(image&&!image.src){image.decoding='async';image.src=image.dataset.src;image.addEventListener('error',()=>{if(image.src!==image.dataset.fallback)image.src=image.dataset.fallback;},{once:true});}}
  function select(index){active=(index+cards.length)%cards.length;const small=innerWidth<768,step=small?215:260;
   items.forEach((item,i)=>{let delta=i-active;if(delta>cards.length/2)delta-=cards.length;if(delta< -cards.length/2)delta+=cards.length;const near=Math.abs(delta)<=2;item.classList.toggle('is-selected',i===active);item.classList.toggle('is-near',near);
    item.style.setProperty('--card-x',`${delta*step}px`);item.style.setProperty('--card-y',`${Math.abs(delta)**2*-7}px`);item.style.setProperty('--card-z',`${-Math.abs(delta)*(small?100:135)}px`);item.style.setProperty('--card-angle',`${-delta*(small?16:22)}deg`);item.style.setProperty('--card-opacity',Math.abs(delta)===0?1:Math.abs(delta)===1?.94:.8);item.style.setProperty('--card-order',10-Math.abs(delta));item.style.setProperty('--float-delay',`${i*-.8}s`);
