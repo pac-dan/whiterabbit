@@ -1,0 +1,16 @@
+{% extends 'public_base.html' %}
+{% from 'includes/public_macros.html' import eyebrow with context %}
+{# A tips page (GAPS.md G-18): advice true on any mountain, and about the place only that
+   Bansko is a town in Bulgaria below the Pirin mountains and a gondola runs from the town
+   up to the ski area. No piste or lift names, prices, dates, weather, other businesses,
+   drones or delivery times. #}
+{% block page_content %}
+<article class="tips-article" data-tips>
+<header class="ap-intro"><div>{{ eyebrow('Tips', 'Being filmed on the mountain') }}<h1>{% block tips_h1 %}{% endblock %}</h1></div><p>{% block tips_lead %}{% endblock %}</p></header>
+<section class="ap-section tips-body" data-tips-body>
+{% block tips_body %}{% endblock %}
+</section>
+<nav class="ap-section tips-more" data-tips-more aria-label="More tips"><h2>More tips</h2><ul>{% for endpoint, path, template, label in tips_pages if path != request.path %}<li><a class="ap-text-link" href="{{ url_for('main.' ~ endpoint) }}">{{ label }}</a></li>{% endfor %}</ul></nav>
+<p class="ap-section tips-end" data-tips-end>{% block tips_end %}{% endblock %} <a class="ap-text-link" href="{{ url_for('main.service_page') }}">Snowboard filming in Bansko</a></p>
+</article>
+{% endblock %}

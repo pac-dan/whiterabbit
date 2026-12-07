@@ -1,0 +1,3 @@
+{# FAQ entries come from app/utils/faq.py so the page and its JSON-LD match (GAPS.md G-18). #}
+{% for entry in faq_entries %}<details data-faq{% if entry.id %} id="{{ entry.id }}"{% endif %}><summary>{{ entry.question }}</summary><div><p>{{ entry.answer }}{% if entry.link_endpoint %} <a class="ap-text-link" href="{{ url_for(entry.link_endpoint) }}">{{ entry.link_text }}</a>{% endif %}</p></div></details>
+{% endfor %}

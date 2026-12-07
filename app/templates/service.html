@@ -1,0 +1,35 @@
+{% extends 'public_base.html' %}
+{% from 'includes/public_macros.html' import eyebrow with context %}
+{# The service page (GAPS.md G-18). The title is G-18's word for word. #}
+{% block page_title %}Snowboard &amp; Ski Filming in Bansko | 2 Hours, 2 Days or a Hosted Weekend{% endblock %}
+{% block meta_description %}Snowboard filming in Bansko: your own film crew for the day. You ride your own lines and we film you on the snow. See the packages and book.{% endblock %}
+{% block page_content %}
+<header class="ap-intro"><div>{{ eyebrow('01', 'Bansko, Bulgaria') }}<h1>Snowboard &amp; Ski Filming in Bansko</h1></div><p>Your own film crew for the day on the mountain. You ride, we film, you go home with your holiday on film.</p></header>
+<section class="ap-section service-what" data-service-what>
+<h2>What we do</h2>
+<p>Momentum Clips is a Bansko ski videographer crew for snowboarders and skiers on holiday. You ride your own day, wherever you like on the mountain, and we ride with you and film you from the snow.</p>
+<p>If you want a snowboard video Bansko friends will ask about, or ski filming Bansko style on a pair of skis, the day works the same way: you bring the riding, we bring the cameras and the edit.</p>
+<p>If you have ever thought &ldquo;someone should film my ski holiday&rdquo;, that is the whole job: your runs, your group, filmed properly and edited into a film you keep.</p>
+</section>
+<section class="ap-section service-packages" data-service-packages>
+<h2>The packages</h2>
+{% if packages %}<div class="ap-grid session-grid">{% for pkg in packages %}{% set checkout = public_checkout_link(pkg) %}
+<article class="session-card" data-service-package="{{ pkg.id }}"><div class="session-body"><h3>{{ pkg.name }}</h3><p class="session-description">{{ pkg.description }}</p><p class="session-price">€{{ '%.2f'|format(pkg.price) }} <small>/ session</small></p>
+<div class="session-actions"><a class="exp-button" href="{{ checkout.url }}">{{ checkout.label }} <span aria-hidden="true">↗</span></a><a class="ap-text-link" href="{{ url_for('main.package_detail', package_id=pkg.id) }}">See what is included <span aria-hidden="true">↗</span></a></div></div></article>{% endfor %}</div>
+{% else %}<p>Session details are coming soon. <a class="ap-text-link" href="{{ url_for('main.contact') }}">Tell us about your trip ↗</a></p>{% endif %}
+</section>
+<section class="ap-section service-steps" data-service-steps>
+<h2>How booking works</h2>
+<ol>
+<li>Pick a package and pay on the secure checkout page.</li>
+<li>Sign the waiver.</li>
+<li>Tell us which days you would like, how many riders and how you ride.</li>
+<li>We will confirm your day by email. Nothing is fixed until we do.</li>
+</ol>
+</section>
+<section class="ap-section service-faq" data-service-faq>
+<h2>Questions</h2>
+{% for entry in faq_entries %}<details data-faq><summary>{{ entry.question }}</summary><div><p>{{ entry.answer }}</p></div></details>
+{% endfor %}<p><a class="ap-text-link" href="{{ url_for('main.faq') }}">More answers ↗</a> · <a class="ap-text-link" href="{{ url_for('main.booking_terms') }}">Read the booking terms ↗</a></p>
+</section>
+{% endblock %}

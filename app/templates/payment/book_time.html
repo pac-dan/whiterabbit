@@ -1,40 +1,20 @@
-{% extends "base.html" %}
-
-{% block page_title %}Book Your Time - Momentum Clips{% endblock %}
-
-{% block content %}
-<section class="pt-28 sm:pt-32 pb-12 sm:pb-16 hero-gradient min-h-screen">
-  <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-    <div class="text-center mb-8">
-      <h1 class="text-3xl sm:text-4xl font-bold text-white mb-3 heading">BOOK YOUR TIME</h1>
-      <p class="text-lg text-gray-300">
-        Package: <span class="text-[#00D4FF] font-semibold">{{ pkg.name }}</span>
-      </p>
-    </div>
-
-    <div class="bg-white rounded-2xl shadow-2xl overflow-hidden">
-      <div class="p-5 sm:p-8">
-        <div class="bg-blue-50 border border-blue-200 rounded-xl p-4 mb-5">
-          <p class="text-sm text-gray-700">
-            <i class="fas fa-info-circle text-[#00D4FF] mr-2"></i>
-            Choose your preferred time slot below. After scheduling, you’ll be redirected back to Momentum Clips for final confirmation.
-          </p>
-        </div>
-
-        <div class="calendly-inline-widget rounded-xl overflow-hidden border border-gray-200"
-             data-url="{{ calendly_url }}"
-             style="min-width:320px;height:760px;">
-        </div>
-        <script type="text/javascript" src="https://assets.calendly.com/assets/external/widget.js" async></script>
-
-        <div class="mt-6 text-center text-xs text-gray-500">
-          If you don’t get redirected automatically, you can return to
-          <a class="text-[#00D4FF] hover:underline" href="{{ url_for('payment.complete', package=package_key, waiver_id=waiver_id, token=token) }}">final confirmation</a>.
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
+{% extends 'workflow_base.html' %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block page_title %}Ask for your day — Momentum Clips{% endblock %}
+{% block workflow %}<p class="ap-eyebrow">03 / YOUR DAY ON THE MOUNTAIN</p><h1>Which day would you like?</h1>
+<section class="workflow-panel"><h2>{{ pkg.name }}</h2><p>Payment received. Waiver signed. Your reference is MC-{{ booking.id }}.</p><p>Tell us the day you would like. We will confirm your day by email. Nothing is fixed until we do.</p></section>
+{% if errors %}<div class="workflow-panel" role="alert"><h2>Please check your answers</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="workflow-panel" novalidate>
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="token" value="{{ token }}">
+<label>First choice of day<input name="first_choice" type="date" required min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('first_choice', '') }}"></label>
+<label>Second choice (optional)<input name="second_choice" type="date" min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('second_choice', '') }}"></label>
+<label>How many riders<input name="riders" type="number" required min="1" max="{{ max_riders }}" step="1" inputmode="numeric" value="{{ form.get('riders', '') }}"></label>
+<fieldset><legend>How do you ride?</legend>{% for level in riding_levels %}<label class="check"><input type="radio" name="riding_level" value="{{ level }}" required{% if form.get('riding_level') == level %} checked{% endif %}>{{ level }}</label>{% endfor %}</fieldset>
+<label>Phone or WhatsApp, so we can find you on the day (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone', '') }}"></label>
+<label>Anything we should know? (optional)<textarea name="notes" maxlength="1000" rows="4">{{ form.get('notes', '') }}</textarea></label>
+<button class="exp-button" type="submit">Ask for this day ↗</button>
+<p><a class="ap-text-link" href="{{ url_for('main.privacy') }}">How we keep your details ↗</a></p>
+</form>
+{% if calendly_url %}<section class="workflow-panel"><p>You can also pick a time in our booking calendar. We still confirm your day by email.</p><a class="exp-button" href="{{ calendly_url }}" target="_blank" rel="noopener">Open booking calendar ↗</a></section>{% endif %}
 {% endblock %}
-
-

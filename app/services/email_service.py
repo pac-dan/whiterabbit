@@ -28,6 +28,9 @@ class EmailService:
         Returns:
             True if sent successfully
         """
+        if not current_app.config.get('MAIL_SUPPRESS_SEND') and not (current_app.config.get('MAIL_USERNAME') and current_app.config.get('MAIL_PASSWORD')):
+            current_app.logger.warning('Email is not configured; message was not sent')
+            return False
         try:
             msg = Message(
                 subject=f'[{self.app_name}] {subject}',
@@ -55,29 +58,6 @@ class EmailService:
 
         except Exception as e:
             current_app.logger.error(f'Email send error: {str(e)}')
-            return False
-
-    def send_booking_confirmation(self, booking):
-        """
-        Send booking confirmation email
-
-        Args:
-            booking: Booking model instance
-
-        Returns:
-            True if sent successfully
-        """
-        try:
-            return self.send_email(
-                to=booking.user.email,
-                subject='Booking Confirmation',
-                template='booking_confirmation',
-                booking=booking,
-                user=booking.user,
-                package=booking.package
-            )
-        except Exception as e:
-            current_app.logger.error(f'Booking confirmation email error: {str(e)}')
             return False
 
     def send_booking_reminder(self, booking, days_until=1):

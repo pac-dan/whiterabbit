@@ -2,7 +2,6 @@ from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
-from flask_socketio import SocketIO
 from flask_cors import CORS
 from flask_talisman import Talisman
 from flask_limiter import Limiter
@@ -11,7 +10,6 @@ from flask_compress import Compress
 from flask_migrate import Migrate
 from flask_wtf.csrf import CSRFProtect
 from config import get_config
-import redis
 from app.services.email_service import mail
 
 # Initialize extensions
@@ -19,27 +17,29 @@ db = SQLAlchemy()
 migrate = Migrate()
 login_manager = LoginManager()
 bcrypt = Bcrypt()
-socketio = SocketIO()
 compress = Compress()
 csrf = CSRFProtect()
 talisman = None  # Will be initialized conditionally in create_app
 
-# Rate limiter will be initialized in create_app with proper storage
+# Rate limiter will be initialized in create_app
 limiter = None
 
-# Redis connection
-redis_client = None
 
+def create_app(config_name=None, config_overrides=None):
+    """Application factory pattern.
 
-def create_app(config_name=None):
-    """Application factory pattern"""
+    config_overrides: optional dict applied after the named config, e.g. a
+    test pointing SQLALCHEMY_DATABASE_URI at a SQLite file (GAPS.md G-06).
+    """
     import logging
     import sys
     logging.basicConfig(stream=sys.stdout, level=logging.INFO)
     logger = logging.getLogger(__name__)
     
     logger.info("[1/10] Creating Flask app...")
-    app = Flask(__name__)
+    # Vercel's filesystem is read-only except /tmp; the SQLite fallback lives in the instance folder
+    import os
+    app = Flask(__name__, instance_path='/tmp/instance' if os.getenv('VERCEL') else None)
 
     # Load configuration
     logger.info("[2/10] Loading configuration...")
@@ -48,10 +48,20 @@ def create_app(config_name=None):
         app.config.from_object(config_dict[config_name])
     else:
         app.config.from_object(get_config())
-    
+    if config_overrides:
+        app.config.update(config_overrides)
+
     # Disable template caching for development
     app.config['TEMPLATES_AUTO_RELOAD'] = True
     app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
+    @app.after_request
+    def cache_experience_assets(response):
+        from flask import request
+        if request.path.startswith(('/static/vendor/', '/static/experience/')) and response.status_code in (200, 206):
+            response.headers['Cache-Control'] = 'public, max-age=31536000, immutable'
+        from app.utils.seo import robots_header
+        return robots_header(response, request.path)
 
     # Initialize extensions with app
     logger.info("[3/10] Initializing database...")
@@ -72,49 +82,16 @@ def create_app(config_name=None):
     # CSRF Protection - now properly initialized
     # Note: Individual routes can be exempted using @csrf.exempt decorator
     
-    # Initialize rate limiter with Redis storage for production
+    # Initialize rate limiter with in-memory storage
+    # (on Vercel each function instance keeps its own counts)
     logger.info("[4/10] Initializing rate limiter...")
     global limiter
-    
-    # Only try Redis if explicitly configured (not the default localhost)
-    redis_url = app.config.get('REDIS_URL', '')
-    use_redis = redis_url and not redis_url.startswith('redis://localhost')
-    
-    if use_redis:
-        try:
-            # Try to use Redis for rate limiting (required for multi-worker production)
-            from flask_limiter import Limiter
-            from flask_limiter.util import get_remote_address
-            redis_test = redis.from_url(redis_url, socket_connect_timeout=3)
-            redis_test.ping()
-            
-            limiter = Limiter(
-                get_remote_address,
-                app=app,
-                default_limits=["200 per day", "50 per hour"],
-                storage_uri=redis_url
-            )
-            app.logger.info("[OK] Rate limiter using Redis storage (production-ready)")
-        except Exception as e:
-            # Fall back to memory storage
-            from flask_limiter import Limiter
-            from flask_limiter.util import get_remote_address
-            limiter = Limiter(
-                get_remote_address,
-                app=app,
-                default_limits=["200 per day", "50 per hour"]
-            )
-            app.logger.warning(f"[WARN] Rate limiter Redis failed, using memory ({str(e)[:80]})")
-    else:
-        # Use memory storage directly
-        from flask_limiter import Limiter
-        from flask_limiter.util import get_remote_address
-        limiter = Limiter(
-            get_remote_address,
-            app=app,
-            default_limits=["200 per day", "50 per hour"]
-        )
-        app.logger.info("[OK] Rate limiter using memory storage (development mode)")
+    limiter = Limiter(
+        get_remote_address,
+        app=app,
+        default_limits=["200 per day", "50 per hour"]
+    )
+    app.logger.info("[OK] Rate limiter using memory storage")
     
     # Initialize compression for better performance & SEO
     compress.init_app(app)
@@ -125,6 +102,9 @@ def create_app(config_name=None):
         return {
             'support_email': app.config.get('SUPPORT_EMAIL', '')
         }
+
+    from app.experience.public import public_context
+    app.context_processor(public_context)
     
     # Initialize Flask-Talisman for production security
     # Only enforce HTTPS in production
@@ -136,7 +116,6 @@ def create_app(config_name=None):
             'script-src': [
                 "'self'",
                 "'unsafe-inline'",  # Required for some inline scripts
-                "https://cdn.socket.io",
                 "https://js.stripe.com",
                 "https://player.vimeo.com",
                 "https://assets.calendly.com",
@@ -161,12 +140,13 @@ def create_app(config_name=None):
             'frame-src': [
                 "https://js.stripe.com",
                 "https://player.vimeo.com",
-                "https://calendly.com"
+                "https://calendly.com",
+                "https://www.youtube-nocookie.com"
             ],
             'connect-src': [
                 "'self'",
                 "https://api.stripe.com",
-                "wss://*",  # WebSocket connections
+                "wss://*",  # WebSocket connections (Retell voice widget)
                 "ws://*"
             ]
         }
@@ -188,49 +168,6 @@ def create_app(config_name=None):
         )
         app.logger.info("Flask-Talisman enabled: HTTPS enforcement & security headers active")
 
-    # Initialize SocketIO
-    # For development, use threading mode (works without Redis)
-    # For production, use eventlet with Redis message queue
-    logger.info("[5/10] Initializing SocketIO...")
-    socketio_options = {
-        'cors_allowed_origins': app.config['CORS_ORIGINS'],
-        'logger': app.config.get('SOCKETIO_LOGGER', False),
-        'engineio_logger': app.config.get('SOCKETIO_ENGINEIO_LOGGER', False)
-    }
-    
-    # Try to use Redis message queue if available (for production)
-    if use_redis:
-        try:
-            redis_test = redis.from_url(redis_url, socket_connect_timeout=3)
-            redis_test.ping()
-            socketio_options['message_queue'] = redis_url
-            socketio_options['async_mode'] = 'eventlet'
-            app.logger.info("[OK] SocketIO using Redis message queue with eventlet")
-        except Exception as e:
-            # Fall back to threading mode for development
-            socketio_options['async_mode'] = 'threading'
-            app.logger.warning(f"[WARN] SocketIO Redis failed, using threading ({str(e)[:80]})")
-    else:
-        # Use threading mode directly
-        socketio_options['async_mode'] = 'threading'
-        app.logger.info("[OK] SocketIO using threading mode (development)")
-    
-    socketio.init_app(app, **socketio_options)
-
-    # Initialize Redis client if available
-    global redis_client
-    if use_redis:
-        try:
-            redis_client = redis.from_url(redis_url, socket_connect_timeout=3)
-            redis_client.ping()
-            app.logger.info("[OK] Redis client connected successfully")
-        except Exception as e:
-            redis_client = None
-            app.logger.warning(f"[WARN] Redis client failed ({str(e)[:80]})")
-    else:
-        redis_client = None
-        app.logger.info("[OK] Redis client skipped (not configured)")
-
     # Configure Flask-Login
     logger.info("[6/10] Configuring Flask-Login...")
     login_manager.login_view = 'auth.login'
@@ -242,7 +179,7 @@ def create_app(config_name=None):
 
     @login_manager.user_loader
     def load_user(user_id):
-        return User.query.get(int(user_id))
+        return db.session.get(User, int(user_id))
 
     # Register blueprints
     logger.info("[7/10] Registering blueprints...")
@@ -276,10 +213,34 @@ def create_app(config_name=None):
         from flask import render_template
         return render_template('errors/403.html'), 403
 
+    from app.models.inquiry import Inquiry
+    from app.models.feedback import Feedback  # noqa: F401 — ensures table is created
+    from app.commands import register_commands
+    register_commands(app)
+
     # Create database tables
     logger.info("[9/10] Creating database tables...")
     with app.app_context():
         db.create_all()
+        # Columns a model gained since its table was made (GAPS.md G-06)
+        from app.services.schema_columns import add_missing_columns
+        try:
+            added_columns = add_missing_columns(db)
+            if added_columns:
+                logger.info("[9/10] Added columns: %s", ", ".join(added_columns))
+        except Exception as exc:
+            logger.warning("[9/10] Missing columns not checked: %s", exc)
+        # Starter packages (GAPS.md G-03): only on an empty table, never in
+        # testing mode (tests call add_starter_packages() themselves).
+        if not app.testing:
+            from app.services.starter_packages import add_starter_packages
+            try:
+                added = add_starter_packages()
+                if added:
+                    logger.info("[9/10] Added %d starter packages", added)
+            except Exception as exc:
+                db.session.rollback()
+                logger.warning("[9/10] Starter packages not added: %s", exc)
     logger.info("[9/10] Database tables created successfully")
 
     # Context processor for global template variables
@@ -305,20 +266,38 @@ def create_app(config_name=None):
 
     @app.template_filter('currency')
     def format_currency(value):
-        """Format a number as currency"""
+        """Format a number as currency (EUR, matching Stripe charges)."""
         if value is None:
-            return "$0.00"
-        return f"${value:,.2f}"
+            return "€0.00"
+        return f"€{value:,.2f}"
 
     # Context processors
     logger.info("[10/10] Setting up template context processors...")
+    from datetime import datetime
+    from app.models.video import Video
+    from app.models.testimonial import Testimonial
+
+    def _has_rows(model):
+        """True when the table has a published row; False on any database error."""
+        try:
+            return bool(model())
+        except Exception:
+            db.session.rollback()
+            return False
+
     @app.context_processor
     def utility_processor():
         """Make utility functions available in templates"""
+        from flask import request, has_request_context
+        from app.utils.seo import is_private_path
         return {
+            'private_page': is_private_path(request.path) if has_request_context() else False,
             'app_name': app.config['APP_NAME'],
-            'support_email': app.config['SUPPORT_EMAIL']
+            'support_email': app.config['SUPPORT_EMAIL'],
+            'current_year': datetime.utcnow().year,
+            'has_films': _has_rows(lambda: Video.get_recent_videos(limit=1)),
+            'has_stories': _has_rows(lambda: Testimonial.get_recent_testimonials(limit=1)),
         }
 
-    logger.info("✅ Application created successfully!")
+    logger.info("[OK] Application created successfully")
     return app

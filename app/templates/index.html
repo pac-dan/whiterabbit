@@ -1,442 +1,101 @@
-{% extends "base.html" %}
-
-{% block title %}Momentum Clips - Professional Snowboard Video Production{% endblock %}
-
+{% extends 'base.html' %}
+{% block page_title %}{% if experience.showcase %}Momentum Clips — Showcase{% else %}Snowboard Filming in Bansko | Momentum Clips{% endif %}{% endblock %}
+{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Clips.{% else %}Snowboard filming in Bansko: your own film crew for the day follows you down the mountain and cuts a film worth reliving.{% endif %}{% endblock %}
+{% block core_css %}{% endblock %}
+{% block extra_css %}
+<link rel="preload" as="image" href="{{ url_for('static', filename=experience.journey.poster, v=experience_version) }}" fetchpriority="high">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="{{ url_for('static', filename='experience/fonts/montserrat-latin.woff2', v='bansko-2') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='vendor/lenis.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/experience.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/flow.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/motion.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/textures.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/stops.css', v=experience_version) }}">
+{% endblock %}
+{# The showcase (GAPS.md G-10) has no navigation links and no Book button. #}
+{% block navigation %}{% if experience.showcase %}<a class="skip-link" href="#summit">Skip to content</a><nav class="exp-nav" aria-label="Main navigation" id="mainNav"><span class="exp-brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>MOMENTUM<span class="brand-light">CLIPS</span></span></span></nav>{% else %}{% include 'includes/alpine_nav.html' %}{% endif %}{% endblock %}
 {% block content %}
-
-<!-- EPIC HERO SECTION -->
-<section class="relative text-white overflow-hidden min-h-screen sm:h-screen flex items-center justify-center" style="background: url('{{ url_for('static', filename='images/hero_2.jpg') }}') center/cover no-repeat;">
-    <!-- Darker gradient at bottom for text readability -->
-    <div class="absolute inset-0 bg-gradient-to-b from-[#0F172A]/20 via-[#0F172A]/30 to-[#0F172A]/60 z-0"></div>
-    
-    <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 z-10 w-full text-center py-20 sm:py-0">
-        <div class="max-w-4xl mx-auto">
-            <h1 class="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-bold mb-6 sm:mb-8 leading-tight hero-title heading" style="text-shadow: 0 4px 30px rgba(0, 0, 0, 0.9);">
-                PROFESSIONAL SNOWBOARD<br class="hidden sm:block">
-                <span class="cyan-accent glow-text block mt-2" style="color: #00D4FF;">VIDEO PRODUCTION</span>
-            </h1>
-            <div class="flex flex-col sm:flex-row gap-3 sm:gap-4 justify-center px-4">
-                <a href="{{ url_for('main.packages') }}" class="btn-primary btn-book-now text-center inline-block text-sm sm:text-base">
-                    BOOK YOUR SESSION
-                </a>
-                <a href="{{ url_for('main.gallery') }}" class="btn-secondary text-center inline-block text-sm sm:text-base">
-                    WATCH OUR WORK
-                </a>
-            </div>
-        </div>
+{% macro media_url(src) -%}{{ src if src.startswith(('https://','http://','/static/')) else url_for('static', filename=src, v=experience_version) }}{%- endmacro %}
+<div id="experience" class="flow-site" data-asset-base="{{ url_for('static', filename='') }}" data-version="{{ experience_version }}">
+ <div id="exp-stage" class="flow-stage" aria-hidden="true">
+  <img id="journey-poster" class="flow-picture" src="{{ media_url(experience.journey.poster) }}" alt="" fetchpriority="high" width="1280" height="720">
+  <video id="journey-video" class="flow-picture" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
+  <div class="flow-shade"></div><div class="flow-town-shade"></div>
+ </div>
+ <div id="exp-loader" hidden></div>
+ <div id="exp-track" class="flow-track">
+  <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
+   <div class="flow-copy"><p class="exp-eyebrow">01 / Bansko, Bulgaria <span class="eyebrow-rule"></span></p>
+    <h1 id="summit-title">{{ experience.hero.headline }}</h1><p class="exp-subline">{{ experience.hero.subline }}</p>
+    <div class="hero-actions">{% if not experience.showcase %}<a id="hero-book" class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.hero.button }} <span aria-hidden="true">↗</span></a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a>{% endif %}<a class="flow-explore" href="#journey">Follow the day <span aria-hidden="true">↓</span></a></div>
+   </div><span class="flow-location" aria-hidden="true">PIRIN MOUNTAINS / YOUR NEXT RUN</span>
+  </section>
+  {# Our own drawing of the day (GAPS.md G-06): one line from town up to the top
+     and back down, a round marker per stop. Not a piste map. #}
+  {% set profile = [82, 76, 44, 14, 46, 80, 84] %}
+  {% set count = experience.journey.stops|length %}
+  <nav id="journey-map" class="journey-map" aria-label="Journey map">
+   <svg class="journey-map-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+    <polyline points="{% for stop in experience.journey.stops %}{{ '%.2f'|format(loop.index0 * 100 / ([count - 1, 1]|max)) }},{{ profile[loop.index0 % 7] }} {% endfor %}" />
+   </svg>
+   <ol>
+    {% for stop in experience.journey.stops %}
+    <li style="--x:{{ '%.2f'|format(loop.index0 * 100 / ([count - 1, 1]|max)) }}%;--y:{{ profile[loop.index0 % 7] }}%"><button type="button" class="map-marker" data-go-stop="{{ loop.index0 }}" data-map-stop="{{ stop.id }}" aria-label="Go to stop {{ loop.index }} of {{ count }}: {{ stop.map_label }}"{% if loop.first %} aria-current="step"{% endif %}><span class="map-dot" aria-hidden="true"></span><span class="map-label" aria-hidden="true">{{ stop.map_label }}</span></button></li>
+    {% endfor %}
+   </ol>
+  </nav>
+  <section id="journey" class="flow-section journey-stops" data-chapter="1" aria-label="Your day in Bansko, in {{ experience.journey.stops|length }} stops">
+   {% for stop in experience.journey.stops %}
+   <article id="stop-{{ stop.id }}" class="journey-stop" data-stop="{{ stop.id }}" data-stop-index="{{ loop.index0 }}" data-start="{{ stop.clip.start }}" data-end="{{ stop.clip.end }}" style="--stop-length:{{ '%.2f'|format(stop.clip.end - stop.clip.start) }}" aria-labelledby="stop-{{ stop.id }}-title">
+    <img class="stop-poster" data-src="{{ media_url(stop.clip.poster) }}" alt="" width="1280" height="720" decoding="async" loading="lazy">
+    <div class="stop-card">
+     <p class="exp-eyebrow">{{ '%02d'|format(loop.index) }} / {{ stop.map_label }}</p>
+     <h2 id="stop-{{ stop.id }}-title">{{ stop.title }}</h2>
+     {% for line in stop.lines %}<p class="stop-line">{{ line }}</p>{% endfor %}
+     {% if stop.packages %}<ul class="stop-packages" aria-label="Packages">{% for p in experience.packages %}<li class="stop-package" data-stop-package="{{ loop.index0 }}"><a href="{{ p.link }}"><span class="stop-package-name">{{ p.name }}</span><span class="stop-package-note">€{{ '%.2f'|format(p.price) }} / {{ p.duration_text }}</span></a></li>{% else %}{% for i in range(3) %}<li class="stop-package is-soon" data-stop-package="{{ i }}"><span class="stop-package-name">{{ experience.labels.empty_package }}</span><span class="stop-package-note">{{ experience.labels.empty_package_note }}</span></li>{% endfor %}{% endfor %}</ul>{% endif %}
+     {% if stop.button %}<a class="exp-button" href="{{ url_for('main.packages') }}">{{ stop.button }} <span aria-hidden="true">↗</span></a>{% endif %}
     </div>
-</section>
-
-<!-- Promotional Marquee -->
-<section class="py-4 sm:py-6 overflow-hidden" style="background: linear-gradient(135deg, #F0FDFA 0%, #F8FAFC 50%, #F5F3FF 100%);">
-    <div class="trust-marquee-container">
-        <div class="trust-marquee">
-            <!-- First set of badges -->
-            <div class="trust-badge">
-                <i class="fab fa-youtube text-[#FF0000]"></i>
-                <span>Follow on YouTube</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fab fa-instagram text-[#E4405F]"></i>
-                <span>@momentumclipsbansko</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fab fa-tiktok text-[#000000]"></i>
-                <span>TikTok Videos</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-star text-[#F59E0B]"></i>
-                <span>5-Star Rated</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-video text-[#8B5CF6]"></i>
-                <span>Professional Quality</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-bolt text-[#00D4FF]"></i>
-                <span>Fast Delivery</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-mountain text-[#10B981]"></i>
-                <span>Bansko Bulgaria</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-snowboarding text-[#00D4FF]"></i>
-                <span>Snowboard Experts</span>
-            </div>
-            <!-- Duplicate for seamless loop -->
-            <div class="trust-badge">
-                <i class="fab fa-youtube text-[#FF0000]"></i>
-                <span>Follow on YouTube</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fab fa-instagram text-[#E4405F]"></i>
-                <span>@momentumclipsbansko</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fab fa-tiktok text-[#000000]"></i>
-                <span>TikTok Videos</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-star text-[#F59E0B]"></i>
-                <span>5-Star Rated</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-video text-[#8B5CF6]"></i>
-                <span>Professional Quality</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-bolt text-[#00D4FF]"></i>
-                <span>Fast Delivery</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-mountain text-[#10B981]"></i>
-                <span>Bansko Bulgaria</span>
-            </div>
-            <div class="trust-badge">
-                <i class="fas fa-snowboarding text-[#00D4FF]"></i>
-                <span>Snowboard Experts</span>
-            </div>
-        </div>
+   </article>
+   {% endfor %}
+  </section>
+  <section id="ring" class="flow-section flow-films" data-chapter="3" aria-labelledby="ring-title">
+   <div class="flow-section-head"><div><p class="exp-eyebrow">04 / The collection</p><h2 id="ring-title">{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
+   <div class="floating-gallery" id="floating-gallery" role="region" aria-roledescription="carousel" aria-label="Film selection">
+    <div class="film-stage" id="film-stage">
+     {% for card in experience.films.cards %}
+     <article class="floating-film{% if loop.first %} is-selected{% endif %}" data-film="{{ loop.index0 }}" aria-label="{{ loop.index }} of {{ experience.films.cards|length }}: {{ card.title }}">
+      <button class="film-select" type="button" data-select-film="{{ loop.index0 }}" aria-label="{{ 'Play' if loop.first else 'Select' }} {{ card.title }}"{% if not loop.first %} tabindex="-1"{% endif %}>
+       <img data-src="{{ media_url(card.poster) }}" data-fallback="{{ media_url(card.fallback) }}" alt="{{ card.title if not card.missing else experience.films.missing_poster_label }}" width="360" height="540">
+       <span class="film-type">{{ card.tags if card.concept else 'MOMENTUM / FILM' }}</span><span class="film-play-icon" aria-hidden="true">↗</span>
+       {% if card.missing %}<span class="film-missing">{{ experience.films.missing_poster_label }}</span>{% endif %}
+      </button>
+      <h3>{{ card.title }}</h3>
+     </article>
+     {% endfor %}
     </div>
-</section>
-
-<!-- Features Section -->
-<section class="py-12 sm:py-16" style="background-color: #F8FAFC;">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-8 sm:mb-12">
-            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold heading mb-3 sm:mb-4" style="color: #0F172A;">WHY CHOOSE MOMENTUM CLIPS?</h2>
-            <p class="text-base sm:text-lg lg:text-xl text-gray-600 font-medium px-4">PROFESSIONAL QUALITY, <span class="cyan-accent">DELIVERED FAST</span></p>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
-            <div class="text-center glass-card p-5 sm:p-6 scroll-fade-in hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 group cursor-pointer" data-delay="0" style="background: rgba(0, 212, 255, 0.05); backdrop-filter: blur(12px); border: 2px solid transparent;" onmouseover="this.style.borderColor='rgba(0, 212, 255, 0.3)'" onmouseout="this.style.borderColor='transparent'">
-                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform duration-300" style="background: linear-gradient(135deg, #00D4FF, #8B5CF6); box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);">
-                    <i class="fas fa-video text-white text-2xl sm:text-3xl group-hover:animate-pulse"></i>
-                </div>
-                <h3 class="text-lg sm:text-xl font-bold mb-2 heading group-hover:text-[#00D4FF] transition-colors" style="color: #0F172A;">PROFESSIONAL FILMING</h3>
-                <p class="text-sm sm:text-base text-gray-600 font-medium">4K cameras, drones, and GoPros for every angle</p>
-            </div>
-
-            <div class="text-center glass-card p-5 sm:p-6 scroll-fade-in hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 group cursor-pointer" data-delay="100" style="background: rgba(0, 212, 255, 0.05); backdrop-filter: blur(12px); border: 2px solid transparent;" onmouseover="this.style.borderColor='rgba(139, 92, 246, 0.3)'" onmouseout="this.style.borderColor='transparent'">
-                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform duration-300" style="background: linear-gradient(135deg, #8B5CF6, #00D4FF); box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);">
-                    <i class="fas fa-cut text-white text-2xl sm:text-3xl group-hover:animate-pulse"></i>
-                </div>
-                <h3 class="text-lg sm:text-xl font-bold mb-2 heading group-hover:text-[#8B5CF6] transition-colors" style="color: #0F172A;">EXPERT EDITING</h3>
-                <p class="text-sm sm:text-base text-gray-600 font-medium">Cinematic edits with music and effects</p>
-            </div>
-
-            <div class="text-center glass-card p-5 sm:p-6 scroll-fade-in hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 group cursor-pointer" data-delay="200" style="background: rgba(0, 212, 255, 0.05); backdrop-filter: blur(12px); border: 2px solid transparent;" onmouseover="this.style.borderColor='rgba(139, 92, 246, 0.3)'" onmouseout="this.style.borderColor='transparent'">
-                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform duration-300" style="background: linear-gradient(135deg, #8B5CF6, #00D4FF); box-shadow: 0 0 20px rgba(139, 92, 246, 0.3);">
-                    <i class="fas fa-robot text-white text-2xl sm:text-3xl group-hover:animate-pulse"></i>
-                </div>
-                <h3 class="text-lg sm:text-xl font-bold mb-2 heading group-hover:text-[#8B5CF6] transition-colors" style="color: #0F172A;">AI-POWERED</h3>
-                <p class="text-sm sm:text-base text-gray-600 font-medium">Claude AI assistant for instant support</p>
-            </div>
-
-            <div class="text-center glass-card p-5 sm:p-6 scroll-fade-in hover:shadow-2xl hover:-translate-y-2 transition-all duration-300 group cursor-pointer" data-delay="300" style="background: rgba(0, 212, 255, 0.05); backdrop-filter: blur(12px); border: 2px solid transparent;" onmouseover="this.style.borderColor='rgba(0, 212, 255, 0.3)'" onmouseout="this.style.borderColor='transparent'">
-                <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center mx-auto mb-3 sm:mb-4 group-hover:scale-110 transition-transform duration-300" style="background: linear-gradient(135deg, #00D4FF, #8B5CF6); box-shadow: 0 0 20px rgba(0, 212, 255, 0.3);">
-                    <i class="fas fa-bolt text-white text-2xl sm:text-3xl group-hover:animate-pulse"></i>
-                </div>
-                <h3 class="text-lg sm:text-xl font-bold mb-2 heading group-hover:text-[#00D4FF] transition-colors" style="color: #0F172A;">FAST DELIVERY</h3>
-                <p class="text-sm sm:text-base text-gray-600 font-medium">Videos delivered within 48-72 hours</p>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Book Your Session - Package Selection -->
-<section class="py-12 sm:py-16 hero-gradient" id="book-session">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-10">
-            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-white mb-3 sm:mb-4 heading">BOOK YOUR SESSION</h2>
-            <p class="text-base sm:text-lg lg:text-xl text-gray-300 font-medium px-4">Choose your package to get started</p>
-        </div>
-        
-        <!-- Package Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-            <!-- Basic Session -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:border-[#00D4FF]/50 transition-all duration-300 hover:transform hover:scale-105">
-                <div class="text-center">
-                    <div class="w-16 h-16 bg-[#00D4FF]/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-snowflake text-[#00D4FF] text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-2">Basic Session</h3>
-                    <p class="text-gray-400 text-sm mb-4">2 hours of filming</p>
-                    <p class="text-3xl font-bold text-[#00D4FF] mb-4">€150</p>
-                    <ul class="text-sm text-gray-300 space-y-2 mb-6 text-left">
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>Professional filming</li>
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>1 edited highlight video</li>
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>48hr delivery</li>
-                    </ul>
-                    <a href="{{ url_for('payment.checkout', package='basic') }}" 
-                       class="block w-full bg-[#00D4FF] text-white py-3 rounded-xl font-bold hover:bg-[#00B8E6] transition">
-                        Book Basic
-                    </a>
-                </div>
-            </div>
-            
-            <!-- Pro Session - Featured -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border-2 border-[#8B5CF6] relative hover:transform hover:scale-105 transition-all duration-300">
-                <div class="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <span class="bg-[#8B5CF6] text-white text-xs font-bold px-4 py-1 rounded-full">MOST POPULAR</span>
-                </div>
-                <div class="text-center">
-                    <div class="w-16 h-16 bg-[#8B5CF6]/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-fire text-[#8B5CF6] text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-2">Pro Session</h3>
-                    <p class="text-gray-400 text-sm mb-4">2.5 hours of filming</p>
-                    <p class="text-3xl font-bold text-[#8B5CF6] mb-4">€250</p>
-                    <ul class="text-sm text-gray-300 space-y-2 mb-6 text-left">
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>Extended filming time</li>
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>2 edited videos</li>
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>24hr priority delivery</li>
-                    </ul>
-                    <a href="{{ url_for('payment.checkout', package='pro') }}" 
-                       class="block w-full bg-[#8B5CF6] text-white py-3 rounded-xl font-bold hover:bg-[#7C3AED] transition">
-                        Book Pro
-                    </a>
-                </div>
-            </div>
-            
-            <!-- Expert Session -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border border-white/20 hover:border-[#F59E0B]/50 transition-all duration-300 hover:transform hover:scale-105">
-                <div class="text-center">
-                    <div class="w-16 h-16 bg-[#F59E0B]/20 rounded-full flex items-center justify-center mx-auto mb-4">
-                        <i class="fas fa-crown text-[#F59E0B] text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-white mb-2">Expert Session</h3>
-                    <p class="text-gray-400 text-sm mb-4">3 hours of filming</p>
-                    <p class="text-3xl font-bold text-[#F59E0B] mb-4">€350</p>
-                    <ul class="text-sm text-gray-300 space-y-2 mb-6 text-left">
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>Full day flexibility</li>
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>3 edited videos + raw clips</li>
-                        <li><i class="fas fa-check text-green-400 mr-2"></i>Same day delivery</li>
-                    </ul>
-                    <a href="{{ url_for('payment.checkout', package='expert') }}" 
-                       class="block w-full bg-[#F59E0B] text-white py-3 rounded-xl font-bold hover:bg-[#D97706] transition">
-                        Book Expert
-                    </a>
-                </div>
-            </div>
-        </div>
-        
-        <div class="text-center mb-8">
-            <p class="text-sm text-gray-400">
-                <i class="fas fa-shield-alt text-[#00D4FF] mr-2"></i>
-                Secure booking · Instant confirmation · Free rescheduling
-            </p>
-        </div>
-        
-        <!-- Payment Trust Marquee -->
-        <div class="trust-marquee-container bg-white/5 rounded-2xl py-4 border border-white/10">
-            <div class="trust-marquee">
-                <!-- First set of payment badges -->
-                <div class="trust-badge text-white">
-                    <i class="fas fa-lock text-[#00D4FF]"></i>
-                    <span>Secure Payments</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-stripe text-[#635BFF]"></i>
-                    <span>Stripe Certified</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-apple-pay text-white"></i>
-                    <span>Apple Pay</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-google-pay text-white"></i>
-                    <span>Google Pay</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fas fa-shield-alt text-green-400"></i>
-                    <span>SSL Encrypted</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-cc-visa text-[#1A1F71]"></i>
-                    <span>Visa</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-cc-mastercard text-[#EB001B]"></i>
-                    <span>Mastercard</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fas fa-credit-card text-[#00D4FF]"></i>
-                    <span>All Cards Accepted</span>
-                </div>
-                <!-- Duplicate for seamless loop -->
-                <div class="trust-badge text-white">
-                    <i class="fas fa-lock text-[#00D4FF]"></i>
-                    <span>Secure Payments</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-stripe text-[#635BFF]"></i>
-                    <span>Stripe Certified</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-apple-pay text-white"></i>
-                    <span>Apple Pay</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-google-pay text-white"></i>
-                    <span>Google Pay</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fas fa-shield-alt text-green-400"></i>
-                    <span>SSL Encrypted</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-cc-visa text-[#1A1F71]"></i>
-                    <span>Visa</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fab fa-cc-mastercard text-[#EB001B]"></i>
-                    <span>Mastercard</span>
-                </div>
-                <div class="trust-badge text-white">
-                    <i class="fas fa-credit-card text-[#00D4FF]"></i>
-                    <span>All Cards Accepted</span>
-                </div>
-            </div>
-        </div>
-    </div>
-</section>
-
-<!-- Video Gallery Preview with Carousel -->
-<section class="py-12 sm:py-16 bg-white">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-8 sm:mb-12">
-            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold text-[#0F172A] mb-3 sm:mb-4 heading">FEATURED VIDEOS</h2>
-            <p class="text-base sm:text-lg lg:text-xl text-gray-600 font-medium px-4">Check out our best work</p>
-        </div>
-
-        <!-- Swiper Carousel -->
-        <div class="relative">
-            <div class="swiper videoSwiper">
-                <div class="swiper-wrapper">
-            {% for video in videos %}
-                    <div class="swiper-slide">
-                        <div class="group cursor-pointer" data-video-id="{{ video.id }}" onclick="window.location.href='{{ url_for('main.gallery') }}'">
-                            <div class="relative overflow-hidden rounded-xl shadow-xl hover:shadow-2xl transition-all duration-300">
-                                <img src="https://img.youtube.com/vi/{{ video.youtube_id }}/maxresdefault.jpg" alt="{{ video.title }}" class="w-full h-64 sm:h-72 lg:h-80 object-cover group-hover:scale-110 transition-transform duration-500">
-                                <div class="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                                    <i class="fas fa-play-circle text-white text-6xl sm:text-7xl lg:text-8xl pulse-chat"></i>
-                                </div>
-                                <div class="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-4 sm:p-6">
-                                    <div class="flex items-center space-x-2 text-xs sm:text-sm text-white mb-2">
-                                        <span class="bg-[#00D4FF] px-2 py-1 rounded font-semibold">{{ video.location_tag }}</span>
-                                        <span class="bg-green-600 px-2 py-1 rounded font-semibold">{{ video.rider_level }}</span>
-                                    </div>
-                                    <h3 class="text-white font-bold text-lg sm:text-xl">{{ video.title }}</h3>
-                                    {% if video.description %}
-                                    <p class="text-gray-300 text-sm mt-1 line-clamp-2">{{ video.description }}</p>
-                                    {% endif %}
-                                </div>
-                    </div>
-                        </div>
-                    </div>
-                    {% endfor %}
-                </div>
-                
-                <!-- Navigation buttons -->
-                <div class="swiper-button-next !text-[#00D4FF] !w-12 !h-12 !bg-white !rounded-full !shadow-xl hover:!bg-[#00D4FF] hover:!text-white !transition-colors"></div>
-                <div class="swiper-button-prev !text-[#00D4FF] !w-12 !h-12 !bg-white !rounded-full !shadow-xl hover:!bg-[#00D4FF] hover:!text-white !transition-colors"></div>
-                
-                <!-- Pagination -->
-                <div class="swiper-pagination !bottom-0"></div>
-            </div>
-        </div>
-
-        <div class="text-center mt-8 sm:mt-12">
-            <a href="{{ url_for('main.gallery') }}" class="inline-block bg-[#00D4FF] text-white px-8 py-4 rounded-lg font-bold text-lg hover:bg-[#00B8E6] hover:shadow-2xl hover:scale-105 transition-all duration-300 transform">
-                View Full Gallery <i class="fas fa-arrow-right ml-2"></i>
-            </a>
-        </div>
-    </div>
-</section>
-
-<!-- Swiper CSS -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
-
-<!-- FAQ Section -->
-<section class="py-12 sm:py-16 bg-white">
-    <div class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="text-center mb-8 sm:mb-12">
-            <h2 class="text-3xl sm:text-4xl lg:text-5xl font-bold heading mb-3 sm:mb-4" style="color: #0F172A;">FREQUENTLY ASKED QUESTIONS</h2>
-            <p class="text-base sm:text-lg lg:text-xl text-gray-600 font-medium px-4">Get quick answers to common questions</p>
-        </div>
-
-        <div class="space-y-4">
-            <!-- FAQ 1 -->
-            <div class="bg-gray-50 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#00D4FF]/30 transition">
-                <button onclick="toggleFAQ(this)" class="w-full text-left px-6 py-4 flex items-center justify-between focus:outline-none">
-                    <span class="font-bold text-[#0F172A] text-lg">How long does it take to get my video?</span>
-                    <i class="fas fa-chevron-down text-[#00D4FF] transition-transform duration-300"></i>
-                </button>
-                <div class="faq-content px-6 pb-4 text-gray-700 hidden">
-                    <p>Your professionally edited video will be delivered within 48-72 hours after your session. We work quickly without compromising quality!</p>
-                </div>
-            </div>
-
-            <!-- FAQ 2 -->
-            <div class="bg-gray-50 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#00D4FF]/30 transition">
-                <button onclick="toggleFAQ(this)" class="w-full text-left px-6 py-4 flex items-center justify-between focus:outline-none">
-                    <span class="font-bold text-[#0F172A] text-lg">What's included in each package?</span>
-                    <i class="fas fa-chevron-down text-[#00D4FF] transition-transform duration-300"></i>
-                </button>
-                <div class="faq-content px-6 pb-4 text-gray-700 hidden">
-                    <p>Each package includes professional filming with 4K cameras and GoPros, professional editing, music, effects, and delivery in multiple formats perfect for social media. Higher tiers include drone footage and more edited videos.</p>
-                </div>
-            </div>
-
-            <!-- FAQ 3 -->
-            <div class="bg-gray-50 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#00D4FF]/30 transition">
-                <button onclick="toggleFAQ(this)" class="w-full text-left px-6 py-4 flex items-center justify-between focus:outline-none">
-                    <span class="font-bold text-[#0F172A] text-lg">Do I need to bring my own camera equipment?</span>
-                    <i class="fas fa-chevron-down text-[#00D4FF] transition-transform duration-300"></i>
-                </button>
-                <div class="faq-content px-6 pb-4 text-gray-700 hidden">
-                    <p>No! We provide all professional filming equipment including 4K cameras, GoPros, stabilizers, and drones (for select packages). You just bring your snowboard and enthusiasm!</p>
-                </div>
-            </div>
-
-            <!-- FAQ 4 -->
-            <div class="bg-gray-50 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#00D4FF]/30 transition">
-                <button onclick="toggleFAQ(this)" class="w-full text-left px-6 py-4 flex items-center justify-between focus:outline-none">
-                    <span class="font-bold text-[#0F172A] text-lg">Can I choose the music for my video?</span>
-                    <i class="fas fa-chevron-down text-[#00D4FF] transition-transform duration-300"></i>
-                </button>
-                <div class="faq-content px-6 pb-4 text-gray-700 hidden">
-                    <p>Absolutely! You can either choose from our extensive library of licensed music, or request specific tracks. We'll work with you to match the perfect soundtrack to your riding style.</p>
-                </div>
-            </div>
-
-            <!-- FAQ 5 -->
-            <div class="bg-gray-50 rounded-lg overflow-hidden border-2 border-transparent hover:border-[#00D4FF]/30 transition">
-                <button onclick="toggleFAQ(this)" class="w-full text-left px-6 py-4 flex items-center justify-between focus:outline-none">
-                    <span class="font-bold text-[#0F172A] text-lg">What if the weather is bad on my booking day?</span>
-                    <i class="fas fa-chevron-down text-[#00D4FF] transition-transform duration-300"></i>
-                </button>
-                <div class="faq-content px-6 pb-4 text-gray-700 hidden">
-                    <p>We offer free rescheduling for weather-related cancellations! Safety comes first, and we want you to have the best possible conditions for an amazing video.</p>
-                </div>
-            </div>
-        </div>
-
-        <div class="text-center mt-8">
-            <a href="{{ url_for('main.faq') }}" class="text-[#00D4FF] hover:text-[#00B8E6] font-semibold text-lg">
-                View All FAQs <i class="fas fa-arrow-right ml-2"></i>
-            </a>
-        </div>
-    </div>
-</section>
-
+    <p class="film-invitation">DRAG TO EXPLORE <span aria-hidden="true">↔</span> SELECT A MOMENT</p><div class="film-navigation"><button id="film-prev" type="button" aria-label="Previous film">←</button><span id="film-counter" class="exp-counter" aria-live="polite">01 / {{ '%02d'|format(experience.films.cards|length) }}</span><button id="film-next" type="button" aria-label="Next film">→</button></div>
+    <div class="film-selected-info"><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div><button type="button" id="play-selected-film" class="film-watch">Watch film <span aria-hidden="true">↗</span></button></div>
+   </div>
+   <p class="film-provenance">{{ experience.films.note }}</p>
+   <a class="flow-text-link" href="{{ url_for('main.gallery') }}">Explore the collection ↗</a>
+   <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>
+  </section>
+  {% if not experience.showcase %}
+  <section id="sessions" class="flow-section flow-sessions" data-chapter="4" aria-labelledby="sessions-title">
+   <div class="flow-section-head"><div><p class="exp-eyebrow">05 / Your session</p><h2 id="sessions-title">{{ experience.gates.title }}</h2></div><p>You ride. We make it unforgettable.</p></div>
+   <div class="flow-packages">{% for p in experience.packages %}<article class="flow-package" data-package="{{ loop.index0 }}"><div class="session-visual"><img src="{{ media_url(experience.gates.media[loop.index0 % 3].src) }}" alt="" loading="lazy" width="480" height="720"><span>CONCEPT / {{ '%02d'|format(loop.index) }}</span></div><span class="exp-eyebrow">SESSION 0{{ loop.index }}</span><h3>{{ p.name }}</h3><p class="exp-price">€{{ '%.2f'|format(p.price) }} <span>/ {{ p.duration_text }}</span></p><ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul><a class="exp-button" href="{{ p.link }}">Choose {{ p.name }} ↗</a></article>{% else %}{% for i in range(3) %}<article class="flow-package" data-package="{{ i }}"><span class="exp-eyebrow">SESSION 0{{ i+1 }}</span><h3>{{ experience.labels.empty_package }}</h3><p>{{ experience.labels.empty_package_note }}</p><a class="flow-text-link" href="{{ url_for('main.contact') }}">Get in touch ↗</a></article>{% endfor %}{% endfor %}</div>
+  </section>
+  <section id="bansko" class="flow-section flow-close" data-chapter="5" aria-labelledby="finale-title">
+   <div><p class="exp-eyebrow">06 / Make it yours</p><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="{{ url_for('main.packages') }}">{{ experience.finale.button }} ↗</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us ↗</a></div></div>
+   {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
+  </section>
+  {% endif %}
+ </div>
+ <nav class="flow-progress" aria-label="Journey chapters">{% for chapter in experience.chapters %}<button type="button" data-go-chapter="{{ loop.index0 }}" aria-label="Go to {{ chapter }}"><span>{{ '%02d'|format(loop.index) }}</span></button>{% endfor %}</nav>
+ <div class="flow-status"><span id="chapter-status">THE OPENING</span><button id="static-toggle" type="button">Still View</button><button id="play-descent" type="button" hidden>Play the descent</button></div>
+ <p class="terrain-credit">Journey film: owner-supplied generated footage. An artistic alpine scene.</p>
+ <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-dialog-title"><div class="film-dialog-head"><h2 id="film-dialog-title">Your film</h2><button type="button" id="close-film" aria-label="Close film">Close ×</button></div><div id="film-player"></div><p><a id="film-source-link" href="{{ url_for('main.gallery') }}">View film details ↗</a></p></dialog>
+</div>
+<script type="application/json" id="experience-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ experience|tojson }}</script>
 {% endblock %}
-
-{% block extra_js %}
-<!-- Swiper JS -->
-<script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
-<script src="{{ url_for('static', filename='js/gallery.js') }}"></script>
-<script src="{{ url_for('static', filename='js/homepage.js') }}"></script>
-{% endblock %}
+{% block extra_js %}<script type="module" src="{{ url_for('static', filename='experience/js/main.js', v=experience_version) }}"></script>{% endblock %}

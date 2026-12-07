@@ -1,0 +1,370 @@
+{
+ "date": "2026-11-28T14:00:14.613Z",
+ "source": "GAPS.md G-08",
+ "profile": {
+  "viewport": {
+   "width": 375,
+   "height": 812
+  },
+  "downloadKbps": 1600,
+  "uploadKbps": 750,
+  "latencyMs": 150,
+  "cpuSlowdown": 4,
+  "cache": "disabled"
+ },
+ "browser": "Installed Google Chrome 158.0.8127.38, headless",
+ "runs": [
+  {
+   "run": 1,
+   "firstScreenMs": 1684,
+   "headline": "We film your best run.",
+   "button": "Book your session ↗",
+   "bytesBeforeFirstScreen": 154895,
+   "filmRequestedBefore": [],
+   "resources": [
+    {
+     "url": "/",
+     "type": "Document",
+     "bytes": 8120,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/media/bansko-journey-poster.webp?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 44029,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/montserrat-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 38466,
+     "finished": true
+    },
+    {
+     "url": "/static/vendor/lenis.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 874,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/experience.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 6226,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/flow.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 5946,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/motion.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 1072,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/textures.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 1386,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/stops.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 2920,
+     "finished": true
+    },
+    {
+     "url": "/static/css/public.css?v=alpine-1",
+     "type": "Stylesheet",
+     "bytes": 6214,
+     "finished": true
+    },
+    {
+     "url": "/static/images/logo.png",
+     "type": "Image",
+     "bytes": 24577,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/js/main.js?v=bansko-texture-1",
+     "type": "Script",
+     "bytes": 789,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/js/video-journey.js?v=bansko-stops-2",
+     "type": "Script",
+     "bytes": 3520,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/textures/alpine-grain.png?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 10756,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/textures/bansko-contours.webp?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 0,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/inter-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 0,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/orbitron-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 0,
+     "finished": false
+    }
+   ],
+   "kbBeforeFirstScreen": 151.3
+  },
+  {
+   "run": 2,
+   "firstScreenMs": 1311,
+   "headline": "We film your best run.",
+   "button": "Book your session ↗",
+   "bytesBeforeFirstScreen": 175904,
+   "filmRequestedBefore": [],
+   "resources": [
+    {
+     "url": "/",
+     "type": "Document",
+     "bytes": 8122,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/media/bansko-journey-poster.webp?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 51000,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/montserrat-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 38466,
+     "finished": true
+    },
+    {
+     "url": "/static/vendor/lenis.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 874,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/experience.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 6226,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/flow.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 5946,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/motion.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 1072,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/textures.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 1386,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/stops.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 2920,
+     "finished": true
+    },
+    {
+     "url": "/static/css/public.css?v=alpine-1",
+     "type": "Stylesheet",
+     "bytes": 6214,
+     "finished": true
+    },
+    {
+     "url": "/static/images/logo.png",
+     "type": "Image",
+     "bytes": 27577,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/js/main.js?v=bansko-texture-1",
+     "type": "Script",
+     "bytes": 789,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/js/video-journey.js?v=bansko-stops-2",
+     "type": "Script",
+     "bytes": 3520,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/textures/alpine-grain.png?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 10756,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/textures/bansko-contours.webp?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 11036,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/inter-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 0,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/orbitron-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 0,
+     "finished": false
+    }
+   ],
+   "kbBeforeFirstScreen": 171.8
+  },
+  {
+   "run": 3,
+   "firstScreenMs": 1263,
+   "headline": "We film your best run.",
+   "button": "Book your session ↗",
+   "bytesBeforeFirstScreen": 142602,
+   "filmRequestedBefore": [],
+   "resources": [
+    {
+     "url": "/",
+     "type": "Document",
+     "bytes": 8124,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/media/bansko-journey-poster.webp?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 47029,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/montserrat-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 38466,
+     "finished": true
+    },
+    {
+     "url": "/static/vendor/lenis.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 874,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/experience.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 6226,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/flow.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 5946,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/motion.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 1072,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/textures.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 1386,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/css/stops.css?v=bansko-texture-1",
+     "type": "Stylesheet",
+     "bytes": 2920,
+     "finished": true
+    },
+    {
+     "url": "/static/css/public.css?v=alpine-1",
+     "type": "Stylesheet",
+     "bytes": 6214,
+     "finished": true
+    },
+    {
+     "url": "/static/images/logo.png",
+     "type": "Image",
+     "bytes": 1500,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/js/main.js?v=bansko-texture-1",
+     "type": "Script",
+     "bytes": 789,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/js/video-journey.js?v=bansko-stops-2",
+     "type": "Script",
+     "bytes": 3520,
+     "finished": true
+    },
+    {
+     "url": "/static/experience/textures/alpine-grain.png?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 9000,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/textures/bansko-contours.webp?v=bansko-texture-1",
+     "type": "Image",
+     "bytes": 9536,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/inter-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 0,
+     "finished": false
+    },
+    {
+     "url": "/static/experience/fonts/orbitron-latin.woff2?v=bansko-2",
+     "type": "Font",
+     "bytes": 0,
+     "finished": false
+    }
+   ],
+   "kbBeforeFirstScreen": 139.3
+  }
+ ],
+ "worst": {
+  "firstScreenMs": 1684,
+  "kbBeforeFirstScreen": 171.8,
+  "filmRequestedBefore": []
+ },
+ "limits": {
+  "maxMs": 2500,
+  "maxKb": 400
+ },
+ "pass": true,
+ "base": "http://127.0.0.1:51015",
+ "failures": [],
+ "line": "PASS first screen at 375x812, slow phone (1.6 Mbps/750 Kbps/150 ms/CPU x4), 3 runs: worst 1684 ms (limit 2500 ms); worst 171.8 KB before it (limit under 400 KB); film requested before it: none"
+}

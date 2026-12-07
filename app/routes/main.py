@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app
+from flask import Blueprint, render_template, request, jsonify, flash, redirect, url_for, current_app, abort
 from app.models.package import Package
 from app.models.video import Video
 from app.models.testimonial import Testimonial
@@ -8,10 +8,29 @@ from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app import db, limiter, csrf
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
+from app.utils.clock import utc_now
+from app.utils.faq import FAQ_ENTRIES
+from app.utils.seo import business_data, faq_data, offers_data
 import re
 import hashlib
 
 main_bp = Blueprint('main', __name__)
+
+STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
+
+
+@main_bp.route('/s/', defaults={'code': ''})
+@main_bp.route('/s/<path:code>')
+def sticker(code):
+    """Printed sticker link: every code, known or not, is sent to the one target."""
+    from app.experience.content import STICKER_TARGET
+    from app.models.sticker_scan import StickerScan
+    try:
+        StickerScan.record(code if STICKER_CODE.fullmatch(code) else 'other')
+    except Exception:  # a counting failure must never stop the redirect
+        db.session.rollback()
+        current_app.logger.exception('sticker scan count failed')
+    return redirect(STICKER_TARGET, code=302)
 
 
 @main_bp.route('/')
@@ -22,13 +41,20 @@ def index():
     featured_videos = Video.get_featured_videos(limit=6)
     featured_testimonials = Testimonial.get_featured_testimonials(limit=6)
     average_rating = Testimonial.get_average_rating()
+    from app.experience.content import build_experience, VERSION
+    experience = build_experience(featured_videos, featured_packages,
+                                  url_for('main.gallery'),
+                                  lambda ident: url_for('main.package_detail', package_id=ident))
 
     return render_template(
-        'index.html',
+        'index_video_legacy.html' if experience['journey']['mode'] == 'procedural' else 'index.html',
         packages=featured_packages,
         videos=featured_videos,
         testimonials=featured_testimonials,
-        average_rating=average_rating
+        average_rating=average_rating,
+        experience=experience,
+        experience_version=VERSION,
+        structured_data=[business_data()],
     )
 
 
@@ -96,7 +122,8 @@ def packages():
 
     return render_template(
         'packages.html',
-        packages=all_packages
+        packages=all_packages,
+        structured_data=[offers_data(all_packages)],
     )
 
 
@@ -104,6 +131,10 @@ def packages():
 def package_detail(package_id):
     """Individual package detail page"""
     package = Package.query.get_or_404(package_id)
+    # GAPS.md G-03: the public pages show only active packages, so an
+    # inactive one has no page and no Book button.
+    if not package.is_active:
+        abort(404)
 
     # Get sample videos for this package type
     sample_videos = Video.get_featured_videos(limit=3)
@@ -130,16 +161,175 @@ def testimonials():
     )
 
 
-@main_bp.route('/contact')
+@main_bp.route('/contact', methods=['GET', 'POST'])
+@limiter.limit('5 per hour', methods=['POST'])
 def contact():
-    """Contact page"""
+    """Persist enquiries before optional mail notification; never lose them to SMTP failure."""
+    from app.models.inquiry import Inquiry
+    if request.method == 'POST':
+        fields = {key: request.form.get(key, '').strip() for key in ('name','email','subject','message')}
+        valid = (2 <= len(fields['name']) <= 100 and len(fields['email']) <= 200
+                 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', fields['email'])
+                 and 2 <= len(fields['subject']) <= 200 and 10 <= len(fields['message']) <= 3000)
+        if not valid:
+            flash('Please check your name, email, subject and message.', 'danger')
+            return render_template('contact.html'), 400
+        enquiry = Inquiry(**fields)
+        db.session.add(enquiry)
+        db.session.commit()
+        flash(f'Your message is saved with the team. Reference ENQ-{enquiry.id}.', 'success')
+        return redirect(url_for('main.contact'))
     return render_template('contact.html')
 
 
 @main_bp.route('/faq')
 def faq():
     """FAQ page"""
-    return render_template('faq.html')
+    return render_template('faq.html', faq_entries=FAQ_ENTRIES,
+                           structured_data=[faq_data(FAQ_ENTRIES)])
+
+
+@main_bp.route('/is-this-a-snowboard-tour')
+def tour_question():
+    """The tour question page (GAPS.md G-02): we film your day, we do not run tours."""
+    return render_template('tour_question.html')
+
+
+# The service page (GAPS.md G-18): the three FAQ entries it shows, by question.
+SERVICE_FAQ_QUESTIONS = (
+    'When is my day fixed?',
+    'What if the weather or an injury stops the session?',
+    'Do I need my own lift pass and kit?',
+)
+
+
+@main_bp.route('/snowboard-filming-bansko')
+def service_page():
+    """The service page (GAPS.md G-18): what we do, the packages, the booking steps."""
+    from app.utils.seo import priced_packages
+    active = Package.get_active_packages()
+    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in FAQ_ENTRIES if e['question'] == q]
+    return render_template('service.html', packages=priced_packages(active), faq_entries=entries,
+                           structured_data=[offers_data(active)])
+
+
+@main_bp.route('/partners')
+def partners():
+    """For Bansko businesses: what we do and how to work with us."""
+    return render_template('partners.html', alpine_page=True)
+
+
+# The three tips pages (GAPS.md G-18): (endpoint, address, template, link text).
+TIPS_PAGES = (
+    ('tips_what_to_wear', '/tips/what-to-wear-on-camera', 'tips/what_to_wear_on_camera.html',
+     'What to wear on camera'),
+    ('tips_best_video', '/tips/getting-the-best-snowboard-video', 'tips/getting_the_best_snowboard_video.html',
+     'Getting the best snowboard video'),
+    ('tips_holiday_on_film', '/tips/your-bansko-snowboard-holiday-on-film',
+     'tips/your_bansko_snowboard_holiday_on_film.html', 'Your Bansko snowboard holiday on film'),
+)
+
+
+def _tips_view(template):
+    def view():
+        return render_template(template, tips_pages=TIPS_PAGES)
+    return view
+
+
+for _endpoint, _path, _template, _label in TIPS_PAGES:
+    main_bp.add_url_rule(_path, _endpoint, _tips_view(_template))
+
+
+@main_bp.route('/booking-terms')
+def booking_terms():
+    """The booking terms page (GAPS.md G-10): the body is fixed word for word."""
+    return render_template('booking_terms.html')
+
+
+@main_bp.route('/privacy')
+def privacy():
+    """The privacy page (GAPS.md G-17): what the site stores and why. Draft for the legal check."""
+    return render_template('privacy.html')
+
+
+@main_bp.route('/showcase')
+def showcase():
+    """The showcase switch (GAPS.md G-10): the homepage journey with no booking parts.
+
+    Kept out of search, the sitemap and the navigation: it is shown to a resort.
+    """
+    from app.experience.content import build_experience, VERSION
+    from app.experience.public import showcase_experience
+    experience = showcase_experience(build_experience(
+        Video.get_featured_videos(limit=6), [], url_for('main.gallery'),
+        lambda ident: url_for('main.package_detail', package_id=ident)))
+    response = current_app.make_response(render_template(
+        'index.html', experience=experience, experience_version=VERSION,
+        testimonials=[], showcase=True))
+    response.headers['X-Robots-Tag'] = 'noindex, nofollow'
+    return response
+
+
+@main_bp.route('/feedback', methods=['GET', 'POST'])
+@limiter.limit("10 per hour")
+def feedback():
+    """Public feedback form. Accepts {rating 1-5, text, email (optional)}.
+
+    Shows the thanks template on success; redisplays the form with inline
+    errors on invalid input. Stored in the `feedback` table; reviewed via
+    the admin shell for now (no admin UI yet — see launch-prime HANDOFF).
+    """
+    from app.models.feedback import Feedback
+
+    if request.method == 'POST':
+        rating_raw = (request.form.get('rating') or '').strip()
+        text = (request.form.get('text') or '').strip()
+        email = (request.form.get('email') or '').strip().lower()
+
+        errors = {}
+        try:
+            rating = int(rating_raw)
+        except ValueError:
+            rating = 0
+        if rating < 1 or rating > 5:
+            errors['rating'] = 'Pick a rating from 1 to 5.'
+        if not (10 <= len(text) <= 2000):
+            errors['text'] = 'Say a sentence or two (10-2000 characters).'
+        if email:
+            email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
+            if len(email) > 200 or not re.fullmatch(email_regex, email):
+                errors['email'] = 'That email address does not look right. Leave it blank if you prefer.'
+
+        if errors:
+            return render_template(
+                'feedback.html',
+                errors=errors,
+                values={'rating': rating_raw, 'text': text, 'email': email},
+            ), 400
+
+        entry = Feedback(
+            rating=rating,
+            text=text,
+            email=email or None,
+            user_agent=(request.headers.get('User-Agent') or '')[:500],
+            ip_address=(request.remote_addr or '')[:64],
+        )
+        db.session.add(entry)
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.exception('Feedback save failed')
+            flash('We could not save that just now. Please try again.', 'danger')
+            return render_template(
+                'feedback.html',
+                errors={},
+                values={'rating': rating_raw, 'text': text, 'email': email},
+            ), 500
+
+        return render_template('feedback_thanks.html', entry=entry), 200
+
+    return render_template('feedback.html', errors={}, values={})
 
 
 # API endpoints for AJAX requests
@@ -206,9 +396,9 @@ def newsletter_subscribe():
     
     # Validate email
     email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-    if not email or not re.match(email_regex, email):
+    if not email or len(email) > 120 or not re.fullmatch(email_regex, email):
         flash('Please enter a valid email address.', 'danger')
-        return redirect(request.referrer or url_for('main.index'))
+        return redirect(url_for('main.index'))
     
     try:
         # Check if already subscribed
@@ -227,32 +417,35 @@ def newsletter_subscribe():
             db.session.add(subscriber)
             db.session.commit()
             
-            # Send welcome email
+            # Send onboarding welcome (first of a 3-email sequence; the
+            # feature-intro and feedback-request templates ship with the
+            # project but are not auto-fired until drip scheduling lands).
             try:
                 from app.services.email_service import EmailService
-                email_service = EmailService()
-                email_service.send_email(
+                base_url = (current_app.config.get('BASE_URL') or '').rstrip('/')
+                EmailService().send_email(
                     to=email,
                     subject='Welcome to Momentum Clips!',
-                    template='newsletter_welcome',
-                    email=email
+                    template='onboarding_welcome',
+                    email=email,
+                    base_url=base_url or 'https://white-rabbit-zeta.vercel.app',
                 )
             except Exception as e:
                 current_app.logger.error(f'Newsletter welcome email error: {str(e)}')
             
-            flash('Thanks for subscribing! Check your email for a welcome message.', 'success')
+            flash('Thanks for subscribing! Your email has been added to our list.', 'success')
         
-        return redirect(request.referrer or url_for('main.index'))
+        return redirect(url_for('main.index'))
         
     except IntegrityError:
         db.session.rollback()
         flash('You are already subscribed!', 'info')
-        return redirect(request.referrer or url_for('main.index'))
+        return redirect(url_for('main.index'))
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f'Newsletter subscription error: {str(e)}')
         flash('An error occurred. Please try again later.', 'danger')
-        return redirect(request.referrer or url_for('main.index'))
+        return redirect(url_for('main.index'))
 
 
 # ============== WAIVER ROUTES ==============
@@ -308,7 +501,7 @@ def waiver_submit(token):
     agreement = request.form.get('agreement')
     
     # Validate
-    if not legal_name or len(legal_name) < 3:
+    if not 3 <= len(legal_name) <= 100:
         flash('Please enter your full legal name.', 'danger')
         return redirect(url_for('main.waiver_form', token=token))
     
@@ -317,7 +510,7 @@ def waiver_submit(token):
         return redirect(url_for('main.waiver_form', token=token))
     
     # Get client info
-    ip_address = request.headers.get('X-Forwarded-For', request.remote_addr)
+    ip_address = request.remote_addr
     if ip_address:
         ip_address = ip_address.split(',')[0].strip()  # Get first IP if multiple
     user_agent = request.headers.get('User-Agent', '')[:500]  # Limit length
@@ -336,7 +529,7 @@ def waiver_submit(token):
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow()
+            signed_at=utc_now()
         )
         db.session.add(waiver)
         
@@ -392,11 +585,11 @@ def waiver_standalone():
     agreement = request.form.get('agreement')
     
     # Validate
-    if not legal_name or len(legal_name) < 3:
+    if not 3 <= len(legal_name) <= 100:
         flash('Please enter your full legal name.', 'danger')
         return redirect(url_for('main.waiver_standalone'))
     
-    if not client_email or '@' not in client_email:
+    if len(client_email) > 200 or len(client_name) > 100 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', client_email):
         flash('Please enter a valid email address.', 'danger')
         return redirect(url_for('main.waiver_standalone'))
     
@@ -405,7 +598,7 @@ def waiver_standalone():
         return redirect(url_for('main.waiver_standalone'))
     
     # Get client info
-    ip_address = request.headers.get('X-Forwarded-For', request.remote_addr)
+    ip_address = request.remote_addr
     if ip_address:
         ip_address = ip_address.split(',')[0].strip()
     user_agent = request.headers.get('User-Agent', '')[:500]
@@ -420,7 +613,10 @@ def waiver_standalone():
             ip_address=ip_address,
             user_agent=user_agent,
             waiver_version=CURRENT_WAIVER_VERSION,
-            signed_at=datetime.utcnow()
+            signed_at=utc_now(),
+            # GAPS.md G-08: the same separate, optional box; unticked means no.
+            may_post=request.form.get('may_post') == 'on',
+            may_post_at=utc_now()
         )
         db.session.add(waiver)
         db.session.commit()
@@ -458,13 +654,19 @@ def decode_waiver_token(token):
     raise ValueError("Invalid token")
 
 
+@main_bp.route('/favicon.ico')
+@limiter.exempt
+def favicon():
+    return redirect(url_for('static', filename='images/logo.png'), code=302)
+
+
 @main_bp.route('/health')
 def health_check():
     """
     Health check endpoint for monitoring and load balancers
     Returns JSON with status of critical services
     """
-    from app import db, redis_client
+    from app import db
     import sys
     
     health_status = {
@@ -482,17 +684,13 @@ def health_check():
         health_status['services']['database'] = f'error: {str(e)}'
         health_status['status'] = 'unhealthy'
     
-    # Check Redis connectivity (if configured)
-    if redis_client:
-        try:
-            redis_client.ping()
-            health_status['services']['redis'] = 'ok'
-        except Exception as e:
-            health_status['services']['redis'] = f'error: {str(e)}'
-            # Redis is optional, so don't mark as unhealthy
-    else:
-        health_status['services']['redis'] = 'not configured'
-    
+    # GAPS.md G-06: whether bookings survive a restart
+    try:
+        from app.services.bookings_kept import bookings_are_kept
+        health_status['bookings_kept'] = bookings_are_kept()
+    except Exception:
+        health_status['bookings_kept'] = False
+
     # Return appropriate status code
     status_code = 200 if health_status['status'] == 'healthy' else 503
     

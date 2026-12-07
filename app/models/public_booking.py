@@ -1,5 +1,6 @@
 from app import db
 from datetime import datetime
+from app.utils.clock import utc_now
 
 
 class PublicBooking(db.Model):
@@ -41,17 +42,34 @@ class PublicBooking(db.Model):
     calendly_timezone = db.Column(db.String(100), nullable=True)
     calendly_location = db.Column(db.String(255), nullable=True)
 
+    # Date form answers (GAPS.md G-04). Asked for, never a confirmed day.
+    first_choice_date = db.Column(db.Date, nullable=True)
+    second_choice_date = db.Column(db.Date, nullable=True)
+    riders = db.Column(db.Integer, nullable=True)
+    riding_level = db.Column(db.String(60), nullable=True)
+    contact_phone = db.Column(db.String(30), nullable=True)
+    rider_notes = db.Column(db.Text, nullable=True)
+    date_requested_at = db.Column(db.DateTime, nullable=True)
+
+    # Permission to post (GAPS.md G-08): yes or no, and when. Never yes by default.
+    may_post = db.Column(db.Boolean, nullable=True)
+    may_post_at = db.Column(db.DateTime, nullable=True)
+
+    # Booking emails (GAPS.md G-09): when each was sent; empty means not sent yet.
+    guest_email_sent_at = db.Column(db.DateTime, nullable=True)
+    staff_email_sent_at = db.Column(db.DateTime, nullable=True)
+
     # Status in this public flow
     status = db.Column(db.String(40), nullable=False, default='paid', index=True)
-    # paid -> waiver_signed -> scheduled -> completed/cancelled (admin-managed after that)
+    # paid -> waiver_signed -> date_requested -> scheduled -> completed/cancelled (admin-managed after that)
 
     # Admin-managed fields
     admin_notes = db.Column(db.Text, nullable=True)
     video_links = db.Column(db.Text, nullable=True)  # JSON/text of links
     delivered_at = db.Column(db.DateTime, nullable=True)
 
-    created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, index=True)
-    updated_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now, index=True)
+    updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
 
     def __repr__(self):
         return f"<PublicBooking {self.id} {self.package_key} {self.status}>"

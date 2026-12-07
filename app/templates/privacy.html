@@ -1,0 +1,23 @@
+{% extends 'public_base.html' %}
+{% block page_title %}Privacy{% endblock %}
+{% block meta_description %}What the Momentum Clips site stores about you, why it keeps it, who sees it, how long it stays and how to ask for it to be removed.{% endblock %}
+{% block page_content %}
+<header class="ap-intro"><div><h1>Privacy</h1></div></header>
+<section class="ap-section privacy" data-privacy>
+<h2>What we keep and why</h2>
+<p data-privacy-item="booking">When you book, we keep the name and email address you give, so we can confirm your day and send you your film.</p>
+<p data-privacy-item="date-page">We keep your answers on the date page: the days you ask for, how many riders, how you ride, your phone number if you give it, and your note. We use them to plan your session and find you on the day.</p>
+<p data-privacy-item="waiver">We keep your signed waiver: the name you type as your signature, your email, the time you signed, and the internet address and browser you signed from. This is our record that you signed it.</p>
+<p data-privacy-item="posting">We keep whether you said we may post clips that show you, and when you said it. You can change your mind at any time.</p>
+<p data-privacy-item="messages">If you write to us on the contact page, we keep your name, email, subject and message so we can answer you. If you send feedback, we keep your rating, your words, your email if you give it, and the internet address and browser it came from.</p>
+<p data-privacy-item="newsletter">If you sign up for news, we keep your email address and when you signed up.</p>
+<h2>Payments</h2>
+<p data-privacy-item="card">You pay on the page of our payment provider, Stripe. Your card details go to Stripe and never reach this site. Stripe tells us the payment went through, with the name and email you gave there.</p>
+<h2>Stickers, cookies and other companies</h2>
+<p data-privacy-item="sticker">When someone scans one of our stickers, we count the scan for that day. We keep nothing about who scanned it.</p>
+<p data-privacy-item="cookie">This site sets one cookie, to keep your booking in progress from one step to the next. We use no cookies for tracking.</p>
+<p data-privacy-item="outside">Our pages load their fonts and scripts from this site's own server. Films kept on YouTube load from YouTube, a Google company, only when you press play; YouTube's own privacy terms apply to that.</p>
+<h2>Your details</h2>
+<p data-privacy-item="contact">To see, correct or delete your details, write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>.</p>
+</section>
+{% endblock %}

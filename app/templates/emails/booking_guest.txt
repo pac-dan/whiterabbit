@@ -1,0 +1,13 @@
+Thank you for booking with Momentum Clips{% if booking.customer_name %}, {{ booking.customer_name }}{% endif %}.
+
+Package: {{ package_name }}
+Amount paid: {{ amount_paid }}
+Days asked for: {{ first_choice }} (first choice), {{ second_choice }} (second choice)
+
+We will confirm your day by email. Nothing is fixed until we do.
+If the weather or the lifts stop us, we move your day.
+
+Booking terms: {{ terms_url }}
+Questions: {{ support_email }}
+
+Momentum Clips, your own film crew for the day

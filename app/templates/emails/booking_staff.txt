@@ -1,0 +1,13 @@
+New booking: {{ package_name }}
+
+Guest: {{ booking.customer_name or 'Not given' }}
+Email: {{ booking.customer_email or 'Not given' }}
+Phone: {{ phone }}
+Days asked for: {{ first_choice }} (first choice), {{ second_choice }} (second choice)
+Riders: {{ riders }}
+Riding: {{ riding_level }}
+Note: {{ notes }}
+May post: {{ may_post }}
+Amount paid: {{ amount_paid }}
+
+Admin booking page: {{ admin_url }}
