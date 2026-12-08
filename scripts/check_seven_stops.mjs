@@ -297,6 +297,9 @@ async function keyboard(viewport){
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
  const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ // The map is hidden over the opening scene, so go to the film first.
+ await page.evaluate(()=>document.getElementById('journey').scrollIntoView({behavior:'instant'}));
+ await until(page,()=>document.getElementById('journey-map').dataset.visible==='true');
  const markers=page.locator('#journey-map [data-go-stop]');assert.equal(await markers.count(),7,'seven markers');
  const names=[];
  for(const [i,want] of labels.entries()){
@@ -316,7 +319,7 @@ async function keyboard(viewport){
  const axButtons=nodes.filter(n=>!n.ignored&&n.role?.value==='button').map(n=>n.name?.value);
  for(const n of names)assert.equal(axButtons.filter(x=>x===n.name).length,1,`accessibility tree lists button "${n.name}" once`);
  // Tab from the top of the page until all seven markers have had focus.
- await page.evaluate(()=>{scrollTo({top:0,behavior:'instant'});document.activeElement?.blur();});await frames(page);
+ await page.evaluate(()=>{document.getElementById('journey').scrollIntoView({behavior:'instant'});document.activeElement?.blur();});await frames(page);
  await until(page,()=>window.__experience.stopId==='arriving'&&getComputedStyle(document.getElementById('journey-map')).opacity==='1');
  const order=[];let presses=0;
  while(order.length<7&&presses<120){await page.keyboard.press('Tab');presses++;const id=await focused(page);if(id&&order.at(-1)!==id)order.push(id);}
