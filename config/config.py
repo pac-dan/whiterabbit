@@ -118,7 +118,7 @@ class Config:
     MAIL_DEFAULT_SENDER = os.getenv('MAIL_USERNAME')
 
     # Application Settings
-    APP_NAME = os.getenv('APP_NAME', 'Momentum Clips')
+    APP_NAME = os.getenv('APP_NAME', 'Momentum Crew')
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@momentumclips.com')
     SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'support@momentumclips.com')
 

@@ -1,7 +1,7 @@
 """
 WSGI Entry Point for Production Deployment
 
-This file is the production entry point for the Momentum Clips application.
+This file is the production entry point for the Momentum Crew application.
 Use this with gunicorn or other WSGI servers.
 
 Production deployment:
@@ -23,7 +23,7 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-logger.info("Starting Momentum Clips application...")
+logger.info("Starting Momentum Crew application...")
 logger.info(f"Environment: {os.getenv('FLASK_ENV', 'development')}")
 logger.info(f"Port: {os.getenv('PORT', '5000')}")
 

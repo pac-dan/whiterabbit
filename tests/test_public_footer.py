@@ -8,7 +8,7 @@ import pytest
 
 from app import create_app, db
 
-LINE = ('Momentum Clips is an independent film crew. '
+LINE = ('Momentum Crew is an independent film crew. '
         'We are not connected to the lift operator or any ski school.')
 
 _spec = importlib.util.spec_from_file_location(

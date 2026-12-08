@@ -65,7 +65,7 @@ MASK = '▢'
 
 # The two exact sentences GAPS.md G-13 allows, each only in its own place
 # (G-10: "told about these two places and nowhere else").
-G07_SENTENCE = ('Momentum Clips is a film crew. It does not guide, teach or supervise my riding, '
+G07_SENTENCE = ('Momentum Crew is a film crew. It does not guide, teach or supervise my riding, '
                 'and I choose where and how I ride.')
 G10_SENTENCE = 'We are a film crew. We do not guide, teach or supervise your riding.'
 WAIVER_PLACES = ('/waiver/', '/payment/waiver/', 'waiver.html', 'waiver_standalone.html',

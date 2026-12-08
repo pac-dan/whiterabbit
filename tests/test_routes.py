@@ -10,7 +10,7 @@ class TestMainRoutes:
         """Test homepage loads"""
         response = client.get('/')
         assert response.status_code == 200
-        assert b'Momentum Clips' in response.data or b'MOMENTUM CLIPS' in response.data
+        assert b'Momentum Crew' in response.data or b'MOMENTUM CREW' in response.data
     
     def test_about_page(self, client):
         """Test about page loads"""

@@ -242,7 +242,7 @@ def test_data_homepage_names_the_business_and_bansko(client, app, sample_package
     _no_invented_values(business)
     assert business['@context'] == 'https://schema.org'
     assert business['@type'] == 'LocalBusiness'
-    assert business['name'] == 'Momentum Clips'
+    assert business['name'] == 'Momentum Crew'
     assert business['url'] == SITE + '/'
     assert business['areaServed']['name'] == 'Bansko, Bulgaria'
     assert business['areaServed']['address'] == {

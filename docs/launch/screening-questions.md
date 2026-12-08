@@ -1,4 +1,4 @@
-# Momentum Clips — signup screening questions
+# Momentum Crew — signup screening questions
 
 Short, launch-ready questionnaire for the newsletter signup / first-session
 intake form. The shape (qualifying + segmenting) is inspired by Higgsfield's
@@ -39,7 +39,7 @@ Keep this under 60 seconds to complete. Four questions is the ceiling.
 - Next season
 - No fixed timeline — just curious
 
-### 4. How did you hear about Momentum Clips?
+### 4. How did you hear about Momentum Crew?
 > Channel attribution. Open-ended with a few seeded options so we see
 > which channels compound.
 

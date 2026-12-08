@@ -8,11 +8,11 @@ from app.models.public_booking_waiver import PublicBookingWaiver
 from tests.test_booking_date import paid_order, _admin_login, package  # noqa: F401  (fixture)
 
 SECTION_6 = ('6. FILM AND PHOTOS\n'
-             'Momentum Clips films me in order to make my film. Momentum Clips will not post or publish '
+             'Momentum Crew films me in order to make my film. Momentum Crew will not post or publish '
              'footage that shows me unless I have ticked the separate permission box. I can withdraw that '
-             'permission at any time by writing to Momentum Clips, and footage already posted will then '
+             'permission at any time by writing to Momentum Crew, and footage already posted will then '
              'be taken down.')
-FILM_CREW = ('Momentum Clips is a film crew. It does not guide, teach or supervise my riding, '
+FILM_CREW = ('Momentum Crew is a film crew. It does not guide, teach or supervise my riding, '
              'and I choose where and how I ride.')
 
 

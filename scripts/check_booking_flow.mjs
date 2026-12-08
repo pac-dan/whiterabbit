@@ -200,7 +200,7 @@ async function checkFlow(browser) {
       assert.equal(booking.may_post, false);
       assert.ok(booking.guest_email_sent_at && booking.staff_email_sent_at, 'both emails stored as sent');
       const outbox = await (await fetch(server.base + '/__stand-in/outbox')).json();
-      assert.deepEqual(outbox.map(m => m.subject).sort(), ['New booking: ' + pkg.name, 'Your booking with Momentum Clips'].sort());
+      assert.deepEqual(outbox.map(m => m.subject).sort(), ['New booking: ' + pkg.name, 'Your booking with Momentum Crew'].sort());
 
       // 7. The admin: the booking shows as date requested with the right amount.
       const staff = await openPage(browser, viewport, server.base, errors);

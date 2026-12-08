@@ -1,6 +1,6 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
-{% block page_title %}Ask for your day — Momentum Clips{% endblock %}
+{% block page_title %}Ask for your day — Momentum Crew{% endblock %}
 {% block workflow %}<p class="ap-eyebrow">03 / YOUR DAY ON THE MOUNTAIN</p><h1>Which day would you like?</h1>
 <section class="workflow-panel"><h2>{{ pkg.name }}</h2><p>Payment received. Waiver signed. Your reference is MC-{{ booking.id }}.</p><p>Tell us the day you would like. We will confirm your day by email. Nothing is fixed until we do.</p></section>
 {% if errors %}<div class="workflow-panel" role="alert"><h2>Please check your answers</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}

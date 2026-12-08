@@ -110,7 +110,7 @@ def register():
         login_user(user)
         user.update_last_login()
 
-        flash(f'Welcome to Momentum Clips, {user.name}! Your account has been created successfully.', 'success')
+        flash(f'Welcome to Momentum Crew, {user.name}! Your account has been created successfully.', 'success')
         return redirect(url_for('main.index'))
 
     return render_template('auth/register.html')

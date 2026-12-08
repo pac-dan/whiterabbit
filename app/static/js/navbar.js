@@ -1,5 +1,5 @@
 /**
- * Momentum Clips - Navbar & UI Interactions
+ * Momentum Crew - Navbar & UI Interactions
  */
 
 // NAVBAR HIDE ON SCROLL DOWN, SHOW ON SCROLL UP

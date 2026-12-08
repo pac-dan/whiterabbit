@@ -41,7 +41,7 @@ def test_date_page_sent_one_guest_and_one_staff_email_and_stores_when(client, ap
 def test_guest_email_sent_with_the_g09_contents(client, app, package):
     order, outbox = submit_date_page(client, app, package)
     guest = next(m for m in outbox if m.recipients == ['rider@example.test'])
-    assert guest.subject == 'Your booking with Momentum Clips'
+    assert guest.subject == 'Your booking with Momentum Crew'
     assert guest.body and guest.html
     first = order.first_choice_date.strftime('%a %d %b %Y')
     second = order.second_choice_date.strftime('%a %d %b %Y')

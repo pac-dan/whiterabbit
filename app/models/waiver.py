@@ -76,7 +76,7 @@ ASSUMPTION OF RISK, WAIVER OF LIABILITY, AND INDEMNITY AGREEMENT
 PLEASE READ CAREFULLY BEFORE SIGNING
 
 1. DESCRIPTION OF ACTIVITIES
-I am voluntarily participating in snowboard filming and videography services ("Services") provided by Momentum Clips ("Company"). I understand that the Services involve being filmed while snowboarding, skiing, or engaging in other snow sports activities on mountain terrain. Momentum Clips is a film crew. It does not guide, teach or supervise my riding, and I choose where and how I ride.
+I am voluntarily participating in snowboard filming and videography services ("Services") provided by Momentum Crew ("Company"). I understand that the Services involve being filmed while snowboarding, skiing, or engaging in other snow sports activities on mountain terrain. Momentum Crew is a film crew. It does not guide, teach or supervise my riding, and I choose where and how I ride.
 
 2. ASSUMPTION OF RISK
 I acknowledge and understand that participating in snow sports and being filmed while doing so involves INHERENT RISKS that cannot be eliminated regardless of the care taken to avoid injuries. These risks include, but are not limited to:
@@ -93,7 +93,7 @@ I acknowledge and understand that participating in snow sports and being filmed 
 I VOLUNTARILY ASSUME ALL RISKS associated with participation in these activities, whether or not described above.
 
 3. RELEASE AND WAIVER OF LIABILITY
-In consideration for being allowed to participate in the Services, I hereby RELEASE, WAIVE, DISCHARGE, AND COVENANT NOT TO SUE Momentum Clips, its owners, directors, officers, employees, agents, contractors, and representatives (collectively "Releasees") from any and all liability, claims, demands, actions, or causes of action arising out of or related to any loss, damage, or injury, including death, that may be sustained by me, or to any property belonging to me, while participating in the Services, WHETHER CAUSED BY THE NEGLIGENCE OF THE RELEASEES OR OTHERWISE.
+In consideration for being allowed to participate in the Services, I hereby RELEASE, WAIVE, DISCHARGE, AND COVENANT NOT TO SUE Momentum Crew, its owners, directors, officers, employees, agents, contractors, and representatives (collectively "Releasees") from any and all liability, claims, demands, actions, or causes of action arising out of or related to any loss, damage, or injury, including death, that may be sustained by me, or to any property belonging to me, while participating in the Services, WHETHER CAUSED BY THE NEGLIGENCE OF THE RELEASEES OR OTHERWISE.
 
 4. INDEMNIFICATION
 I agree to INDEMNIFY AND HOLD HARMLESS the Releasees from any loss, liability, damage, or costs, including court costs and attorney fees, that may be incurred due to my participation in the Services, whether caused by my negligence or otherwise.
@@ -102,7 +102,7 @@ I agree to INDEMNIFY AND HOLD HARMLESS the Releasees from any loss, liability, d
 I certify that I am physically fit and have no medical conditions that would prevent my full participation in snow sports activities. I understand that the Company does not provide medical insurance and that I am responsible for my own medical coverage.
 
 6. FILM AND PHOTOS
-Momentum Clips films me in order to make my film. Momentum Clips will not post or publish footage that shows me unless I have ticked the separate permission box. I can withdraw that permission at any time by writing to Momentum Clips, and footage already posted will then be taken down.
+Momentum Crew films me in order to make my film. Momentum Crew will not post or publish footage that shows me unless I have ticked the separate permission box. I can withdraw that permission at any time by writing to Momentum Crew, and footage already posted will then be taken down.
 
 7. GOVERNING LAW
 This Agreement shall be governed by and construed in accordance with the laws of the jurisdiction where the Services are provided.

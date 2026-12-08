@@ -425,7 +425,7 @@ def newsletter_subscribe():
                 base_url = (current_app.config.get('BASE_URL') or '').rstrip('/')
                 EmailService().send_email(
                     to=email,
-                    subject='Welcome to Momentum Clips!',
+                    subject='Welcome to Momentum Crew!',
                     template='onboarding_welcome',
                     email=email,
                     base_url=base_url or 'https://white-rabbit-zeta.vercel.app',
@@ -544,7 +544,7 @@ def waiver_submit(token):
             email_service = EmailService()
             email_service.send_email(
                 to=client_email,
-                subject='Waiver Signed - Momentum Clips',
+                subject='Waiver Signed - Momentum Crew',
                 template='waiver_confirmation',
                 client_name=client_name,
                 legal_name=legal_name,

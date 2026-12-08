@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
-{% block page_title %}{% if experience.showcase %}Momentum Clips — Showcase{% else %}Snowboard Filming in Bansko | Momentum Clips{% endif %}{% endblock %}
-{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Clips.{% else %}Snowboard filming in Bansko: your own film crew for the day follows you down the mountain and cuts a film worth reliving.{% endif %}{% endblock %}
+{% block page_title %}{% if experience.showcase %}Momentum Crew — Showcase{% else %}Snowboard Filming in Bansko | Momentum Crew{% endif %}{% endblock %}
+{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}Snowboard filming in Bansko: your own film crew for the day follows you down the mountain and cuts a film worth reliving.{% endif %}{% endblock %}
 {% block core_css %}{% endblock %}
 {% block extra_css %}
 <link rel="preload" as="image" href="{{ url_for('static', filename=experience.journey.poster, v=experience_version) }}" fetchpriority="high">

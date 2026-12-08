@@ -1,7 +1,7 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow, closing with context %}
-{% block page_title %}Rider Stories: Filmed in Bansko | Momentum Clips{% endblock %}
-{% block meta_description %}Riders who booked Momentum Clips in Bansko say what their day on camera was like and what they thought of the film they took home.{% endblock %}
+{% block page_title %}Rider Stories: Filmed in Bansko | Momentum Crew{% endblock %}
+{% block meta_description %}Riders who booked Momentum Crew in Bansko say what their day on camera was like and what they thought of the film they took home.{% endblock %}
 {% block page_content %}
 <header class="ap-intro"><div>{{ eyebrow('03','Rider stories / From the mountain') }}<h1>Good runs.<br>Great stories.</h1>{% if testimonials %}<div class="review-summary"><strong>{{ '%.1f'|format(average_rating) }}</strong><span class="review-stars" aria-hidden="true">★★★★★</span><span>out of 5 / {{ testimonials|length }} rider {{ 'review' if testimonials|length == 1 else 'reviews' }}</span></div>{% endif %}</div><p>The best part of a session? Hearing what it meant to the person in front of the lens.</p></header>
 {% if testimonials %}<div class="review-grid">{% for t in testimonials %}<figure class="review-card">

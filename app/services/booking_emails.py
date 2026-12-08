@@ -14,7 +14,7 @@ from flask_mail import Message
 from app import db
 from app.services.email_service import mail
 
-GUEST_SUBJECT = 'Your booking with Momentum Clips'
+GUEST_SUBJECT = 'Your booking with Momentum Crew'
 STAFF_SUBJECT = 'New booking: {package}'
 
 

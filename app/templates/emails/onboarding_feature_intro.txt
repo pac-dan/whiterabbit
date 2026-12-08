@@ -1,4 +1,4 @@
-What a Momentum Clips session actually looks like.
+What a Momentum Crew session actually looks like.
 
 Quick follow-up from last week. Here's what the day looks like when
 you book -- from meet-up to delivery.
@@ -25,6 +25,6 @@ weather window.
 Packages: {{ base_url|default('https://white-rabbit-zeta.vercel.app') }}/packages
 
 --
-Momentum Clips, Bansko, Bulgaria
+Momentum Crew, Bansko, Bulgaria
 One more email after this: a short question about what you want from
 us. Then we go quiet until there's news.
