@@ -1,25 +1,29 @@
-"""Every journey clip slot is a real stand-in range (GAPS.md G-05)."""
+"""Every journey stop plays one shot of the owners' own Bansko film."""
 import struct
 from pathlib import Path
 
 from app.experience.content import EXPERIENCE
 
-STATIC = Path(__file__).resolve().parents[1] / 'app' / 'static'
-MEDIA = STATIC / 'experience' / 'media'
-ALLOWED_FILMS = {
-    'experience/media/bansko-descent-720-v4.mp4',
-    'experience/media/bansko-descent-540-v4.mp4',
-    'experience/media/bansko-journey-v2.mp4',
+ROOT = Path(__file__).resolve().parents[1]
+STATIC = ROOT / 'app' / 'static'
+PUBLIC = ROOT / 'public'
+FILMS = {
+    '/media/crew-journey-1080-v1.mp4',
+    '/media/crew-journey-720-v1.mp4',
+    '/media/crew-journey-540-v1.mp4',
 }
+# The app answers at most about 4.5 MB per request on Vercel; bigger films must be on the CDN.
+APP_LIMIT = 4_000_000
 
 
 def stops():
     return EXPERIENCE['journey']['stops']
 
 
-def static_file(rel):
-    path = (STATIC / rel).resolve()
-    assert STATIC.resolve() in path.parents, rel
+def media_file(rel):
+    base = PUBLIC if rel.startswith('/') else STATIC
+    path = (base / rel.lstrip('/')).resolve()
+    assert base.resolve() in path.parents, rel
     return path
 
 
@@ -36,22 +40,22 @@ def mp4_seconds(path):
     return length / scale
 
 
-def test_every_slot_file_exists_under_static():
+def test_every_slot_file_exists():
     for stop in stops():
         clip = stop['clip']
-        for key in ('src', 'mobile_src', 'poster'):
-            assert static_file(clip[key]).is_file(), (stop['id'], key, clip[key])
+        for key in ('src', 'mobile_src', 'hd_src', 'poster'):
+            assert media_file(clip[key]).is_file(), (stop['id'], key, clip[key])
 
 
-def test_every_slot_is_marked_standin():
-    assert all(stop['clip']['standin'] is True for stop in stops())
+def test_no_slot_is_a_stand_in():
+    assert all(stop['clip']['standin'] is False for stop in stops())
 
 
-def test_stand_ins_use_only_the_existing_films():
+def test_slots_use_only_the_crew_film():
     for stop in stops():
         clip = stop['clip']
-        assert clip['src'] in ALLOWED_FILMS, stop['id']
-        assert clip['mobile_src'] in ALLOWED_FILMS, stop['id']
+        for key in ('src', 'mobile_src', 'hd_src'):
+            assert clip[key] in FILMS, (stop['id'], key)
         assert clip['poster'].endswith('.webp'), stop['id']
 
 
@@ -59,11 +63,23 @@ def test_start_is_below_end_and_inside_the_film():
     for stop in stops():
         clip = stop['clip']
         assert 0 <= clip['start'] < clip['end'], stop['id']
-        for key in ('src', 'mobile_src'):
-            length = mp4_seconds(static_file(clip[key]))
+        for key in ('src', 'mobile_src', 'hd_src'):
+            length = mp4_seconds(media_file(clip[key]))
             assert clip['end'] <= length, (stop['id'], key, clip['end'], length)
 
 
-def test_no_new_video_files_in_media():
-    films = {p.name for p in MEDIA.rglob('*') if p.suffix.lower() in {'.mp4', '.webm', '.mov'}}
-    assert films == {Path(f).name for f in ALLOWED_FILMS}
+def test_stops_follow_each_other_without_overlap():
+    ends = 0
+    for stop in stops():
+        assert stop['clip']['start'] >= ends, stop['id']
+        ends = stop['clip']['end']
+
+
+def test_nothing_too_big_for_the_app_is_under_static():
+    big = [p.name for p in STATIC.rglob('*') if p.is_file() and p.stat().st_size > APP_LIMIT]
+    assert big == []
+
+
+def test_public_media_holds_exactly_the_crew_films():
+    films = {'/media/' + p.name for p in (PUBLIC / 'media').iterdir()}
+    assert films == FILMS

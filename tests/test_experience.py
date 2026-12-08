@@ -11,6 +11,10 @@ def manifest(response):
     return json.loads(re.search(rb'id="experience-data"[^>]*>(.*?)</script>', response.data, re.S)[1])
 
 
+def media_path(src):
+    """Films live in public/media (served at /media/...); everything else is under static."""
+    return src if src.startswith('/') else '/static/' + src
+
 def test_homepage_empty_database(client):
     response = client.get('/')
     assert response.status_code == 200
@@ -21,7 +25,7 @@ def test_homepage_empty_database(client):
     # GAPS.md G-07: the old opening chapters became the one seven-stop journey section.
     assert response.data.count(b'data-chapter=') == 5
     assert response.data.count(b'data-stop=') == 7
-    assert b'Book your session' in response.data
+    assert b'Come for coffee' in response.data
 
 
 def test_homepage_real_database_content(client, sample_package, sample_video, sample_testimonial):
@@ -102,20 +106,22 @@ def test_video_journey_manifest_and_poster(client):
     assert b'id="journey-video"' in response.data
     for name in ['src', 'poster', 'town_poster']:
         assert not data[name].startswith(('C:', 'file:'))
-        asset = client.get('/static/' + data[name])
+        asset = client.get(media_path(data[name]))
         assert asset.status_code == 200
-        assert 'immutable' in asset.headers['Cache-Control']
+        if not data[name].startswith('/'):
+            assert 'immutable' in asset.headers['Cache-Control']
     video = re.search(rb'<video[^>]*id="journey-video"[^>]*>', response.data)[0]
     assert b'autoplay' not in video and b'loop' not in video
 
 
 def test_journey_media_range_request(client):
-    path = '/static/' + EXPERIENCE['journey']['src']
+    # The film is in public/media: the CDN serves it live, this route serves it locally.
+    path = media_path(EXPERIENCE['journey']['src'])
+    assert path.startswith('/media/')
     response = client.get(path, headers={'Range': 'bytes=0-1023'})
     assert response.status_code == 206
     assert len(response.data) == 1024
     assert response.headers['Content-Type'].startswith('video/mp4')
-    assert response.headers['Cache-Control'] == 'public, max-age=31536000, s-maxage=31536000, immutable'
 
 
 def test_refinement_order_and_empty_film_collection(client):
@@ -126,9 +132,9 @@ def test_refinement_order_and_empty_film_collection(client):
     data = manifest(response)
     assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 5
     assert data['films']['cards'][0]['concept'] is True
-    assert 'Generated concept film' in text
+    assert 'Generated concept film' not in text
     assert 'id="hero-book"' in text
-    assert '<canvas' not in text
+    assert text.count('<canvas') == 1  # the snow in the day scene
 
 
 def test_refinement_database_films_are_not_padded(client, sample_video):
@@ -152,7 +158,7 @@ def test_concept_moments_have_real_posters_and_valid_start_times(client):
     assert len({c['poster'] for c in cards}) == 5
     assert [c['start'] for c in cards] == sorted(c['start'] for c in cards)
     for card in cards:
-        assert 0 <= card['start'] < 9
+        assert 0 <= card['start'] < 21
         assert client.get('/static/' + card['poster']).status_code == 200
         assert card['missing'] is False
 
@@ -160,7 +166,8 @@ def test_concept_moments_have_real_posters_and_valid_start_times(client):
 def test_refinement_responsive_media(client):
     journey = manifest(client.get('/'))['journey']
     assert journey['src'] != journey['mobile_src']
-    response = client.get('/static/' + journey['mobile_src'], headers={'Range': 'bytes=0-1023'})
+    assert len({journey['src'], journey['mobile_src'], journey['hd_src']}) == 3
+    response = client.get(media_path(journey['mobile_src']), headers={'Range': 'bytes=0-1023'})
     assert response.status_code == 206
     assert len(response.data) == 1024
 

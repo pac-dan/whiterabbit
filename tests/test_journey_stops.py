@@ -11,13 +11,13 @@ EXPECTED = [
     ('book', 'Book'),
 ]
 CARDS = [
-    ('Morning in Bansko.', 'The mountain is waiting. So are we.'),
-    ('Boots on.', 'You sort your kit. We bring the cameras.'),
-    ('Up through the pines.', 'Time to plan your first run.'),
+    ('Ride with the crew.', 'Coffee first. Then we head up together.'),
+    ('Strap in.', 'Bring your board. We bring the cameras.'),
+    ('Nobody rides alone.', 'Meet whoever else is riding that day.'),
     ('The whole mountain opens up.', 'Pick your line. We follow.'),
     ('This is the part we film.', 'Follow-cam right behind you.'),
-    ('Back in Bansko.', 'Your day, cut into a film you keep.'),
-    ('Book your session', 'You ride. We make it unforgettable.'),
+    ('Last run of the day.', 'Then food, live music and an open mic in town.'),
+    ('Want the cameras on you?', 'Pick a film day.'),
 ]
 STOP_FIELDS = {'id', 'title', 'lines', 'map_label', 'clip'}
 CLIP_FIELDS = {'src', 'mobile_src', 'poster', 'start', 'end', 'standin'}

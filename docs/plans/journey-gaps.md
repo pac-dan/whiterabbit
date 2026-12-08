@@ -59,15 +59,17 @@ Answered by Dan 2026-11-25: "Yes, seven stops". Ids and order are fixed:
 Answered (my call; Dan can change any line in content.py later). Title, then
 one line. Exactly:
 
-1. `Morning in Bansko.` / `The mountain is waiting. So are we.`
-2. `Boots on.` / `You sort your kit. We bring the cameras.`
-3. `Up through the pines.` / `Time to plan your first run.`
+1. `Ride with the crew.` / `Coffee first. Then we head up together.`
+2. `Strap in.` / `Bring your board. We bring the cameras.`
+3. `Nobody rides alone.` / `Meet whoever else is riding that day.`
 4. `The whole mountain opens up.` / `Pick your line. We follow.`
 5. `This is the part we film.` / `Follow-cam right behind you.`
-6. `Back in Bansko.` / `Your day, cut into a film you keep.`
-7. `Book your session` / `You ride. We make it unforgettable.` Button: `See packages`.
+6. `Last run of the day.` / `Then food, live music and an open mic in town.`
+7. `Want the cameras on you?` / `Pick a film day.` Button: `See packages`.
 
-The hero keeps `We film your best run.` and `Snowboard video production in
+Changed 8 Dec 2026 for Momentum Crew: the stops now play the owners' own Bansko
+film and the hero reads `Coffee first. Then the mountain.` with a `Come for coffee`
+button to the free morning meetup. Before that the hero kept `We film your best run.` and `Snowboard video production in
 Bansko.` The old three "beats" (4K follow-cam, Drone shots, Edited the same
 day) are removed from the page: drone use and same-day delivery are promises
 Dan has not confirmed. Their manifest entries may stay unused.

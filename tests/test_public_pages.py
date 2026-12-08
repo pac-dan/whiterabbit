@@ -39,7 +39,7 @@ def test_gallery_filter_and_detail(client, sample_video):
     text = client.get('/gallery?style=Test+Style').get_data(as_text=True)
     assert sample_video.title in text
     assert 'selected>Test Style' in text
-    assert 'experience/media/moments/moment-' in text
+    assert 'experience/media/moments/crew-moment-' in text
     assert 'CONCEPT ARTWORK / PREVIEW PENDING' in text
     for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
         if src.startswith('/static/'):

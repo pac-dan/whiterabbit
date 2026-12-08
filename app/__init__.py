@@ -200,6 +200,14 @@ def create_app(config_name=None, config_overrides=None):
     app.register_blueprint(payment_bp, url_prefix='/payment')
     app.register_blueprint(seo_bp)
 
+    # Big films live in public/media. On Vercel the CDN serves that folder before the
+    # app is asked; this route only answers on a developer's machine and in tests.
+    @app.route('/media/<path:name>')
+    def public_media(name):
+        from pathlib import Path
+        from flask import send_from_directory
+        return send_from_directory(Path(app.root_path).parent / 'public' / 'media', name, conditional=True)
+
     # Register error handlers
     logger.info("[8/10] Registering error handlers...")
     @app.errorhandler(404)

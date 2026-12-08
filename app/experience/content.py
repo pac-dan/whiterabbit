@@ -5,81 +5,82 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'bansko-smooth-5'
+VERSION = 'crew-1'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
+# The scroll film lives in public/media so the CDN serves it (it is too big for the app).
+FILM = '/media/crew-journey-720-v1.mp4'
+FILM_MOBILE = '/media/crew-journey-540-v1.mp4'
+FILM_HD = '/media/crew-journey-1080-v1.mp4'
+
 EXPERIENCE = {
     'journey': {
         'mode': 'video',  # 'procedural' restores the previous terrain/rider engine.
-        'src': 'experience/media/bansko-descent-720-v4.mp4',
-        'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-        'poster': 'experience/media/bansko-journey-poster.webp',
-        'town_poster': 'experience/media/bansko-town-poster.webp',
-        'fps': 60,
+        'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+        'poster': 'experience/media/crew-stop-1.webp',
+        'town_poster': 'experience/media/crew-stop-6.webp',
+        'fps': 30,
         # Progress spans hero top to town arrival, independently of later content.
-        # Hold the opening through the first quarter of that scroll distance.
         'cues': [[0, 0], [.25, 0], [.42, .15], [.80, .72], [1, .995], [1.1, .995]],
-        # object-position X percentages; source rider stays near the centre.
-        'framing': [[0, 52], [.277, 57], [.61, 50], [.75, 53], [1, 58]],
-        # The seven stops (GAPS.md G-03, wording G-04). Each clip slot is a
-        # stand-in time range of the 9.04 s descent film (G-05): open slope
-        # 0-2.4 s, pines 2.4-6.8 s, lift 6.8 s, town 7.6 s to the end. Stop 1
-        # opens on the town; stop 5 has the longest range. A real clip later is
-        # its own file with start 0, end its length and standin False.
+        # object-position X percentages keep the rider in frame on narrow screens.
+        'framing': [[0, 62], [.16, 62], [.17, 34], [.24, 34], [.25, 55], [.34, 55], [.35, 50],
+                    [.52, 50], [.53, 50], [.72, 50], [.73, 50], [.81, 50], [.82, 72], [1, 72]],
+        # The seven stops. Each is one shot of the owners' Bansko film, cut by
+        # scripts/build_crew_journey.py, which prints these start and end times.
         'stops': [
-            {'id': 'arriving', 'title': 'Morning in Bansko.',
-             'lines': ['The mountain is waiting. So are we.'], 'map_label': 'Arriving',
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/bansko-town-poster.webp',
-                      'start': 7.6, 'end': 8.6, 'standin': True}},
-            {'id': 'gear', 'title': 'Boots on.',
-             'lines': ['You sort your kit. We bring the cameras.'], 'map_label': 'Gear',
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/moments/moment-1.webp',
-                      'start': 0.0, 'end': 1.2, 'standin': True}},
-            {'id': 'ride-up', 'title': 'Up through the pines.',
-             'lines': ['Time to plan your first run.'], 'map_label': 'The ride up',
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/moments/moment-2.webp',
-                      'start': 2.4, 'end': 4.0, 'standin': True}},
+            {'id': 'arriving', 'title': 'Ride with the crew.',
+             'lines': ['Coffee first. Then we head up together.'], 'map_label': 'Arriving',
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-1.webp',
+                      'start': 0.04, 'end': 3.44, 'standin': False}},
+            {'id': 'gear', 'title': 'Strap in.',
+             'lines': ['Bring your board. We bring the cameras.'], 'map_label': 'Gear',
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-2.webp',
+                      'start': 3.54, 'end': 5.19, 'standin': False}},
+            {'id': 'ride-up', 'title': 'Nobody rides alone.',
+             'lines': ['Meet whoever else is riding that day.'], 'map_label': 'The ride up',
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-3.webp',
+                      'start': 5.29, 'end': 7.19, 'standin': False}},
             {'id': 'top', 'title': 'The whole mountain opens up.',
              'lines': ['Pick your line. We follow.'], 'map_label': 'The top',
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/moments/moment-4.webp',
-                      'start': 6.8, 'end': 7.6, 'standin': True}},
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-4.webp',
+                      'start': 7.29, 'end': 11.09, 'standin': False}},
             {'id': 'run', 'title': 'This is the part we film.',
              'lines': ['Follow-cam right behind you.'], 'map_label': 'The run',
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/moments/moment-3.webp',
-                      'start': 4.0, 'end': 6.8, 'standin': True}},
-            {'id': 'back-in-town', 'title': 'Back in Bansko.',
-             'lines': ['Your day, cut into a film you keep.'], 'map_label': 'Back in town',
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/moments/moment-5.webp',
-                      'start': 8.0, 'end': 8.95, 'standin': True}},
-            {'id': 'book', 'title': 'Book your session',
-             'lines': ['You ride. We make it unforgettable.'], 'map_label': 'Book',
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-5.webp',
+                      'start': 11.19, 'end': 15.19, 'standin': False}},
+            {'id': 'back-in-town', 'title': 'Last run of the day.',
+             'lines': ['Then food, live music and an open mic in town.'], 'map_label': 'Back in town',
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-6.webp',
+                      'start': 15.29, 'end': 17.19, 'standin': False}},
+            {'id': 'book', 'title': 'Want the cameras on you?',
+             'lines': ['Pick a film day.'], 'map_label': 'Book',
              'button': 'See packages', 'packages': True,
-             'clip': {'src': 'experience/media/bansko-descent-720-v4.mp4',
-                      'mobile_src': 'experience/media/bansko-descent-540-v4.mp4',
-                      'poster': 'experience/media/bansko-journey-poster.webp',
-                      'start': 1.2, 'end': 2.4, 'standin': True}},
+             'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
+                      'poster': 'experience/media/crew-stop-7.webp',
+                      'start': 17.29, 'end': 21.09, 'standin': False}},
         ],
     },
     'hero': {
-        'headline': 'We film your best run.',
-        'subline': 'Snowboard video production in Bansko.',
-        'button': 'Book your session',
+        'headline': 'Coffee first. Then the mountain.',
+        'subline': 'A crew in Bansko. Ride, film, eat and hear live music with us.',
+        'button': 'Come for coffee', 'button_href': '#coffee',
         'message_button': 'Message us',
         'background_video': {'type': 'video', 'src': None, 'poster': None},
     },
+    # The free morning meetup: the way in to everything else. 'status' is shown under
+    # the line; clear it ('') once the meetup runs every day.
+    'coffee': {'title': 'Free coffee. Every morning.', 'place': 'Sky Bansko',
+               'line': 'Meet the crew, find someone to ride with and hear what is on tonight.',
+               'status': 'Starting this season. Message us and we will tell you the first morning.',
+               'button': 'Tell us you are coming', 'subject': 'Morning coffee',
+               'image': 'experience/media/crew-stop-3.webp'},
     'rider': {'type': 'model', 'src': None, 'scale': 1.0, 'animation': None,
               'height': 2.5, 'board_node': 'Snowboard', 'poses': None},
     'beats': [
@@ -97,36 +98,37 @@ EXPERIENCE = {
     'gates': {'title': 'Find your line.', 'media': [
         {'type': 'image', 'src': f'experience/media/moments/moment-{i}.webp'} for i in (1, 3, 5)]},
     'portal': {'title': 'A run worth reliving.', 'media': {'type': 'image', 'src': None}},
-    'finale': {'headline': 'Book your session', 'button': 'See packages',
-               'subline': 'You ride. We make it unforgettable.'},
+    'finale': {'headline': 'See you at coffee.', 'button': 'Come for coffee',
+               'subline': 'Free, every morning at Sky Bansko.'},
     'arrival': {'headline': 'Back in Bansko.', 'subline': 'The run ends. The feeling stays.'},
-    # What the crew runs. DRAFT wording, 8 Dec 2026: the owners approve or rewrite every line.
-    'crew': {'title': 'More than a film crew.',
-             'subline': 'Days and nights in Bansko. Join one, or book the crew for your own.',
+    # One day with the crew, morning to night. DRAFT wording: the owners approve every line.
+    'crew': {'title': 'One day with the crew.',
+             'subline': 'Come for one part, or stay for all of it.',
              'button': 'Ask what is on this week', 'subject': 'What is on this week',
              'items': [
-                 {'name': 'Morning meetup', 'line': 'Coffee before first lift. Meet the crew and whoever else is riding that day.'},
-                 {'name': 'Ride days', 'line': 'Group days on the mountain for skiers and snowboarders. Ride with company.'},
-                 {'name': 'Nights out', 'line': 'Live music, an open mic and a band that will back your song.'},
-                 {'name': 'Group trips', 'line': 'Birthdays, stag weekends, work trips. We plan the days and the nights.'},
-                 {'name': 'Private film days', 'line': 'Just you and the cameras. A film of your riding to keep.'},
+                 {'when': 'Morning', 'name': 'Coffee', 'line': 'Free at Sky Bansko. Meet the crew and whoever is riding.'},
+                 {'when': 'Day', 'name': 'Ride', 'line': 'Head up together. Skiers and snowboarders welcome.'},
+                 {'when': 'Day', 'name': 'Film', 'line': 'Follow-cam on your runs. A film to keep.'},
+                 {'when': 'Evening', 'name': 'Eat', 'line': 'Back in town for food with the crew.'},
+                 {'when': 'Night', 'name': 'Music', 'line': 'Live music and an open mic at Sky Bansko and Tipsy Bar.'},
              ]},
-    # Bansko businesses. 'partners' stays empty until each business has agreed to be named:
-    # add {'name': ..., 'kind': 'Bar'} per business and it appears on the homepage.
+    # Bansko businesses. Add {'name': ..., 'kind': ...} only once a business has agreed to be named.
     'locals': {'title': 'Run a place in Bansko?',
                'line': 'Our guests eat, drink and gear up somewhere every day. We would rather send them to you.',
-               'button': 'Work with us', 'partners': []},
-    'films': {'title': 'Feel every turn.', 'subline': 'Five moments from a day on the mountain.',
-              'note': 'Explore moments from our generated concept film. Client films join the collection as footage is added.',
-              'concept': {'title': 'From mountain to town', 'label': 'Generated concept film',
-                          'poster': 'experience/media/bansko-journey-poster.webp',
-                          'src': 'experience/media/bansko-descent-720-v4.mp4'},
+               'button': 'Work with us',
+               'partners': [{'name': 'Sky Bansko', 'kind': 'Coffee, food and live music'},
+                            {'name': 'Tipsy Bar', 'kind': 'Live music'}]},
+    'films': {'title': 'Feel every turn.', 'subline': 'Real days on the mountain in Bansko.',
+              'note': 'Moments from our own crew film. Client films join the collection as they are made.',
+              'concept': {'title': 'A day with the crew', 'label': 'Momentum Crew film',
+                          'poster': 'experience/media/crew-stop-1.webp',
+                          'src': FILM},
               'moments': [
-                  {'title': 'The open line', 'start': 0, 'poster': 'experience/media/moments/moment-1.webp'},
-                  {'title': 'Into the pines', 'start': 2.4, 'poster': 'experience/media/moments/moment-2.webp'},
-                  {'title': 'Follow the feeling', 'start': 4.7, 'poster': 'experience/media/moments/moment-3.webp'},
-                  {'title': 'Above it all', 'start': 6.8, 'poster': 'experience/media/moments/moment-4.webp'},
-                  {'title': 'After the last turn', 'start': 8, 'poster': 'experience/media/moments/moment-5.webp'},
+                  {'title': 'Right behind you', 'start': 0.3, 'poster': 'experience/media/moments/crew-moment-1.webp'},
+                  {'title': 'Strap in', 'start': 3.6, 'poster': 'experience/media/moments/crew-moment-2.webp'},
+                  {'title': 'Top of the lift', 'start': 5.4, 'poster': 'experience/media/moments/crew-moment-3.webp'},
+                  {'title': 'Follow-cam', 'start': 12.2, 'poster': 'experience/media/moments/crew-moment-4.webp'},
+                  {'title': 'Last run', 'start': 18.4, 'poster': 'experience/media/moments/crew-moment-5.webp'},
               ],
               'missing_poster_label': 'Film preview unavailable'},
     'labels': {'location': 'Bansko, Bulgaria', 'range': 'Pirin mountains',
@@ -135,7 +137,7 @@ EXPERIENCE = {
                'empty_package': 'Package coming soon', 'empty_package_note': 'Something worth waiting for.',
                'empty_review': 'Your story starts on the mountain.',
                'collection_caption': 'A few seconds. A whole feeling.'},
-    'chapters': ['The opening', 'The journey', 'The films', 'Your session', 'Book your session'],
+    'chapters': ['The opening', 'The day', 'The films', 'Packages', 'Come for coffee'],
 }
 
 
@@ -160,7 +162,7 @@ def build_experience(videos, packages, gallery_url, package_url):
     # A supplied concept film is labelled honestly; DB entries are never duplicated
     # to pad a carousel. Seeded YouTube artwork is not presented as client imagery.
     concept = data['films']['concept']
-    films = [dict(title=m['title'], tags=f"Generated concept film / {m['start']:04.1f}s",
+    films = [dict(title=m['title'], tags=concept['label'],
                   poster=m['poster'], src=concept['src'], start=m['start'], youtube_id=None,
                   link=gallery_url, concept=True, fallback=concept['poster'], missing=False)
              for m in data['films']['moments']]
