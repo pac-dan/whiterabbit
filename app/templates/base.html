@@ -50,7 +50,7 @@
     {% block core_css %}<link rel="stylesheet" href="/static/css/style.css?v=enhanced12345">{% endblock %}
 
     {% block extra_css %}{% endblock %}
-    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-1') }}">{% endif %}
+    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-2') }}">{% endif %}
 </head>
 <body{% if experience or alpine_page %} class="experience-page{% if alpine_page %} alpine-page{% endif %}"{% endif %}>
 
