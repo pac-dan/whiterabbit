@@ -85,9 +85,11 @@ def test_pages_each_have_own_title_description_canonical_preview_and_one_h1(clie
 
 
 def test_pages_homepage_and_packages_title_name_the_place_and_service(client, seo_site):
-    for path in ['/', '/packages']:
-        title = _title(client.get(path).get_data(as_text=True))
-        assert 'snowboard filming in bansko' in title.lower(), (path, title)
+    title = _title(client.get('/packages').get_data(as_text=True))
+    assert 'snowboard filming in bansko' in title.lower(), title
+    # The homepage sells the crew (coffee, riding, films, music), not filming alone.
+    home = _title(client.get('/').get_data(as_text=True)).lower()
+    assert 'bansko' in home and 'snowboard' in home and 'crew' in home, home
 
 
 def test_pages_canonical_falls_back_to_the_request_address(client, app):

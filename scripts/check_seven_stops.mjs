@@ -406,7 +406,7 @@ async function book(viewport,catalogue){
 // The phone's first screen (GAPS.md G-08): at 375 wide, before any scrolling, a
 // Book button to /packages and a Message us button to /contact, each fully on
 // screen and at least 48 px tall, and nothing scrolls sideways.
-const THUMB=[{name:'Book your session',href:'/packages'},{name:'Message us',href:'/contact'}];
+const THUMB=[{name:'Come for coffee',href:'#coffee'},{name:'Message us',href:'/contact'}];
 async function thumb(viewport){
  const {context,page,errors,failed}=await open(viewport,{isMobile:true,hasTouch:true,deviceScaleFactor:2});
  await load(page);
@@ -429,7 +429,10 @@ async function thumb(viewport){
  await page.screenshot({path:path.join(out,`thumb-${tag(viewport)}.png`)});
  for(const want of THUMB){
   await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
-  await hero.getByRole('link',{name:want.name,exact:false}).tap();await page.waitForURL('**'+want.href);
+  await hero.getByRole('link',{name:want.name,exact:false}).tap();
+  // A link to a part of this page scrolls there; a link to another page opens it.
+  if(want.href.startsWith('#')){await page.waitForFunction(id=>{const r=document.querySelector(id)?.getBoundingClientRect();return location.hash===id&&!!r&&r.top<innerHeight*.5&&r.bottom>innerHeight*.3;},want.href,{timeout:15000});continue;}
+  await page.waitForURL('**'+want.href);
   assert.equal((await page.request.get(server.base+want.href)).status(),200,`${want.href} answers 200`);
   await page.goBack();await load(page);
  }

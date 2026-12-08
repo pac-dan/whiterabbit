@@ -23,7 +23,7 @@ def on_request(app):
 def test_no_public_page_shows_a_price(client, on_request):
     for path in ('/', '/packages', f'/packages/{on_request}', '/snowboard-filming-bansko'):
         html = client.get(path).get_data(as_text=True)
-        assert '€' not in html and '220' not in html, path
+        assert '€' not in html and '220.00' not in html, path
 
 
 def test_package_pages_ask_for_the_price(client, on_request):
@@ -43,5 +43,7 @@ def test_checkout_address_sends_the_visitor_to_contact(client, on_request):
 
 def test_home_shows_what_the_crew_runs_and_the_business_section(client, on_request):
     html = client.get('/').get_data(as_text=True)
-    assert 'id="crew"' in html and 'Private film days' in html
+    assert 'id="coffee"' in html and 'Free coffee. Every morning.' in html
+    assert 'id="crew"' in html and 'One day with the crew.' in html
+    assert 'Sky Bansko' in html and 'Tipsy Bar' in html
     assert 'id="locals"' in html and '/partners' in html

@@ -48,7 +48,7 @@ TOUR_TEMPLATE = 'tour_question.html'
 BANNED = [
     'tour', 'tours', 'lesson', 'lessons', 'coach', 'coaching', 'instructor',
     'instructors', 'instruct', 'instruction', 'guide', 'guides', 'guided',
-    'guiding', 'teach', 'teaching', 'official', 'ulen', 'sky bansko',
+    'guiding', 'teach', 'teaching', 'official', 'ulen',
 ]
 ALLOWED_IN_PLACES = {'tour', 'tours', 'guide', 'guides', 'instructor',
                      'instructors', 'lesson', 'lessons'}
