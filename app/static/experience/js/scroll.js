@@ -26,7 +26,9 @@ let tops=[],range=1,anchors=[],cardTops=[];
 // also covers the hero above it. anchors[i]..anchors[i+1] is stop i's scroll span.
 const measure=()=>{tops=sections.map(el=>el.getBoundingClientRect().top+scrollY);range=Math.max(1,track.offsetHeight-innerHeight);
  if(stops.length){const half=innerHeight*.5,box=stops.map(el=>el.getBoundingClientRect());
-  cardTops=box.map(r=>Math.max(0,r.top+scrollY-half));anchors=box.map((r,i)=>i?r.top+scrollY-half:0);anchors.push(Math.max(anchors.at(-1)+1,box.at(-1).bottom+scrollY-half));}};
+  cardTops=box.map(r=>Math.max(0,r.top+scrollY-half));
+  // A tall opening scene above the film: the film waits until the first stop is about to come in.
+  const lead=box[0].top+scrollY-innerHeight;anchors=box.map((r,i)=>i?r.top+scrollY-half:lead>innerHeight?lead:0);anchors.push(Math.max(anchors.at(-1)+1,box.at(-1).bottom+scrollY-half));}};
 const observer=new ResizeObserver(measure);observer.observe(track);addEventListener('resize',measure);measure();
 const go=i=>{const y=tops[i];if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});};
 const stopAt=()=>{let i=0;for(let n=1;n<stops.length;n++)if(scrollY>=anchors[n])i=n;return i;};
@@ -41,7 +43,7 @@ function goCard(i){measure();let y=Math.ceil(cardTops[i]??0)+2;const stop=stops[
  if(card){const cs=getComputedStyle(card),top=parseFloat(cs.top),bottom=parseFloat(cs.bottom);
   const stuck=Number.isFinite(top)?top:Number.isFinite(bottom)?innerHeight-bottom-card.offsetHeight:null;
   if(stuck!==null){const rest=stop.getBoundingClientRect().top+scrollY+parseFloat(getComputedStyle(stop).paddingTop);y=Math.max(y,Math.ceil(rest-stuck)+2);}}if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
-function goStop(i){const y=i?anchors[i]+1:0;if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
+function goStop(i){const y=i?anchors[i]+1:anchors[0];if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
 return {get progress(){return clamp((scrollY-track.offsetTop)/range);},get chapter(){let i=0;tops.forEach((y,n)=>{if(y<=scrollY+innerHeight*.28)i=n;});return i;},
  get journeyRange(){return stops.length?anchors.at(-1)-anchors[0]:tops[2]-tops[0];},
  get filmProgress(){return stops.length?clamp((scrollY-anchors[0])/(anchors.at(-1)-anchors[0])):clamp((scrollY-tops[0])/(tops[2]-tops[0]));},

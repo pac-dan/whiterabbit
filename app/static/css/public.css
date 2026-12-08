@@ -222,4 +222,6 @@
 .ui-arrow{flex:none;width:1.1em;height:1.1em;vertical-align:-.18em;margin-left:.3em}
 .exp-button .ui-arrow,.exp-book .ui-arrow,.flow-explore .ui-arrow{margin-left:0}
 @media(min-width:768px) and (max-width:1100px){.exp-nav-links{gap:20px}}
+.exp-nav a.exp-book{white-space:nowrap}
 .exp-nav a.exp-book:hover{color:#050816!important;background:#00d4ff;border:1px solid #00d4ff}
+@media(max-width:420px){.exp-nav a.exp-book{padding:0 11px;gap:6px}}

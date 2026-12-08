@@ -234,6 +234,10 @@ async function journeyMap(viewport){
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
  const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ // The map belongs to the film: it comes in once the opening day scene has been scrolled past.
+ assert.equal(await page.locator('#journey-map').getAttribute('data-visible'),'false','no map over the opening scene');
+ await page.evaluate(()=>document.getElementById('journey').scrollIntoView({behavior:'instant'}));
+ await until(page,()=>document.getElementById('journey-map').dataset.visible==='true');
  const markers=page.locator('#journey-map [data-go-stop]');
  assert.equal(await markers.count(),7,'seven markers on the map');
  for(const [i,want] of labels.entries()){

@@ -14,11 +14,11 @@ Secondary: people planning a trip (gear, somewhere to stay, what to do), people 
 
 ## Product Purpose
 
-Momentum Crew is a Bansko crew that runs a free morning coffee meetup, ride days on the mountain, film sessions, food events and live music nights. The website's job is to get a visitor to the free morning coffee at Sky Bansko. Everything paid is sold in person from there. Success is people turning up to the coffee and enquiries for film days and events.
+Momentum Crew is a Bansko crew that runs a morning coffee meetup, ride days on the mountain, film sessions, food events and live music nights. The website's job is to get a visitor to the morning coffee at Sky Bansko. Everything paid is sold in person from there. Success is people turning up to the coffee and enquiries for film days and events.
 
 ## Positioning
 
-A loop no single business in town can copy: find the crew through snowboarding and you are brought to the events; find the crew at an event and you are brought snowboarding. The free coffee is the door. Filming is one product, not the whole business.
+A loop no single business in town can copy: find the crew through snowboarding and you are brought to the events; find the crew at an event and you are brought snowboarding. The morning coffee is the door (not advertised as free: 8 Dec 2026, the owners have not decided the offer). Filming is one product, not the whole business.
 
 ## Operating Context
 
@@ -50,7 +50,7 @@ A loop no single business in town can copy: find the crew through snowboarding a
 
 ## Product Principles
 
-1. The free coffee is the door; every section points back to it.
+1. The morning coffee is the door; every section points back to it.
 2. Show, do not tell: one line of text per idea, the rest is image and video.
 3. Only say what the crew can deliver today.
 4. Dan and Kevin should never need a developer to run a normal week.

@@ -1,8 +1,8 @@
-import {createDocumentScroll,clamp} from './scroll.js?v=bansko-stops-2';
+import {createDocumentScroll,clamp} from './scroll.js?v=crew-2';
 import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-2';
 import {createDebug} from './debug.js?v=bansko-video-2';
-import {createPageMotion} from './page-motion.js?v=crew-1';
-import {createDay} from './day.js?v=crew-1';
+import {createPageMotion} from './page-motion.js?v=crew-2';
+import {createDay} from './day.js?v=crew-2';
 const root=document.getElementById('experience'),data=JSON.parse(document.getElementById('experience-data').textContent),config=data.journey;
 const video=document.getElementById('journey-video'),poster=document.getElementById('journey-poster');
 const stops=config.stops||[],stopEls=[...document.querySelectorAll('[data-stop]')];
@@ -17,7 +17,7 @@ const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
 const styleValues=new Map();
 const style=(key,value)=>{if(styleValues.get(key)!==value){root.style.setProperty(key,value);styleValues.set(key,value);}};
 const pageMotion=createPageMotion(root,()=>enabled&&!motion.matches);
-const dayEl=document.getElementById('crew'),day=dayEl?.classList.contains('day-scene')?createDay(dayEl,()=>enabled&&!motion.matches):null;
+const dayEl=document.querySelector('.day-scene'),day=dayEl?createDay(dayEl,()=>enabled&&!motion.matches):null;
 // Each stop's poster: shown in Still View and whenever the film is unavailable.
 function loadPosters(){stopEls.forEach(el=>{const img=el.querySelector('.stop-poster');if(img&&!img.getAttribute('src'))img.src=img.dataset.src;});}
 const clipOf=i=>stops[i]?.clip||{};
@@ -43,7 +43,7 @@ document.getElementById('static-toggle').addEventListener('click',()=>{still();s
 document.getElementById('play-descent').addEventListener('click',()=>{scrollTo({top:0,behavior:'instant'});start();});
 motion.addEventListener('change',e=>{if(e.matches)still();});
 async function bootGallery(){if(loadingGallery||gallery)return;loadingGallery=true;
- try{const {createFloatingGallery}=await import('./floating-gallery.js?v=crew-1');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
+ try{const {createFloatingGallery}=await import('./floating-gallery.js?v=crew-2');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
 const galleryObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){bootGallery();galleryObserver.disconnect();}},{rootMargin:'450px'});
 galleryObserver.observe(document.getElementById('ring'));
 markers.forEach(b=>b.addEventListener('click',()=>scroll?.goCard(Number(b.dataset.goStop))));
@@ -61,8 +61,8 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
   markers.forEach((b,i)=>{if(i===stop)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
  }
  // The map belongs to the journey: shown over the hero and the seven stops only.
- const onJourney=String(chapter<=1);const past=document.getElementById('ring'),site=document.getElementById('experience'),gone=String(!!past&&past.getBoundingClientRect().top<innerHeight*.8);if(site.dataset.pastFilm!==gone)site.dataset.pastFilm=gone;if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
- const label=(chapter<=1&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');
+ const inFilm=chapter===1||(chapter===0&&(!day||scrollY>=scroll.anchors[0])),onJourney=String(inFilm);const past=document.getElementById('ring'),site=document.getElementById('experience'),gone=String(!!past&&past.getBoundingClientRect().top<innerHeight*.8);if(site.dataset.pastFilm!==gone)site.dataset.pastFilm=gone;if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
+ const label=(inFilm&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');
  if(status.textContent!==label)status.textContent=label;
  const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*local;
  const duration=video.duration||21;style('--journey-x',`${interpolate(config.framing,clamp(target/duration)).toFixed(3)}%`);
