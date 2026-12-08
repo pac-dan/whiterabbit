@@ -13,7 +13,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/stops.css', v=experience_version) }}">
 {% endblock %}
 {# The showcase (GAPS.md G-10) has no navigation links and no Book button. #}
-{% block navigation %}{% if experience.showcase %}<a class="skip-link" href="#summit">Skip to content</a><nav class="exp-nav" aria-label="Main navigation" id="mainNav"><span class="exp-brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>MOMENTUM<span class="brand-light">CLIPS</span></span></span></nav>{% else %}{% include 'includes/alpine_nav.html' %}{% endif %}{% endblock %}
+{% block navigation %}{% if experience.showcase %}<a class="skip-link" href="#summit">Skip to content</a><nav class="exp-nav" aria-label="Main navigation" id="mainNav"><span class="exp-brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>MOMENTUM<span class="brand-light">CREW</span></span></span></nav>{% else %}{% include 'includes/alpine_nav.html' %}{% endif %}{% endblock %}
 {% block content %}
 {% macro media_url(src) -%}{{ src if src.startswith(('https://','http://','/static/')) else url_for('static', filename=src, v=experience_version) }}{%- endmacro %}
 <div id="experience" class="flow-site" data-asset-base="{{ url_for('static', filename='') }}" data-version="{{ experience_version }}">
