@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-1'
+VERSION = 'crew-2'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -74,9 +74,9 @@ EXPERIENCE = {
         'message_button': 'Message us',
         'background_video': {'type': 'video', 'src': None, 'poster': None},
     },
-    # The free morning meetup: the way in to everything else. 'status' is shown under
+    # The morning meetup: the way in to everything else. 'status' is shown under
     # the line; clear it ('') once the meetup runs every day.
-    'coffee': {'title': 'Free coffee. Every morning.', 'place': 'Sky Bansko',
+    'coffee': {'title': 'Morning coffee with the crew.', 'place': 'Sky Bansko',
                'line': 'Meet the crew, find someone to ride with and hear what is on tonight.',
                'status': 'Starting this season. Message us and we will tell you the first morning.',
                'button': 'Tell us you are coming', 'subject': 'Morning coffee',
@@ -99,14 +99,14 @@ EXPERIENCE = {
         {'type': 'image', 'src': f'experience/media/moments/moment-{i}.webp'} for i in (1, 3, 5)]},
     'portal': {'title': 'A run worth reliving.', 'media': {'type': 'image', 'src': None}},
     'finale': {'headline': 'See you at coffee.', 'button': 'Come for coffee',
-               'subline': 'Free, every morning at Sky Bansko.'},
+               'subline': 'Every morning at Sky Bansko.'},
     'arrival': {'headline': 'Back in Bansko.', 'subline': 'The run ends. The feeling stays.'},
     # One day with the crew, morning to night. DRAFT wording: the owners approve every line.
     'crew': {'title': 'One day with the crew.',
              'subline': 'Come for one part, or stay for all of it.',
              'button': 'Ask what is on this week', 'subject': 'What is on this week',
              'items': [
-                 {'when': 'Morning', 'name': 'Coffee', 'line': 'Free at Sky Bansko. Meet the crew and whoever is riding.'},
+                 {'when': 'Morning', 'name': 'Coffee', 'line': 'At Sky Bansko. Meet the crew and whoever is riding.'},
                  {'when': 'Day', 'name': 'Ride', 'line': 'Head up together. Skiers and snowboarders welcome.'},
                  {'when': 'Day', 'name': 'Film', 'line': 'Follow-cam on your runs. A film to keep.'},
                  {'when': 'Evening', 'name': 'Eat', 'line': 'Back in town for food with the crew.'},
