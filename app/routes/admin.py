@@ -200,7 +200,7 @@ def deliver_booking(booking_id):
     db.session.commit()
     if booking.delivered_at and request.form.get('resend') != 'on':
         flash('Delivery already sent. Select resend to send it again.', 'info')
-    elif EmailService().send_email(to=booking.customer_email, subject='Your Momentum Clips films', body=f'Your films for {booking.package_name}:\n\n{booking.video_links}\n\nThank you for riding with us.'):
+    elif EmailService().send_email(to=booking.customer_email, subject='Your Momentum Crew films', body=f'Your films for {booking.package_name}:\n\n{booking.video_links}\n\nThank you for riding with us.'):
         booking.status = 'completed'
         booking.delivered_at = utc_now()
         db.session.commit()

@@ -12,7 +12,7 @@ class EmailService:
     def __init__(self):
         """Initialize email service"""
         self.sender = current_app.config.get('MAIL_DEFAULT_SENDER')
-        self.app_name = current_app.config.get('APP_NAME', 'Momentum Clips')
+        self.app_name = current_app.config.get('APP_NAME', 'Momentum Crew')
 
     def send_email(self, to, subject, template=None, body=None, **kwargs):
         """
@@ -122,7 +122,7 @@ class EmailService:
         try:
             return self.send_email(
                 to=user.email,
-                subject='Welcome to Momentum Clips!',
+                subject='Welcome to Momentum Crew!',
                 template='welcome',
                 user=user
             )

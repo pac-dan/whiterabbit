@@ -1,7 +1,7 @@
 Still thinking about Bansko?
 
 We don't want to be the inbox you dread. We noticed you haven't opened
-us in a while. No guilt trip here -- this is a quick "is Momentum Clips
+us in a while. No guilt trip here -- this is a quick "is Momentum Crew
 still useful to you?" check.
 
 If you're still curious about filming a session in Bansko (even just
@@ -15,8 +15,8 @@ Unsubscribe:
   {{ unsubscribe_url }}
 {% endif %}
 
-If you reply with one sentence about why Momentum Clips didn't land,
+If you reply with one sentence about why Momentum Crew didn't land,
 we'll owe you an answer and probably a free raw clip from this season.
 
 --
-Momentum Clips, Bansko, Bulgaria
+Momentum Crew, Bansko, Bulgaria

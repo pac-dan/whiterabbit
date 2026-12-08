@@ -31,7 +31,7 @@ def robots_header(response, path):
 # No street address, phone, rating, review, opening hours or map point is
 # given here: the business has none it can stand behind on the page.
 
-BUSINESS_NAME = 'Momentum Clips'
+BUSINESS_NAME = 'Momentum Crew'
 AREA_SERVED = {'@type': 'Place', 'name': 'Bansko, Bulgaria',
                'address': {'@type': 'PostalAddress', 'addressLocality': 'Bansko',
                            'addressCountry': 'BG'}}

@@ -144,7 +144,7 @@ def test_screening_questionnaire_artifacts():
         "What brings you here?",
         "Who are you riding with?",
         "How soon are you looking to film?",
-        "How did you hear about Momentum Clips?",
+        "How did you hear about Momentum Crew?",
     ]:
         assert heading in doc_text, f"doc missing section: {heading}"
 

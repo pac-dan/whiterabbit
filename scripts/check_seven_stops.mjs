@@ -439,7 +439,7 @@ async function thumb(viewport){
 
 // The showcase switch (GAPS.md G-10): /showcase plays the same seven stops with
 // every booking part off, and tells search engines not to index it.
-const SHOWCASE_CLOSING='Built by Momentum Clips.';
+const SHOWCASE_CLOSING='Built by Momentum Crew.';
 async function showcase(viewport){
  const {context,page,errors,failed}=await open(viewport);
  const response=await page.goto(server.base+'/showcase',{waitUntil:'domcontentloaded'});

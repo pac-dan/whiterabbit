@@ -1,5 +1,5 @@
 /**
- * Main JavaScript for Momentum Clips
+ * Main JavaScript for Momentum Crew
  * General site functionality and utilities
  */
 

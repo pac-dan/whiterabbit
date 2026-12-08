@@ -7,7 +7,7 @@ from app import db
 from app.models.public_booking import PublicBooking
 from tests.test_booking_date import paid_order, package  # noqa: F401  (fixture)
 
-BOX_TEXT = ("You may post clips that show me on Momentum Clips' pages. "
+BOX_TEXT = ("You may post clips that show me on Momentum Crew' pages. "
             "(Optional. You can change your mind at any time.)")
 SIGNED = {'legal_name_typed': 'Test Rider', 'email': 'rider@example.test', 'agree_to_terms': 'on'}
 

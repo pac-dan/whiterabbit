@@ -1,8 +1,8 @@
-# Momentum Clips - Test Suite
+# Momentum Crew - Test Suite
 
 ## Overview
 
-This directory contains the test suite for the Momentum Clips application.
+This directory contains the test suite for the Momentum Crew application.
 
 ## Structure
 

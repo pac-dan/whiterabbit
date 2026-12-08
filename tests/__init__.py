@@ -1,2 +1,2 @@
-"""Test suite for Momentum Clips application"""
+"""Test suite for Momentum Crew application"""
 

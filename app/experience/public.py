@@ -50,7 +50,7 @@ def public_context():
                 experience_content=EXPERIENCE)
 
 
-SHOWCASE_CLOSING = 'Built by Momentum Clips.'
+SHOWCASE_CLOSING = 'Built by Momentum Crew.'
 
 
 def showcase_experience(data):
@@ -73,7 +73,7 @@ def showcase_experience(data):
         stop.pop('button', None)
         stop['packages'] = False
     if stops:
-        stops[-1].update(title=SHOWCASE_CLOSING, lines=[], map_label='Momentum Clips')
+        stops[-1].update(title=SHOWCASE_CLOSING, lines=[], map_label='Momentum Crew')
     # The page ends with the films: the session and booking chapters are gone.
     data['chapters'] = data['chapters'][:3]
     return data
