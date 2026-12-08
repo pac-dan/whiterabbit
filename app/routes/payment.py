@@ -48,6 +48,8 @@ def checkout(package):
     pkg = catalogue(package)
     if not pkg or pkg['price'] <= 0:
         abort(404)
+    if current_app.config.get('PRICES_ON_REQUEST'):  # prices are by enquiry for now
+        return redirect(url_for('main.contact', subject='Price for a session'))
     order = None
     try:
         if payments_closed():  # GAPS.md G-06: never take a payment the database will lose

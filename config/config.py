@@ -122,6 +122,10 @@ class Config:
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@momentumclips.com')
     SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'support@momentumclips.com')
 
+    # Prices are hidden and every package button leads to the contact page until
+    # the owners settle their prices (owner decision, 8 Dec 2026). Set to 'false' to show them.
+    PRICES_ON_REQUEST = os.getenv('PRICES_ON_REQUEST', 'true').lower() != 'false'
+
     # Go-live facts read by the readiness page (GAPS.md G-11); both default to no
     LEGAL_CHECKED = os.getenv('LEGAL_CHECKED', 'no')
     SITE_URL = os.getenv('SITE_URL', '')
@@ -196,6 +200,7 @@ class TestingConfig(Config):
     """Testing configuration"""
     TESTING = True
     DEBUG = True
+    PRICES_ON_REQUEST = False  # the suite covers the priced flow; test_prices_on_request.py covers the other
 
     # Use in-memory SQLite for tests
     SQLALCHEMY_DATABASE_URI = 'sqlite:///:memory:'

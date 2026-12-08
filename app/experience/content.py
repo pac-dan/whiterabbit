@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'bansko-smooth-3'
+VERSION = 'bansko-smooth-5'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -100,7 +100,23 @@ EXPERIENCE = {
     'finale': {'headline': 'Book your session', 'button': 'See packages',
                'subline': 'You ride. We make it unforgettable.'},
     'arrival': {'headline': 'Back in Bansko.', 'subline': 'The run ends. The feeling stays.'},
-    'films': {'title': 'Feel every turn.', 'subline': 'One alpine concept. Five moments to step into.',
+    # What the crew runs. DRAFT wording, 8 Dec 2026: the owners approve or rewrite every line.
+    'crew': {'title': 'More than a film crew.',
+             'subline': 'Days and nights in Bansko. Join one, or book the crew for your own.',
+             'button': 'Ask what is on this week', 'subject': 'What is on this week',
+             'items': [
+                 {'name': 'Morning meetup', 'line': 'Coffee before first lift. Meet the crew and whoever else is riding that day.'},
+                 {'name': 'Ride days', 'line': 'Group days on the mountain for skiers and snowboarders. Ride with company.'},
+                 {'name': 'Nights out', 'line': 'Live music, an open mic and a band that will back your song.'},
+                 {'name': 'Group trips', 'line': 'Birthdays, stag weekends, work trips. We plan the days and the nights.'},
+                 {'name': 'Private film days', 'line': 'Just you and the cameras. A film of your riding to keep.'},
+             ]},
+    # Bansko businesses. 'partners' stays empty until each business has agreed to be named:
+    # add {'name': ..., 'kind': 'Bar'} per business and it appears on the homepage.
+    'locals': {'title': 'Run a place in Bansko?',
+               'line': 'Our guests eat, drink and gear up somewhere every day. We would rather send them to you.',
+               'button': 'Work with us', 'partners': []},
+    'films': {'title': 'Feel every turn.', 'subline': 'Five moments from a day on the mountain.',
               'note': 'Explore moments from our generated concept film. Client films join the collection as footage is added.',
               'concept': {'title': 'From mountain to town', 'label': 'Generated concept film',
                           'poster': 'experience/media/bansko-journey-poster.webp',

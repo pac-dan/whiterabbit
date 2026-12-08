@@ -42,6 +42,8 @@ def public_context():
                     video=static_media(media['src'], placeholder) if media.get('src') and media.get('type') == 'video' else None)
 
     def checkout_link(package):
+        if current_app.config.get('PRICES_ON_REQUEST'):
+            return dict(url=url_for('main.contact', subject=f'Price for {package.name}'), label='Ask for the price')
         return dict(url=url_for('payment.checkout', package=package.id), label='Book this session')
 
     return dict(alpine_page=request.endpoint != 'main.index',

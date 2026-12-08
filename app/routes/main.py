@@ -45,6 +45,9 @@ def index():
     experience = build_experience(featured_videos, featured_packages,
                                   url_for('main.gallery'),
                                   lambda ident: url_for('main.package_detail', package_id=ident))
+    if current_app.config.get('PRICES_ON_REQUEST'):  # keep prices out of the page data too
+        for item in experience['packages']:
+            item['price'] = None
 
     return render_template(
         'index_video_legacy.html' if experience['journey']['mode'] == 'procedural' else 'index.html',

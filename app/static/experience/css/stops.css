@@ -77,3 +77,8 @@
    On phones it shares the bottom row with Still View. */
 @media(min-width:768px){.journey-map{left:6vw;right:auto;bottom:28px;width:420px;height:44px;padding:0 20px;border-radius:22px;background:#071020e0}.journey-map-line{display:none}.journey-map ol{inset:0 20px}.journey-map li{top:34%}.map-dot{width:9px;height:9px}.map-label{top:calc(100% + 3px);font-size:.55rem}}
 @media(max-width:767px){.journey-map{left:20px;right:118px;bottom:16px;height:44px;border-radius:22px}.journey-map li{top:34%}.map-label{top:calc(100% + 3px)}}
+/* The stop rail is not shown. It appears only when a keyboard user tabs into it,
+   so the seven stops stay reachable without a mouse. */
+.journey-map{opacity:0!important;pointer-events:none}
+.journey-map:focus-within,.show-rail .journey-map[data-visible=true]{opacity:1!important;pointer-events:auto}
+

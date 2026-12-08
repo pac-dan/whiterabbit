@@ -46,7 +46,10 @@ const report={group,date:new Date().toISOString(),browser:'Installed Google Chro
 let server=null,browser=null;
 
 async function open(viewport,options={}){
- const context=await browser.newContext({viewport,...options});const page=await context.newPage();
+ const context=await browser.newContext({viewport,...options});
+ // The stop rail is hidden from sight (owner, 8 Dec 2026) and appears on keyboard focus.
+ // These checks switch it on so the stop navigation is still exercised.
+ await context.addInitScript(()=>{const on=()=>document.documentElement?.classList.add('show-rail');on();document.addEventListener('DOMContentLoaded',on);});const page=await context.newPage();
  const errors=[],failed=[];page.blockedMedia=false;
  page.on('pageerror',e=>{errors.push(e.message);console.error('page error: '+e.message);});
  page.on('console',m=>{if(m.type()!=='error')return;

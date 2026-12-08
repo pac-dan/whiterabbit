@@ -290,6 +290,16 @@ def create_app(config_name=None, config_overrides=None):
             db.session.rollback()
             return False
 
+    from markupsafe import Markup
+    _ARROWS = {'out': 'M7 17 17 7M8 7h9v9', 'down': 'M12 5v14M6 13l6 6 6-6',
+               'left': 'M19 12H5M11 6l-6 6 6 6', 'right': 'M5 12h14M13 6l6 6-6 6'}
+
+    def _arrow(kind='out'):
+        """One drawn arrow for every button and link, so they all match."""
+        return Markup('<svg class="ui-arrow" viewBox="0 0 24 24" width="1em" height="1em" fill="none" '
+                      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" '
+                      f'aria-hidden="true" focusable="false"><path d="{_ARROWS[kind]}"/></svg>')
+
     @app.context_processor
     def utility_processor():
         """Make utility functions available in templates"""
@@ -302,6 +312,8 @@ def create_app(config_name=None, config_overrides=None):
             'current_year': datetime.utcnow().year,
             'has_films': _has_rows(lambda: Video.get_recent_videos(limit=1)),
             'has_stories': _has_rows(lambda: Testimonial.get_recent_testimonials(limit=1)),
+            'prices_on_request': bool(app.config.get('PRICES_ON_REQUEST')),
+            'arrow': _arrow,
         }
 
     logger.info("[OK] Application created successfully")
