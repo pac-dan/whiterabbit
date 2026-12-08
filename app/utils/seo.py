@@ -70,8 +70,10 @@ def priced_packages(packages):
 
 def offers_data(packages):
     """Each active priced package as an offer of snowboard filming in Bansko."""
-    from flask import url_for
+    from flask import url_for, current_app
     site = site_root()
+    if current_app.config.get('PRICES_ON_REQUEST'):
+        packages = []
     offers = [{
         '@type': 'Offer',
         'name': p.name,

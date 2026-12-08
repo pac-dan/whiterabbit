@@ -1,13 +1,13 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow with context %}
 {% block page_title %}Packages: Snowboard Filming in Bansko | Momentum Crew{% endblock %}
-{% block meta_description %}Snowboard filming in Bansko, priced up front: compare the packages, see what each one includes and book your day with your own film crew.{% endblock %}
+{% block meta_description %}Snowboard filming in Bansko: compare the packages, see what each one includes and book your day with your own film crew.{% endblock %}
 {% block page_content %}
 <header class="ap-intro"><div>{{ eyebrow('01', 'Sessions / Bansko, Bulgaria') }}<h1>Find your<br>line.</h1></div><p>A few good runs. A film that stays with you. Choose the session that fits your time on the mountain.</p></header>
 {% if packages %}<div class="ap-grid session-grid">{% for pkg in packages %}{% set checkout = public_checkout_link(pkg) %}{% set featured = loop.index == 2 and packages|length >= 3 %}
 <article class="session-card{% if featured %} is-featured{% endif %}">
 <div class="session-art"><img src="{{ public_static_media(pkg.thumbnail_url or (experience_content.gates.media[loop.index0 % 3].src if experience_content.gates.media[loop.index0 % 3].type == 'image' else none), 'experience/placeholders/gate-' ~ ((loop.index0 % 3)+1) ~ '.webp') }}" alt="" loading="lazy"><span class="session-number">SESSION {{ '%02d'|format(loop.index) }}</span>{% if featured %}<span class="session-label">Featured session</span>{% endif %}</div>
-<div class="session-body"><h2>{{ pkg.name }}</h2><p class="session-description">{{ pkg.description }}</p><p class="session-price">€{{ '%.2f'|format(pkg.price) }} <small>/ session</small></p><p class="session-duration">{% if pkg.duration_label %}{{ pkg.duration_label }}{% else %}{{ pkg.duration }} hours on the mountain{% endif %}</p>
+<div class="session-body"><h2>{{ pkg.name }}</h2><p class="session-description">{{ pkg.description }}</p><p class="session-price">{% if prices_on_request %}Price on request{% else %}€{{ '%.2f'|format(pkg.price) }} <small>/ session</small>{% endif %}</p><p class="session-duration">{% if pkg.duration_label %}{{ pkg.duration_label }}{% else %}{{ pkg.duration }} hours on the mountain{% endif %}</p>
 <ul class="ap-feature-list">{% for feature in pkg.feature_list %}<li>{{ feature }}</li>{% else %}<li>Professional filming</li><li>{{ pkg.video_count }} edited video{{ 's' if pkg.video_count != 1 }}</li>{% endfor %}</ul>
 <div class="session-actions"><a class="exp-button" href="{{ url_for('main.package_detail', package_id=pkg.id) }}">Explore session <span aria-hidden="true">↗</span></a><a class="ap-text-link" href="{{ checkout.url }}">{{ checkout.label }} <span aria-hidden="true">↗</span></a></div></div></article>{% endfor %}</div>
 {% else %}<div class="ap-empty">{{ eyebrow('01','Your next session') }}<h2>Good things<br>are lining up.</h2><p>Session details are coming soon. Tell us about your trip and we’ll help you find your line.</p><a class="exp-button" href="{{ url_for('main.contact') }}">Talk to us ↗</a></div>{% endif %}

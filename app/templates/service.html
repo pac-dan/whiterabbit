@@ -14,7 +14,7 @@
 <section class="ap-section service-packages" data-service-packages>
 <h2>The packages</h2>
 {% if packages %}<div class="ap-grid session-grid">{% for pkg in packages %}{% set checkout = public_checkout_link(pkg) %}
-<article class="session-card" data-service-package="{{ pkg.id }}"><div class="session-body"><h3>{{ pkg.name }}</h3><p class="session-description">{{ pkg.description }}</p><p class="session-price">€{{ '%.2f'|format(pkg.price) }} <small>/ session</small></p>
+<article class="session-card" data-service-package="{{ pkg.id }}"><div class="session-body"><h3>{{ pkg.name }}</h3><p class="session-description">{{ pkg.description }}</p><p class="session-price">{% if prices_on_request %}Price on request{% else %}€{{ '%.2f'|format(pkg.price) }} <small>/ session</small>{% endif %}</p>
 <div class="session-actions"><a class="exp-button" href="{{ checkout.url }}">{{ checkout.label }} <span aria-hidden="true">↗</span></a><a class="ap-text-link" href="{{ url_for('main.package_detail', package_id=pkg.id) }}">See what is included <span aria-hidden="true">↗</span></a></div></div></article>{% endfor %}</div>
 {% else %}<p>Session details are coming soon. <a class="ap-text-link" href="{{ url_for('main.contact') }}">Tell us about your trip ↗</a></p>{% endif %}
 </section>
