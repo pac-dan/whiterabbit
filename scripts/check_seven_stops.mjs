@@ -262,7 +262,7 @@ async function journeyMap(viewport){
  await page.locator('#sessions').scrollIntoViewIfNeeded();await frames(page);
  await until(page,()=>getComputedStyle(document.getElementById('journey-map')).visibility==='hidden');
  // Choosing a marker scrolls to that stop, with its card on screen; both directions.
- await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));await frames(page);
+ await page.evaluate(()=>document.getElementById('journey').scrollIntoView({behavior:'instant'}));await frames(page);
  await until(page,()=>window.__experience.stopId==='arriving'&&getComputedStyle(document.getElementById('journey-map')).opacity==='1');
  const chosen=[];
  for(const i of [3,6,0,5,1,4,2]){
