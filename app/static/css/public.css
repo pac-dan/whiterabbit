@@ -216,3 +216,5 @@
 .tips-article .tips-body a.ap-text-link,.tips-article .tips-end a.ap-text-link{font-size:inherit}
 .tips-article .tips-end,.tips-article .tips-more{max-width:46rem}
 .tips-article .tips-more ul{list-style:none;padding:0;display:grid;gap:.5rem}
+/* Phone nav: a 60px bar; Book Now and the menu button share one 40px height. */
+@media(max-width:767px){.exp-nav{padding:10px 20px;min-height:60px}.exp-brand{font-size:12px;gap:8px}.exp-brand img{width:28px;height:28px}.alpine-nav-actions{gap:10px}.exp-book{height:40px;min-height:40px;padding:0 16px;font-size:12px;gap:8px;border-color:#ebf4fa59;background:#0508164d}.alpine-menu summary{width:40px;height:40px;border-color:#ebf4fa59;background:#0508164d}.alpine-menu-panel{top:50px}}
