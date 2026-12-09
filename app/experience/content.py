@@ -5,14 +5,14 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-2'
+VERSION = 'crew-3'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
 # The scroll film lives in public/media so the CDN serves it (it is too big for the app).
-FILM = '/media/crew-journey-720-v1.mp4'
-FILM_MOBILE = '/media/crew-journey-540-v1.mp4'
-FILM_HD = '/media/crew-journey-1080-v1.mp4'
+FILM = '/media/crew-journey-720-v2.mp4'
+FILM_MOBILE = '/media/crew-journey-540-v2.mp4'
+FILM_HD = '/media/crew-journey-1080-v2.mp4'
 
 EXPERIENCE = {
     'journey': {

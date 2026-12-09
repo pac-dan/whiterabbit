@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'app' / 'static'
 PUBLIC = ROOT / 'public'
 FILMS = {
-    '/media/crew-journey-1080-v1.mp4',
-    '/media/crew-journey-720-v1.mp4',
-    '/media/crew-journey-540-v1.mp4',
+    '/media/crew-journey-1080-v2.mp4',
+    '/media/crew-journey-720-v2.mp4',
+    '/media/crew-journey-540-v2.mp4',
 }
 # The app answers at most about 4.5 MB per request on Vercel; bigger films must be on the CDN.
 APP_LIMIT = 4_000_000

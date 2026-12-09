@@ -21,8 +21,10 @@ const dayEl=document.querySelector('.day-scene'),day=dayEl?createDay(dayEl,()=>e
 // Each stop's poster: shown in Still View and whenever the film is unavailable.
 function loadPosters(){stopEls.forEach(el=>{const img=el.querySelector('.stop-poster');if(img&&!img.getAttribute('src'))img.src=img.dataset.src;});}
 const clipOf=i=>stops[i]?.clip||{};
-const sharp=!mobile&&innerWidth*Math.min(2,devicePixelRatio||1)>=1700&&!navigator.connection?.saveData;
-const sourceOf=i=>{const c=clipOf(i);return asset(mobile&&c.mobile_src?c.mobile_src:sharp&&c.hd_src?c.hd_src:(c.src||config.src));};
+// Full HD on any real laptop screen, the middle file on phones, the small one only on a slow or data-saving connection.
+const slow=!!navigator.connection?.saveData||/2g|3g/.test(navigator.connection?.effectiveType||'');
+const sharp=!mobile&&!slow&&innerWidth*Math.min(2,devicePixelRatio||1)>=1100;
+const sourceOf=i=>{const c=clipOf(i);return asset(mobile&&slow&&c.mobile_src?c.mobile_src:sharp&&c.hd_src?c.hd_src:(c.src||config.src));};
 const setStatus=status=>{root.dataset.mediaStatus=status;if(status==='error'||status==='poster')loadPosters();};
 function start(){
  if(enabled)return;const token=++generation;enabled=true;root.dataset.mediaStatus='loading';document.body.classList.remove('flow-still');
