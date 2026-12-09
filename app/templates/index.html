@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block page_title %}{% if experience.showcase %}Momentum Crew — Showcase{% else %}Momentum Crew | Bansko snowboard crew, films and live music{% endif %}{% endblock %}
-{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}A crew in Bansko. Coffee every morning, days on the mountain, film sessions, food and live music at night.{% endif %}{% endblock %}
+{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}A crew in Bansko. Ride with us for free, book a film day when you want it on camera, and join us for live music at night.{% endif %}{% endblock %}
 {% block core_css %}{% endblock %}
 {% block extra_css %}
 <link rel="preload" as="image" href="{{ url_for('static', filename=experience.journey.poster, v=experience_version) }}" fetchpriority="high">
@@ -55,8 +55,8 @@
   {% endif %}
   {# Our own drawing of the day (GAPS.md G-06): one line from town up to the top
      and back down, a round marker per stop. Not a piste map. #}
-  {% set profile = [82, 76, 44, 14, 46, 80, 84] %}
   {% set count = experience.journey.stops|length %}
+  {% set profile = [82, 24, 46, 84] if count == 4 else [82, 76, 44, 14, 46, 80, 84] %}
   <nav id="journey-map" class="journey-map" aria-label="Journey map">
    <svg class="journey-map-line" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" focusable="false">
     <polyline points="{% for stop in experience.journey.stops %}{{ '%.2f'|format(loop.index0 * 100 / ([count - 1, 1]|max)) }},{{ profile[loop.index0 % 7] }} {% endfor %}" />
@@ -80,6 +80,28 @@
    </article>
    {% endfor %}
    </section>
+   {% if not experience.showcase %}
+   <section id="ride" class="flow-section coffee" aria-labelledby="coffee-title">
+   <div class="coffee-copy">
+    <h2 id="coffee-title">{{ experience.coffee.title }}</h2>
+    <p class="coffee-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.500 15.400 12 21 12 21Z"/><circle cx="12" cy="10.500" r="2.300"/></svg>{{ experience.coffee.place }}</p>
+    <p class="coffee-line">{{ experience.coffee.line }}</p>
+    {% if experience.coffee.status %}<p class="coffee-status">{{ experience.coffee.status }}</p>{% endif %}
+    {% set sent = request.args.get('sent') %}
+    {% if sent == 'yes' %}<p class="ride-sent" role="status">Got it. We will message you before your first morning.</p>{% else %}
+    {% if sent == 'no' %}<p class="ride-sent ride-error" role="alert">Please check your name and email.</p>{% endif %}
+    <form class="ride-form" id="ride-form" action="{{ url_for('main.ride_with_us') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <div><label for="ride-name">Your name</label><input id="ride-name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
+     <div><label for="ride-email">Email</label><input id="ride-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
+     <div class="ride-wide"><label for="ride-when">When are you in Bansko?</label><input id="ride-when" name="when" maxlength="300" placeholder="12 to 19 January"></div>
+     <label class="ride-news"><input type="checkbox" name="news" value="yes"> <span>{{ experience.coffee.news }}</span></label>
+     <button class="exp-button" type="submit">{{ experience.coffee.button }} {{ arrow() }}</button>
+    </form>
+    {% endif %}
+   </div>
+   <figure class="coffee-photo"><img src="{{ media_url(experience.coffee.image) }}" alt="A snowboarder at the top of the lift in Bansko" loading="lazy" decoding="async" width="1600" height="900"></figure>
+  </section>
+   {% endif %}
    <section id="ring" class="flow-section flow-films{% if experience.films.cards and experience.films.cards[0].concept %} is-concept{% endif %}" data-chapter="3" aria-labelledby="ring-title">
    <div class="flow-section-head"><div><h2 id="ring-title">{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
    <div class="floating-gallery" id="floating-gallery" role="region" aria-roledescription="carousel" aria-label="Film selection">
@@ -103,16 +125,6 @@
    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>
   </section>
   {% if not experience.showcase %}
-  <section id="coffee" class="flow-section coffee" aria-labelledby="coffee-title">
-   <div class="coffee-copy">
-    <h2 id="coffee-title">{{ experience.coffee.title }}</h2>
-    <p class="coffee-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.500 15.400 12 21 12 21Z"/><circle cx="12" cy="10.500" r="2.300"/></svg>{{ experience.coffee.place }}</p>
-    <p class="coffee-line">{{ experience.coffee.line }}</p>
-    {% if experience.coffee.status %}<p class="coffee-status">{{ experience.coffee.status }}</p>{% endif %}
-    <a class="exp-button" href="{{ url_for('main.contact', subject=experience.coffee.subject) }}">{{ experience.coffee.button }} {{ arrow() }}</a>
-   </div>
-   <figure class="coffee-photo"><img src="{{ media_url(experience.coffee.image) }}" alt="A snowboarder at the top of the lift in Bansko" loading="lazy" decoding="async" width="1600" height="900"></figure>
-  </section>
   <section id="sessions" class="flow-section flow-sessions" data-chapter="4" aria-labelledby="sessions-title">
    <div class="flow-section-head"><div><h2 id="sessions-title">{{ experience.gates.title }}</h2></div><p>Three ways to get a film of your riding.</p></div>
    <div class="flow-packages">{% for p in experience.packages %}<article class="flow-package" data-package="{{ loop.index0 }}"><div class="session-visual"><img src="{{ media_url(experience.gates.media[loop.index0 % 3].src) }}" alt="" loading="lazy" decoding="async" width="480" height="720"></div><h3>{{ p.name }}</h3>{% if prices_on_request %}<p class="exp-price exp-price-ask">Price on request <span>/ {{ p.duration_text }}</span></p>{% else %}<p class="exp-price">€{{ '%.2f'|format(p.price) }} <span>/ {{ p.duration_text }}</span></p>{% endif %}<ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul><a class="exp-button" href="{{ p.link }}">See {{ p.name }} {{ arrow() }}</a></article>{% else %}{% for i in range(3) %}<article class="flow-package" data-package="{{ i }}"><span class="exp-eyebrow">SESSION 0{{ i+1 }}</span><h3>{{ experience.labels.empty_package }}</h3><p>{{ experience.labels.empty_package_note }}</p><a class="flow-text-link" href="{{ url_for('main.contact') }}">Get in touch {{ arrow() }}</a></article>{% endfor %}{% endfor %}</div>
@@ -122,7 +134,7 @@
     {% if experience.locals.partners %}<ul class="locals-list" aria-label="Bansko businesses we work with">{% for partner in experience.locals.partners %}<li><strong>{{ partner.name }}</strong><span>{{ partner.kind }}</span></li>{% endfor %}</ul>{% endif %}
    </section>
    <section id="bansko" class="flow-section flow-close" data-chapter="5" aria-labelledby="finale-title">
-   <div><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#coffee">{{ experience.finale.button }} {{ arrow() }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
+   <div><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#ride">{{ experience.finale.button }} {{ arrow() }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
    {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
   </section>
   {% endif %}

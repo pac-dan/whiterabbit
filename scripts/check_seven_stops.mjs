@@ -13,6 +13,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import assert from 'node:assert/strict';
 
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const N=4; // stops in the journey (cut from seven on 9 Dec 2026)
 const out=path.join(root,'.runs/2026-11-28-run/evidence/seven-stops');
 const python=process.env.MOMENTUM_PYTHON||'C:/Users/Dan/dan_file/white-rabbit/.venv/Scripts/python.exe';
 const arg=process.argv.indexOf('--group');
@@ -92,8 +93,8 @@ async function walk(viewport,direction){
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
  const stops=await manifest(page),ids=stops.map(s=>s.id);
- assert.equal(stops.length,7,'seven stops in the manifest');
- assert.equal(await page.locator('[data-stop]').count(),7,'seven stop sections on the page');
+ assert.equal(stops.length,N,'seven stops in the manifest');
+ assert.equal(await page.locator('[data-stop]').count(),N,'seven stop sections on the page');
  let points=await samplePoints(page);
  if(direction==='reverse'){
   // Start below the journey (films, packages, finale), then climb back up.
@@ -122,7 +123,7 @@ async function walk(viewport,direction){
 
 async function postersAndCards(page,viewport,label){
  const stops=await manifest(page);
- assert.equal(await page.locator('[data-stop]').count(),7);
+ assert.equal(await page.locator('[data-stop]').count(),N);
  for(const [i,stop] of stops.entries()){
   const section=page.locator(`[data-stop="${stop.id}"]`);
   await section.scrollIntoViewIfNeeded();await frames(page);
@@ -168,15 +169,15 @@ async function cardWording(){
  const gaps=await fs.readFile(path.join(root,'docs/plans/journey-gaps.md'),'utf8');
  const section=gaps.split(/^## /m).find(x=>x.startsWith('G-04'));assert.ok(section,'GAPS.md has G-04');
  const cards=[...section.matchAll(/^\d+\. `([^`]+)` \/ `([^`]+)`(?: Button: `([^`]+)`)?/gm)].map(m=>({title:m[1],line:m[2],button:m[3]||null}));
- assert.equal(cards.length,7,'G-04 lists seven cards');return cards;
+ assert.equal(cards.length,N,'G-04 lists seven cards');return cards;
 }
 async function cards(viewport){
  const wording=await cardWording();
  const {context,page,errors,failed}=await open(viewport);
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
- const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
- assert.equal(await page.locator('.stop-card').count(),7,'seven cards on the page');
+ const stops=await manifest(page);assert.equal(stops.length,N,'seven stops in the manifest');
+ assert.equal(await page.locator('.stop-card').count(),N,'seven cards on the page');
  // Positions from just after the stop's top reaches mid-screen (when it turns
  // active; stop 1 is also active over the hero, where its card is not yet in
  // view) to just before the next stop takes over.
@@ -216,7 +217,7 @@ async function mapLabels(){
  const gaps=await fs.readFile(path.join(root,'docs/plans/journey-gaps.md'),'utf8');
  const section=gaps.split(/^## /m).find(x=>x.startsWith('G-03'));assert.ok(section,'GAPS.md has G-03');
  const labels=[...section.matchAll(/^\d+\. `([^`]+)` — map label "([^"]+)"/gm)].map(m=>({id:m[1],label:m[2]}));
- assert.equal(labels.length,7,'G-03 lists seven stops');return labels;
+ assert.equal(labels.length,N,'G-03 lists seven stops');return labels;
 }
 const activeMarkers=page=>page.evaluate(()=>[...document.querySelectorAll('#journey-map [data-go-stop]')].filter(b=>b.getAttribute('aria-current')==='step').map(b=>b.dataset.mapStop));
 async function mapOnScreen(page,viewport,id){
@@ -233,13 +234,13 @@ async function journeyMap(viewport){
  const {context,page,errors,failed}=await open(viewport);
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
- const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ const stops=await manifest(page);assert.equal(stops.length,N,'seven stops in the manifest');
  // The map belongs to the film: it comes in once the opening day scene has been scrolled past.
  assert.equal(await page.locator('#journey-map').getAttribute('data-visible'),'false','no map over the opening scene');
  await page.evaluate(()=>document.getElementById('journey').scrollIntoView({behavior:'instant'}));
  await until(page,()=>document.getElementById('journey-map').dataset.visible==='true');
  const markers=page.locator('#journey-map [data-go-stop]');
- assert.equal(await markers.count(),7,'seven markers on the map');
+ assert.equal(await markers.count(),N,'seven markers on the map');
  for(const [i,want] of labels.entries()){
   const m=markers.nth(i);
   assert.equal(await m.getAttribute('data-map-stop'),want.id,`marker ${i+1} is ${want.id}`);
@@ -265,7 +266,7 @@ async function journeyMap(viewport){
  await page.evaluate(()=>document.getElementById('journey').scrollIntoView({behavior:'instant'}));await frames(page);
  await until(page,()=>window.__experience.stopId==='arriving'&&getComputedStyle(document.getElementById('journey-map')).opacity==='1');
  const chosen=[];
- for(const i of [3,6,0,5,1,4,2]){
+ for(const i of [2,3,0,1]){
   const id=stops[i].id;
   await markers.nth(i).click();
   await until(page,id=>window.__experience.stopId===id,id);
@@ -296,18 +297,18 @@ async function keyboard(viewport){
  const {context,page,errors,failed}=await open(viewport);
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
- const stops=await manifest(page);assert.equal(stops.length,7,'seven stops in the manifest');
+ const stops=await manifest(page);assert.equal(stops.length,N,'seven stops in the manifest');
  // The map is hidden over the opening scene, so go to the film first.
  await page.evaluate(()=>document.getElementById('journey').scrollIntoView({behavior:'instant'}));
  await until(page,()=>document.getElementById('journey-map').dataset.visible==='true');
- const markers=page.locator('#journey-map [data-go-stop]');assert.equal(await markers.count(),7,'seven markers');
+ const markers=page.locator('#journey-map [data-go-stop]');assert.equal(await markers.count(),N,'seven markers');
  const names=[];
  for(const [i,want] of labels.entries()){
   const m=markers.nth(i);
   const info=await m.evaluate(b=>({tag:b.tagName,type:b.getAttribute('type'),role:b.getAttribute('role'),tabindex:b.getAttribute('tabindex'),disabled:b.disabled,id:b.dataset.mapStop}));
   assert.equal(info.tag,'BUTTON',`marker ${i+1} is a button element`);assert.equal(info.type,'button');
   assert.equal(info.role,null,'no role override');assert.ok(info.tabindex===null||Number(info.tabindex)>=0,'not taken out of the tab order');assert.equal(info.disabled,false);
-  const name=`Go to stop ${i+1} of 7: ${want.label}`;
+  const name=`Go to stop ${i+1} of ${N}: ${want.label}`;
   // The accessibility tree, not the markup, decides what a screen reader says.
   const byRole=page.getByRole('button',{name,exact:true});
   assert.equal(await byRole.count(),1,`one button named "${name}"`);
@@ -322,19 +323,19 @@ async function keyboard(viewport){
  await page.evaluate(()=>{document.getElementById('journey').scrollIntoView({behavior:'instant'});document.activeElement?.blur();});await frames(page);
  await until(page,()=>window.__experience.stopId==='arriving'&&getComputedStyle(document.getElementById('journey-map')).opacity==='1');
  const order=[];let presses=0;
- while(order.length<7&&presses<120){await page.keyboard.press('Tab');presses++;const id=await focused(page);if(id&&order.at(-1)!==id)order.push(id);}
+ while(order.length<N&&presses<120){await page.keyboard.press('Tab');presses++;const id=await focused(page);if(id&&order.at(-1)!==id)order.push(id);}
  assert.deepEqual(order,labels.map(l=>l.id),'Tab reaches the seven markers in journey order');
  // Focus is visible: a ring is drawn on the focused marker.
- const ring=await markers.nth(6).evaluate(b=>{const c=getComputedStyle(b);return {style:c.outlineStyle,width:parseFloat(c.outlineWidth),focusVisible:b.matches(':focus-visible')};});
+ const ring=await markers.nth(N-1).evaluate(b=>{const c=getComputedStyle(b);return {style:c.outlineStyle,width:parseFloat(c.outlineWidth),focusVisible:b.matches(':focus-visible')};});
  assert.equal(ring.focusVisible,true,'marker matches :focus-visible after Tab');
  assert.ok(ring.style!=='none'&&ring.width>=2,`focus ring drawn (${ring.style} ${ring.width}px)`);
  await page.screenshot({path:path.join(out,`keyboard-${tag(viewport)}-focus-ring.png`)});
  // Shift+Tab walks back to the first marker.
- for(let n=0;n<6;n++)await page.keyboard.press('Shift+Tab');
+ for(let n=0;n<N-1;n++)await page.keyboard.press("Shift+Tab");
  assert.equal(await focused(page),'arriving','Shift+Tab walks back to the first marker');
  // Activate markers with Enter and Space, moving between them with Tab and Shift+Tab only.
  let at=0;const chosen=[];
- for(const [k,i] of [3,6,0,5,1,4,2].entries()){
+ for(const [k,i] of [2,3,0,1].entries()){
   const id=stops[i].id,key=k%2?'Space':'Enter';
   while(at<i){await page.keyboard.press('Tab');at++;}while(at>i){await page.keyboard.press('Shift+Tab');at--;}
   assert.equal(await focused(page),id,`focus on ${id}'s marker before ${key}`);
@@ -355,7 +356,7 @@ async function keyboard(viewport){
  await page.waitForTimeout(400);await context.close();
  finish(viewport,errors,failed);
  report.views.push({viewport,keyboard:{names,tabOrder:order,tabPresses:presses,ring,chosen}});
- const line=`PASS keyboard ${tag(viewport)}: 7 markers are <button type=button> named "Go to stop N of 7: <G-03 label>" in the accessibility tree; Tab reached all 7 in order (${presses} presses) with a ${ring.width}px ${ring.style} focus ring, Shift+Tab walks back; Enter/Space on each (order ${chosen.map(c=>c.marker+' '+c.key).join(', ')}) scrolled to that stop with its card fully on screen and focus kept on the marker; ${errors.length} console errors; ${failed.length} failed requests`;
+ const line=`PASS keyboard ${tag(viewport)}: 7 markers are <button type=button> named "Go to stop N of ${N}: <G-03 label>" in the accessibility tree; Tab reached all 7 in order (${presses} presses) with a ${ring.width}px ${ring.style} focus ring, Shift+Tab walks back; Enter/Space on each (order ${chosen.map(c=>c.marker+' '+c.key).join(', ')}) scrolled to that stop with its card fully on screen and focus kept on the marker; ${errors.length} console errors; ${failed.length} failed requests`;
  report.lines.push(line);console.log(line);
 }
 
@@ -367,7 +368,7 @@ async function book(viewport,catalogue){
  const {context,page,errors,failed}=await open(viewport);
  await load(page);
  await until(page,()=>window.__experience.mode==='video'&&window.__experience.video?.ready);
- const stops=await manifest(page);assert.equal(stops.length,7);assert.equal(stops[6].id,'book','stop 7 is book');
+ const stops=await manifest(page);assert.equal(stops.length,N);assert.equal(stops[N-1].id,'book','stop 7 is book');
  const span=await page.evaluate(()=>{const half=innerHeight*.5,b=document.querySelector('[data-stop="book"]').getBoundingClientRect();return [b.top+scrollY-half,b.bottom+scrollY-half];});
  const s=await at(page,Math.round(span[0]+(span[1]-span[0])*.5));assert.equal(s.stopId,'book','stop 7 active');
  await until(page,()=>getComputedStyle(document.querySelector('[data-stop="book"] .stop-card')).opacity==='1');
@@ -413,7 +414,7 @@ async function book(viewport,catalogue){
 // The phone's first screen (GAPS.md G-08): at 375 wide, before any scrolling, a
 // Book button to /packages and a Message us button to /contact, each fully on
 // screen and at least 48 px tall, and nothing scrolls sideways.
-const THUMB=[{name:'Come for coffee',href:'#coffee'},{name:'Message us',href:'/contact'}];
+const THUMB=[{name:'Ride with us',href:'#ride'},{name:'Message us',href:'/contact'}];
 async function thumb(viewport){
  const {context,page,errors,failed}=await open(viewport,{isMobile:true,hasTouch:true,deviceScaleFactor:2});
  await load(page);
@@ -465,10 +466,10 @@ async function showcase(viewport){
  // The same seven stops as the homepage, in the same order, with the same clips.
  const home=await context.request.get(server.base+'/');const homeStops=JSON.parse((await home.text()).match(/id="experience-data"[^>]*>([\s\S]*?)<\/script>/)[1]).journey.stops;
  const stops=await manifest(page),ids=stops.map(s=>s.id);
- assert.equal(stops.length,7,'seven stops in the manifest');assert.equal(await page.locator('[data-stop]').count(),7,'seven stop sections on the page');
+ assert.equal(stops.length,N,'seven stops in the manifest');assert.equal(await page.locator('[data-stop]').count(),N,'seven stop sections on the page');
  assert.deepEqual(ids,homeStops.map(s=>s.id),'same stops as the homepage');
  assert.deepEqual(stops.map(s=>s.clip),homeStops.map(s=>s.clip),'same clips as the homepage');
- assert.equal(await page.locator('#journey-map [data-go-stop]').count(),7,'seven map markers');
+ assert.equal(await page.locator('#journey-map [data-go-stop]').count(),N,'seven map markers');
  const samples=[],shots=new Set();
  for(const y of await samplePoints(page)){
   const s=await at(page,y);samples.push(s);const stop=stops[s.stop];
@@ -478,8 +479,8 @@ async function showcase(viewport){
  }
  const order=collapse(samples.map(s=>s.stopId));assert.deepEqual(order,ids,'stops active in order');
  // Stop 7's card: the closing line only, no button, no packages.
- const card=page.locator(`[data-stop="${ids[6]}"] .stop-card`);
- await until(page,id=>getComputedStyle(document.querySelector(`[data-stop="${id}"] .stop-card`)).opacity==='1',ids[6]);
+ const card=page.locator(`[data-stop="${ids[N-1]}"] .stop-card`);
+ await until(page,id=>getComputedStyle(document.querySelector(`[data-stop="${id}"] .stop-card`)).opacity==='1',ids[N-1]);
  assert.equal((await card.locator('h2').textContent()).trim(),SHOWCASE_CLOSING,'stop 7 card says who built it');
  assert.equal(await card.locator('h2').isVisible(),true,'closing line visible');
  assert.equal(await card.locator('a, button').count(),0,'stop 7 card has no button');

@@ -1,8 +1,8 @@
-import {createDocumentScroll,clamp} from './scroll.js?v=crew-2';
+import {createDocumentScroll,clamp} from './scroll.js?v=crew-4';
 import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-2';
 import {createDebug} from './debug.js?v=bansko-video-2';
-import {createPageMotion} from './page-motion.js?v=crew-2';
-import {createDay} from './day.js?v=crew-2';
+import {createPageMotion} from './page-motion.js?v=crew-4';
+import {createDay} from './day.js?v=crew-4';
 const root=document.getElementById('experience'),data=JSON.parse(document.getElementById('experience-data').textContent),config=data.journey;
 const video=document.getElementById('journey-video'),poster=document.getElementById('journey-poster');
 const stops=config.stops||[],stopEls=[...document.querySelectorAll('[data-stop]')];
@@ -45,7 +45,7 @@ document.getElementById('static-toggle').addEventListener('click',()=>{still();s
 document.getElementById('play-descent').addEventListener('click',()=>{scrollTo({top:0,behavior:'instant'});start();});
 motion.addEventListener('change',e=>{if(e.matches)still();});
 async function bootGallery(){if(loadingGallery||gallery)return;loadingGallery=true;
- try{const {createFloatingGallery}=await import('./floating-gallery.js?v=crew-2');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
+ try{const {createFloatingGallery}=await import('./floating-gallery.js?v=crew-4');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
 const galleryObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){bootGallery();galleryObserver.disconnect();}},{rootMargin:'450px'});
 galleryObserver.observe(document.getElementById('ring'));
 markers.forEach(b=>b.addEventListener('click',()=>scroll?.goCard(Number(b.dataset.goStop))));

@@ -7,10 +7,12 @@ from html import unescape
 from tests.test_booking_date import paid_order, package  # noqa: F401  (fixture)
 
 BODY = (
-    'You pay the full price when you book.',
+    'You pay half when you book. This deposit holds your day and is not refundable.',
+    'You pay the other half after your session. We send your film, clips and photos once the full price is paid.',
     'Your day is fixed only when we confirm it by email.',
-    'If the weather, closed lifts, illness or injury stop the session, we move it to another '
-    'day of your stay. If no other day works, write to us and we will sort it out together.',
+    'Need a different day? Tell us at least 48 hours before and we move it once at no cost. With less than 48 hours of notice the day cannot be moved.',
+    'If the weather, closed lifts, illness or injury stop the session, we move it to another day of your stay. If no other day works, write to us and we will sort it out together.',
+    'If we cancel and cannot offer you another day, we refund your deposit.',
     'You need your own lift pass, your own kit and your own insurance that covers winter sports and mountain rescue.',
     'Riding with the crew is social. You already know how to ride, you pick your own route and speed, and you ride at your own risk.',
     'Everyone signs our waiver before the first run. Under 18s need a parent or guardian to sign.',

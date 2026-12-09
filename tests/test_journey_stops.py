@@ -2,22 +2,16 @@
 from app.experience.content import EXPERIENCE
 
 EXPECTED = [
-    ('arriving', 'Arriving'),
-    ('gear', 'Gear'),
-    ('ride-up', 'The ride up'),
+    ('arriving', 'Meet'),
     ('top', 'The top'),
     ('run', 'The run'),
-    ('back-in-town', 'Back in town'),
-    ('book', 'Book'),
+    ('book', 'Film day'),
 ]
 CARDS = [
-    ('Ride with the crew.', 'Coffee first. Then we head up together.'),
-    ('Strap in.', 'Bring your board. We bring the cameras.'),
-    ('Nobody rides alone.', 'Meet whoever else is riding that day.'),
-    ('The whole mountain opens up.', 'Pick your line. We follow.'),
-    ('This is the part we film.', 'Follow-cam right behind you.'),
-    ('Last run of the day.', 'Then food, live music and an open mic in town.'),
-    ('Want the cameras on you?', 'Pick a film day.'),
+    ('Ride with the crew.', 'Meet at Sky Bansko. Head up together.'),
+    ('The whole mountain opens up.', 'Pick your own line. Ride at your own pace.'),
+    ('Want it on film?', 'We ride behind you with the camera.'),
+    ('Take the day home.', 'Book a film day.'),
 ]
 STOP_FIELDS = {'id', 'title', 'lines', 'map_label', 'clip'}
 CLIP_FIELDS = {'src', 'mobile_src', 'poster', 'start', 'end', 'standin'}

@@ -185,6 +185,31 @@ def contact():
     return render_template('contact.html')
 
 
+@main_bp.route('/ride-with-us', methods=['POST'])
+@limiter.limit('5 per hour')
+def ride_with_us():
+    """The homepage form: a rider says when they are in Bansko. Saved as an enquiry;
+    the email joins the news list only if they ticked the box."""
+    from app.models.inquiry import Inquiry
+    name = request.form.get('name', '').strip()
+    email = request.form.get('email', '').strip().lower()
+    when = request.form.get('when', '').strip()
+    back = lambda sent: url_for('main.index', sent=sent) + '#ride'
+    if not (2 <= len(name) <= 100 and len(email) <= 120 and len(when) <= 300
+            and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)):
+        return redirect(back('no'))
+    db.session.add(Inquiry(name=name, email=email, subject='Ride with us',
+                           message=f'In Bansko: {when or "not said"}'))
+    if request.form.get('news') == 'yes':
+        row = Newsletter.query.filter_by(email=email).first()
+        if row:
+            row.is_active = True
+        else:
+            db.session.add(Newsletter(email=email))
+    db.session.commit()
+    return redirect(back('yes'))
+
+
 @main_bp.route('/faq')
 def faq():
     """FAQ page"""
