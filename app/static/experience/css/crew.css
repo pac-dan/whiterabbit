@@ -90,3 +90,16 @@
  .day-ridge-far{height:38%}.day-ridge-mid{height:30%}.day-ridge-near{height:20%}
 }
 .flow-locals .locals-list strong{letter-spacing:-.02em}
+
+/* The Ride with us form. */
+.coffee .ride-sent{margin:30px 0 0;padding:18px 20px;border-radius:6px;border:1px solid #ffc46b;color:#ffc46b;font:700 1.05rem/1.5 Montserrat,sans-serif;max-width:520px}
+.coffee .ride-error{border-color:#ff8f8f;color:#ff8f8f}
+.ride-form{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;margin-top:30px;max-width:520px}
+.ride-form .ride-wide,.ride-form .ride-news,.ride-form .exp-button{grid-column:1/-1}
+.ride-form label{display:block;font:700 .78rem Montserrat,sans-serif;letter-spacing:.04em;color:#93a9bb;margin-bottom:6px}
+.ride-form input:not([type=checkbox]){width:100%;box-sizing:border-box;padding:14px 16px;border-radius:6px;border:1px solid #2c3a52;background:#0b1226;color:#fff;font:500 1rem Montserrat,sans-serif}
+.ride-form input:focus-visible{outline:2px solid #ffc46b;outline-offset:2px}
+.ride-form .ride-news{display:flex;gap:10px;align-items:flex-start;font:500 .92rem/1.5 Montserrat,sans-serif;letter-spacing:0;color:#c3d3df;margin:4px 0 0;cursor:pointer}
+.ride-form .ride-news input{width:18px;height:18px;margin-top:2px;accent-color:#ffc46b;flex:none}
+.coffee .ride-form .exp-button{margin-top:10px;justify-self:start;cursor:pointer}
+@media(max-width:560px){.ride-form{grid-template-columns:1fr}}

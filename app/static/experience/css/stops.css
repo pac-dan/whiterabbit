@@ -4,7 +4,7 @@
 /* The card is sticky inside its stop: it is on screen the moment the stop turns
    active (stop top at mid-screen) and holds near the middle while the stop plays.
    overflow:clip, not hidden, so the stop does not become a sticky scroll box. */
-.journey-stop{position:relative;display:flex;align-items:flex-start;min-height:calc(70svh + var(--stop-length,1) * 18svh);padding:10svh 6vw 12svh;overflow:clip}
+.journey-stop{position:relative;display:flex;align-items:flex-start;min-height:calc(64svh + var(--stop-length,1) * 14svh);padding:10svh 6vw 12svh;overflow:clip}
 .stop-poster{display:none}
 .stop-card{position:sticky;top:calc(50svh - 140px);z-index:1;width:min(100%,460px);padding:26px 28px;border-radius:18px;background:#050816b8;border:1px solid #b8d2e526;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .stop-card h2{font-size:clamp(1.9rem,3.2vw,3.2rem);margin:0 0 12px;line-height:1.08}

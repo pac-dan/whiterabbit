@@ -66,8 +66,8 @@ def test_testimonials_preserve_content(client, sample_testimonial):
 
 def test_supporting_pages_and_safe_draft(client):
     faq = client.get('/faq').get_data(as_text=True)
-    assert faq.count('<details data-faq>') == 13
-    assert 'How do I book a session?' in faq
+    assert faq.count('<details data-faq>') == 15
+    assert 'How do I book a film day?' in faq and 'Can I just ride with the crew?' in faq
     contact = client.get('/contact?subject=%22%3E%3Cscript%3Ebad%3C/script%3E').get_data(as_text=True)
     assert 'Send your message' in contact
     assert '<script>bad</script>' not in contact

@@ -46,26 +46,25 @@ and record them" and "we're not going to be teaching them or instructing".
 
 Answered by Dan 2026-11-25: "Yes, seven stops". Ids and order are fixed:
 
-1. `arriving` — map label "Arriving"
-2. `gear` — map label "Gear"
-3. `ride-up` — map label "The ride up"
-4. `top` — map label "The top"
-5. `run` — map label "The run"
-6. `back-in-town` — map label "Back in town"
-7. `book` — map label "Book"
+1. `arriving` — map label "Meet"
+2. `top` — map label "The top"
+3. `run` — map label "The run"
+4. `book` — map label "Film day"
+
+Cut from seven to four on 9 Dec 2026 (Dan: the video scroll was too long).
 
 ## G-04 Card wording
 
 Answered (my call; Dan can change any line in content.py later). Title, then
 one line. Exactly:
 
-1. `Ride with the crew.` / `Coffee first. Then we head up together.`
-2. `Strap in.` / `Bring your board. We bring the cameras.`
-3. `Nobody rides alone.` / `Meet whoever else is riding that day.`
-4. `The whole mountain opens up.` / `Pick your line. We follow.`
-5. `This is the part we film.` / `Follow-cam right behind you.`
-6. `Last run of the day.` / `Then food, live music and an open mic in town.`
-7. `Want the cameras on you?` / `Pick a film day.` Button: `See packages`.
+1. `Ride with the crew.` / `Meet at Sky Bansko. Head up together.`
+2. `The whole mountain opens up.` / `Pick your own line. Ride at your own pace.`
+3. `Want it on film?` / `We ride behind you with the camera.`
+4. `Take the day home.` / `Book a film day.` Button: `See packages`.
+
+Changed 9 Dec 2026: the main button everywhere is `Ride with us`, to the form
+at `/#ride`. Riding with the crew is free; film days are the paid product.
 
 Changed 8 Dec 2026 for Momentum Crew: the stops now play the owners' own Bansko
 film and the hero reads `Coffee first. Then the mountain.` with a `Come for coffee`
