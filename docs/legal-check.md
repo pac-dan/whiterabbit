@@ -1,5 +1,7 @@
 # Legal check: wording waiting for review
 
+> 9 Dec 2026: the owners decided not to use a lawyer. Waiver 1.2 replaces 1.1: it adds riding in the company of the crew and crew meetups, a section on the rider's own responsibility (own lift pass, own insurance, resort and FIS rules, off-piste at own risk, 18 or a guardian signs), Bulgarian law, and it no longer claims to exclude liability the law does not allow to be excluded. The booking terms page gained two lines on riding with the crew. The notes below describe 1.1 and the questions that were never put to a lawyer.
+
 Six pieces of public wording need a lawyer's reading before launch. None of
 them has had one yet. This list says where each lives, what it says and what
 to ask about. The waiver changes, the permission to post and the booking

@@ -11,6 +11,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MEDIA = ROOT / 'app/static/experience/media'
+FILMS = ROOT / 'public/media'
 FF = os.getenv('FFMPEG') or shutil.which('ffmpeg')
 SOURCE = Path(sys.argv[1])
 FPS = 30
@@ -24,7 +25,8 @@ SEGMENTS = [
     ('back-in-town', 44.07, 46.07),
     ('book', 46.15, 50.05),
 ]
-VARIANTS = [('crew-journey-1080-v1.mp4', 1920, 27), ('crew-journey-720-v1.mp4', 1280, 27), ('crew-journey-540-v1.mp4', 960, 27)]
+# v2 (9 Dec 2026): less squeezing and a light sharpen, after the owners found v1 soft.
+VARIANTS = [('crew-journey-1080-v2.mp4', 1920, 23), ('crew-journey-720-v2.mp4', 1280, 23), ('crew-journey-540-v2.mp4', 960, 25)]
 # Portrait crops for the film cards: (file, source second, crop x as a share of the spare width).
 MOMENTS = [(1, 36.6, .62), (2, 18.0, .42), (3, 22.2, .5), (4, 41.8, .5), (5, 48.6, .78)]
 
@@ -47,14 +49,17 @@ def main():
         t += length
     report['duration'] = round(t, 2)
     for name, width, crf in VARIANTS:
-        out = MEDIA / name
+        out = FILMS / name
         run([FF, '-hide_banner', '-loglevel', 'error', '-y', '-i', SOURCE, '-filter_complex',
-             graph + f';[cat]scale={width}:-2[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'slow',
+             graph + f';[cat]scale={width}:-2:flags=lanczos,unsharp=5:5:0.5:5:5:0[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'slow',
              '-crf', crf, '-g', 6, '-keyint_min', 6, '-sc_threshold', 0, '-bf', 0, '-pix_fmt', 'yuv420p',
              '-movflags', '+faststart', out])
         raw = out.read_bytes()
         assert raw.index(b'moov') < raw.index(b'mdat'), name
         report['files'].append({'file': name, 'bytes': len(raw)})
+    if os.getenv('FILMS_ONLY'):
+        print(json.dumps(report, indent=1))
+        return
     # Posters: the first frame of each stop, so a still and the film line up exactly.
     for i, (stop, a, _) in enumerate(SEGMENTS):
         out = MEDIA / f'crew-stop-{i + 1}.webp'

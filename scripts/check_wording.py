@@ -65,14 +65,14 @@ MASK = '▢'
 
 # The two exact sentences GAPS.md G-13 allows, each only in its own place
 # (G-10: "told about these two places and nowhere else").
-G07_SENTENCE = ('Momentum Crew is a film crew. It does not guide, teach or supervise my riding, '
-                'and I choose where and how I ride.')
+G07_SENTENCE = ('Momentum Crew is a film crew and a social group of riders. It does not guide, teach or supervise my riding, '
+                'and I choose where and how I ride. Momentum Crew is not a ski school, a mountain guide or a tour operator.')
 G10_SENTENCE = 'We are a film crew. We do not guide, teach or supervise your riding.'
 WAIVER_PLACES = ('/waiver/', '/payment/waiver/', 'waiver.html', 'waiver_standalone.html',
                  'payment/waiver.html')
 TERMS_PLACES = ('/booking-terms', 'booking_terms.html')
 PLACE_SENTENCES = (
-    (G07_SENTENCE, WAIVER_PLACES),   # G-07: section 1 of waiver 1.1, on the waiver pages
+    (G07_SENTENCE, WAIVER_PLACES),   # G-07: section 1 of waiver 1.2, on the waiver pages
     (G10_SENTENCE, TERMS_PLACES),    # G-10: the booking terms page
 )
 EMAILS = TEMPLATES / 'emails'

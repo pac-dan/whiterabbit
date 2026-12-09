@@ -67,47 +67,60 @@ class Waiver(db.Model):
 
 
 # Current waiver version - increment when terms change
-CURRENT_WAIVER_VERSION = '1.1'
+CURRENT_WAIVER_VERSION = '1.2'
 
-# Waiver text - IMPORTANT: Have this reviewed by a lawyer
+# Waiver text. 1.2 (9 Dec 2026) covers riding with the crew and crew meetups as well as
+# filming. Not checked by a lawyer: the owners chose to go without one.
 WAIVER_TEXT = """
 ASSUMPTION OF RISK, WAIVER OF LIABILITY, AND INDEMNITY AGREEMENT
 
 PLEASE READ CAREFULLY BEFORE SIGNING
 
 1. DESCRIPTION OF ACTIVITIES
-I am voluntarily participating in snowboard filming and videography services ("Services") provided by Momentum Crew ("Company"). I understand that the Services involve being filmed while snowboarding, skiing, or engaging in other snow sports activities on mountain terrain. Momentum Crew is a film crew. It does not guide, teach or supervise my riding, and I choose where and how I ride.
+I am voluntarily taking part in one or more of these activities with Momentum Crew ("Company"): being filmed while snowboarding or skiing, riding on the mountain in the company of the crew and other guests, and crew meetups in town ("Activities"). Momentum Crew is a film crew and a social group of riders. It does not guide, teach or supervise my riding, and I choose where and how I ride. Momentum Crew is not a ski school, a mountain guide or a tour operator.
 
-2. ASSUMPTION OF RISK
+2. MY OWN RESPONSIBILITY
+When I ride in the company of the crew I ride as an independent rider. I decide my own route, speed and stopping places, and I can leave the group at any time. In particular:
+
+• I can already ride well enough for the slopes I choose, and I will say so if a slope is beyond me
+• I buy and carry my own lift pass
+• I follow the resort's rules, its signs and closures, and the FIS rules of conduct for skiers and snowboarders
+• I use my own equipment, I have checked it, and I am advised to wear a helmet
+• I hold my own insurance that covers winter sports, mountain rescue and medical care
+• Leaving the marked, open pistes is my own decision and at my own risk. Momentum Crew does not assess avalanche or terrain danger for me and does not supply safety equipment
+• I will not ride under the influence of alcohol or drugs
+• I am 18 or older, or my parent or legal guardian has signed this agreement for me and stays responsible for me
+
+3. ASSUMPTION OF RISK
 I acknowledge and understand that participating in snow sports and being filmed while doing so involves INHERENT RISKS that cannot be eliminated regardless of the care taken to avoid injuries. These risks include, but are not limited to:
 
 • Falls, collisions with other participants, obstacles, trees, or terrain features
 • Changing weather conditions including snow, ice, fog, and extreme cold
 • Variable terrain conditions including moguls, jumps, half-pipes, and unmarked hazards
 • Equipment failure or malfunction
-• Distraction caused by the filming process
+• Distraction caused by the filming process or by riding in a group
 • Physical exertion and fatigue
-• Getting lost or separated from the filming crew
+• Getting lost or separated from the crew
 • Injuries ranging from minor bruises to catastrophic injury or death
 
-I VOLUNTARILY ASSUME ALL RISKS associated with participation in these activities, whether or not described above.
+I VOLUNTARILY ASSUME ALL RISKS associated with participation in these Activities, whether or not described above.
 
-3. RELEASE AND WAIVER OF LIABILITY
-In consideration for being allowed to participate in the Services, I hereby RELEASE, WAIVE, DISCHARGE, AND COVENANT NOT TO SUE Momentum Crew, its owners, directors, officers, employees, agents, contractors, and representatives (collectively "Releasees") from any and all liability, claims, demands, actions, or causes of action arising out of or related to any loss, damage, or injury, including death, that may be sustained by me, or to any property belonging to me, while participating in the Services, WHETHER CAUSED BY THE NEGLIGENCE OF THE RELEASEES OR OTHERWISE.
+4. RELEASE AND WAIVER OF LIABILITY
+In consideration for being allowed to participate in the Activities, I hereby RELEASE, WAIVE, DISCHARGE, AND COVENANT NOT TO SUE Momentum Crew, its owners, directors, officers, employees, agents, contractors, and representatives (collectively "Releasees") from any and all liability, claims, demands, actions, or causes of action arising out of or related to any loss, damage, or injury, including death, that may be sustained by me, or to any property belonging to me, while participating in the Activities, to the fullest extent the law allows. Nothing in this Agreement limits or excludes any liability that cannot be limited or excluded by law, including liability for intent or gross negligence.
 
-4. INDEMNIFICATION
-I agree to INDEMNIFY AND HOLD HARMLESS the Releasees from any loss, liability, damage, or costs, including court costs and attorney fees, that may be incurred due to my participation in the Services, whether caused by my negligence or otherwise.
+5. INDEMNIFICATION
+I agree to INDEMNIFY AND HOLD HARMLESS the Releasees from any loss, liability, damage, or costs, including court costs and attorney fees, that arise from my own actions or negligence while participating in the Activities, including harm I cause to another person.
 
-5. MEDICAL ACKNOWLEDGMENT
-I certify that I am physically fit and have no medical conditions that would prevent my full participation in snow sports activities. I understand that the Company does not provide medical insurance and that I am responsible for my own medical coverage.
+6. MEDICAL ACKNOWLEDGMENT
+I certify that I am physically fit and have no medical conditions that would prevent my full participation in snow sports activities. I understand that the Company does not provide medical or accident insurance and that I am responsible for my own cover.
 
-6. FILM AND PHOTOS
+7. FILM AND PHOTOS
 Momentum Crew films me in order to make my film. Momentum Crew will not post or publish footage that shows me unless I have ticked the separate permission box. I can withdraw that permission at any time by writing to Momentum Crew, and footage already posted will then be taken down.
 
-7. GOVERNING LAW
-This Agreement shall be governed by and construed in accordance with the laws of the jurisdiction where the Services are provided.
+8. GOVERNING LAW
+This Agreement is governed by the laws of the Republic of Bulgaria. If any part of it is found to be invalid, the rest stays in force.
 
-8. ACKNOWLEDGMENT OF UNDERSTANDING
+9. ACKNOWLEDGMENT OF UNDERSTANDING
 I HAVE READ THIS ASSUMPTION OF RISK, WAIVER OF LIABILITY, AND INDEMNITY AGREEMENT, FULLY UNDERSTAND ITS TERMS, UNDERSTAND THAT I HAVE GIVEN UP SUBSTANTIAL RIGHTS BY SIGNING IT, AND SIGN IT FREELY AND VOLUNTARILY WITHOUT ANY INDUCEMENT.
 
 BY TYPING MY FULL LEGAL NAME BELOW, I ACKNOWLEDGE THAT I HAVE READ, UNDERSTOOD, AND AGREE TO BE BOUND BY ALL OF THE TERMS AND CONDITIONS OF THIS AGREEMENT.
