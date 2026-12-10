@@ -5,14 +5,15 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-4'
+VERSION = 'crew-5'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
 # The scroll film lives in public/media so the CDN serves it (it is too big for the app).
-FILM = '/media/crew-journey-720-v2.mp4'
-FILM_MOBILE = '/media/crew-journey-540-v2.mp4'
-FILM_HD = '/media/crew-journey-1080-v2.mp4'
+# v3 (10 Dec 2026): only the four shots the stops use, so every second downloaded is shown.
+FILM = '/media/crew-journey-720-v3.mp4'
+FILM_MOBILE = '/media/crew-journey-540-v3.mp4'
+FILM_HD = '/media/crew-journey-1080-v3.mp4'
 
 EXPERIENCE = {
     'journey': {
@@ -20,12 +21,16 @@ EXPERIENCE = {
         'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
         'poster': 'experience/media/crew-stop-1.webp',
         'town_poster': 'experience/media/crew-stop-6.webp',
-        'fps': 30,
+        'fps': 30, 'duration': 15.4,
+        # The feel of the scroll film (video-clock.js). box_dip: how much the film slows where a
+        # stop's box has landed and quickens at the handover (0 = steady, .4 = 0.6x to 1.4x).
+        # box_peak: where in a stop it is quickest. glide: seconds the film trails the scroll
+        # and eases to rest after it stops (0 = stops dead with the scroll).
+        'box_dip': .4, 'box_peak': .9, 'glide': .2,
         # Progress spans hero top to town arrival, independently of later content.
         'cues': [[0, 0], [.25, 0], [.42, .15], [.80, .72], [1, .995], [1.1, .995]],
         # object-position X percentages keep the rider in frame on narrow screens.
-        'framing': [[0, 62], [.16, 62], [.17, 34], [.24, 34], [.25, 55], [.34, 55], [.35, 50],
-                    [.52, 50], [.53, 50], [.72, 50], [.73, 50], [.81, 50], [.82, 72], [1, 72]],
+        'framing': [[0, 62], [.226, 62], [.228, 50], [.746, 50], [.748, 72], [1, 72]],
         # The stops. Each is one shot of the owners' Bansko film, cut by
         # scripts/build_crew_journey.py, which prints these start and end times.
         'stops': [
@@ -38,18 +43,18 @@ EXPERIENCE = {
              'lines': ['Pick your own line. Ride at your own pace.'], 'map_label': 'The top',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
                       'poster': 'experience/media/crew-stop-4.webp',
-                      'start': 7.29, 'end': 11.09, 'standin': False}},
+                      'start': 3.54, 'end': 7.34, 'standin': False}},
             {'id': 'run', 'title': 'Want it on film?',
              'lines': ['We ride behind you with the camera.'], 'map_label': 'The run',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
                       'poster': 'experience/media/crew-stop-5.webp',
-                      'start': 11.19, 'end': 15.19, 'standin': False}},
+                      'start': 7.44, 'end': 11.44, 'standin': False}},
             {'id': 'book', 'title': 'Take the day home.',
              'lines': ['Book a film day.'], 'map_label': 'Film day',
              'button': 'See packages', 'packages': True,
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
                       'poster': 'experience/media/crew-stop-7.webp',
-                      'start': 17.29, 'end': 21.09, 'standin': False}},
+                      'start': 11.54, 'end': 15.34, 'standin': False}},
         ],
     },
     'hero': {

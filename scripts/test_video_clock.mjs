@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const source=await fs.readFile(new URL('../app/static/experience/js/video-clock.js',import.meta.url),'utf8');
-const {createCueCurve,createVideoClock}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {createCueCurve,createVideoClock,createBoxEase,createGlide}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const cues=[[0,0],[.25,0],[.42,.15],[.80,.72],[1,.995],[1.1,.995]];
 class Video extends EventTarget{
  duration=9.041667;paused=true;seeking=false;_time=0;requests=[];
@@ -39,4 +39,27 @@ test('decoded frame is presented before replacement, with a bounded callback fal
  callback(performance.now(),{mediaTime:v.currentTime});assert.equal(v.requests.length,2);v.finish();
  clock.update(.8,performance.now()+100);assert.equal(v.requests.length,3,'missing frame callback cannot stall subsequent seeks');
  clock.dispose();assert.ok(cancelled);
+});
+test('box ease: slowest where the box has landed, quickest at the handover, ends stay put',()=>{
+ const f=createBoxEase(.4,.9);assert.equal(f(0),0);assert.ok(Math.abs(f(1)-1)<1e-12);assert.equal(f(-1),0);assert.ok(Math.abs(f(2)-1)<1e-12);
+ let last=0;for(let i=1;i<=1000;i++){const y=f(i/1000);assert.ok(y>last,'never rewinds');last=y;}
+ const speed=u=>(f(u+1e-4)-f(u-1e-4))/2e-4;
+ assert.ok(Math.abs(speed(.4)-.6)<.01,`landed ${speed(.4)}`);assert.ok(Math.abs(speed(.9)-1.4)<.01,`handover ${speed(.9)}`);
+ for(let i=1;i<100;i++)assert.ok(speed(i/100)>=.59&&speed(i/100)<=1.41);
+ assert.ok(Math.abs(speed(.0002)-speed(.9998))<.01,'speed carries across a stop boundary');
+ assert.equal(createBoxEase(0)(.37),.37,'a dip of 0 is the old straight line');
+});
+test('glide: the film eases to rest after the scroll stops, never overshoots, and a cut is instant',()=>{
+ const g=createGlide(.2),fps=30;assert.equal(g.step(5,0),5,'first value is taken as it is');
+ const seen=[5];for(let t=16;t<=3000;t+=16)seen.push(g.step(6,t));
+ for(let i=1;i<seen.length;i++)assert.ok(seen[i]>=seen[i-1]&&seen[i]<=6,'rises to the target without passing it');
+ assert.equal(seen.at(-1),6,'arrives exactly');
+ const arrived=seen.findIndex(v=>v===6)*16;assert.ok(arrived>500&&arrived<1500,`comes to rest in ${arrived} ms`);
+ // Frames shown per 100 ms taper off: it never goes from 5 or more straight to nothing.
+ const per=[];for(let k=0;k*100<arrived+200;k++){const a=seen[Math.min(seen.length-1,Math.round(k*100/16))],b=seen[Math.min(seen.length-1,Math.round((k+1)*100/16))];per.push(Math.round((b-a)*fps));}
+ for(let i=1;i<per.length;i++){assert.ok(per[i]<=per[i-1]+1,`slows down: ${per}`);assert.ok(!(per[i-1]>=5&&per[i]===0),`no dead stop: ${per}`);}
+ assert.equal(g.step(12,3016,true),12,'a new stop is a cut, not a sweep through other footage');
+ const back=createGlide(.2);back.step(6,0);let v=6;for(let t=16;t<=3000;t+=16){const n=back.step(5,t);assert.ok(n<=v&&n>=5);v=n;}assert.equal(v,5,'the same going backwards');
+ const off=createGlide(0);off.step(1,0);assert.equal(off.step(9,16),9,'0 seconds turns the glide off');
+ const idle=createGlide(.2);idle.step(1,0);assert.ok(idle.step(2,60000)<1.5,'a long pause between frames is not one giant step');
 });
