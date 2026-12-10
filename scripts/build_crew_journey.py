@@ -32,13 +32,13 @@ SEGMENTS = [
 # The homepage has four stops since 9 Dec 2026; the other three shots are posters only.
 IN_FILM = ('arriving', 'top', 'run', 'book')
 # v2 (9 Dec 2026): less squeezing and a light sharpen, after the owners found v1 soft.
-# v3 (10 Dec 2026): four shots instead of seven. (file, width, crf, frames per keyframe).
-# The laptop file is every-frame-a-keyframe: measured in Chrome it shows about 50% more
-# pictures while scrolling than a keyframe every 6 (395 against 265 over the journey) and
-# answers the first scroll in 150 ms instead of 630 ms. That costs bytes, so crf 18.5 holds
-# the picture at least as close to the source as v2's crf 23 was (SSIM 0.976 against 0.975).
-# Phones keep the lighter keyframe-every-6 files.
-VARIANTS = [('crew-journey-1080-v3.mp4', 1920, 18.5, 1), ('crew-journey-720-v3.mp4', 1280, 23, 6), ('crew-journey-540-v3.mp4', 960, 25, 6)]
+# v3 (10 Dec 2026): the same picture recipe, four shots instead of seven.
+# (file, width, crf, frames per keyframe). A keyframe on every frame was tried for the
+# laptop file: once fully loaded Chrome shows about 40% more pictures over the journey
+# (396 against 279), but the file is 73 MB at the same closeness to the source, and a
+# first-time visitor on a throttled 30 Mbit/s line was stalled for 30% of the journey
+# against 4% with a keyframe every 6 (medians of three runs). Lighter wins.
+VARIANTS = [('crew-journey-1080-v3.mp4', 1920, 23, 6), ('crew-journey-720-v3.mp4', 1280, 23, 6), ('crew-journey-540-v3.mp4', 960, 25, 6)]
 # Portrait crops for the film cards: (file, source second, crop x as a share of the spare width).
 MOMENTS = [(1, 36.6, .62), (2, 18.0, .42), (3, 22.2, .5), (4, 41.8, .5), (5, 48.6, .78)]
 

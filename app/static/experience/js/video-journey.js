@@ -70,7 +70,7 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
  if(status.textContent!==label)status.textContent=label;
  const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*boxEase(local);
  // A new stop is another shot: cut to it. Inside a stop the film glides after the scroll.
- const film=glide.step(target,time,stop!==glideStop||!enabled);glideStop=stop;
+ const film=glide.step(target,time,stop!==glideStop||!enabled,start,end);glideStop=stop;
  const duration=video.duration||config.duration||21;style('--journey-x',`${interpolate(config.framing,clamp(film/duration)).toFixed(3)}%`);
  style('--stage-alpha',(1-smooth((scrollY-galleryTop)/(innerHeight*.6))).toFixed(4));
  if(clock&&filmBegun){clock.source(sourceOf(stop));clock.seek(film,start,end,time);}

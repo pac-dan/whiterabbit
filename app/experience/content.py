@@ -26,7 +26,7 @@ EXPERIENCE = {
         # stop's box has landed and quickens at the handover (0 = steady, .4 = 0.6x to 1.4x).
         # box_peak: where in a stop it is quickest. glide: seconds the film trails the scroll
         # and eases to rest after it stops (0 = stops dead with the scroll).
-        'box_dip': .4, 'box_peak': .9, 'glide': .2,
+        'box_dip': .4, 'box_peak': .9, 'glide': .25,
         # Progress spans hero top to town arrival, independently of later content.
         'cues': [[0, 0], [.25, 0], [.42, .15], [.80, .72], [1, .995], [1.1, .995]],
         # object-position X percentages keep the rider in frame on narrow screens.

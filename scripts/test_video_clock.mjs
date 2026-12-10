@@ -48,6 +48,8 @@ test('box ease: slowest where the box has landed, quickest at the handover, ends
  for(let i=1;i<100;i++)assert.ok(speed(i/100)>=.59&&speed(i/100)<=1.41);
  assert.ok(Math.abs(speed(.0002)-speed(.9998))<.01,'speed carries across a stop boundary');
  assert.equal(createBoxEase(0)(.37),.37,'a dip of 0 is the old straight line');
+ assert.equal(createBoxEase(-3)(.37),.37,'a dip below 0 is treated as 0');
+ const wild=createBoxEase(7);let w=0;for(let i=1;i<=1000;i++){const y=wild(i/1000);assert.ok(y>w,'a dip above 1 still never rewinds');w=y;}
 });
 test('glide: the film eases to rest after the scroll stops, never overshoots, and a cut is instant',()=>{
  const g=createGlide(.2),fps=30;assert.equal(g.step(5,0),5,'first value is taken as it is');
@@ -59,7 +61,13 @@ test('glide: the film eases to rest after the scroll stops, never overshoots, an
  const per=[];for(let k=0;k*100<arrived+200;k++){const a=seen[Math.min(seen.length-1,Math.round(k*100/16))],b=seen[Math.min(seen.length-1,Math.round((k+1)*100/16))];per.push(Math.round((b-a)*fps));}
  for(let i=1;i<per.length;i++){assert.ok(per[i]<=per[i-1]+1,`slows down: ${per}`);assert.ok(!(per[i-1]>=5&&per[i]===0),`no dead stop: ${per}`);}
  assert.equal(g.step(12,3016,true),12,'a new stop is a cut, not a sweep through other footage');
+ // A flick that crosses into the next shot: the cut lands inside the new shot and the trail is kept.
+ const x=createGlide(.2);x.step(3,0);const trailing=x.step(3.4,16);assert.ok(3.4-trailing>.3,'trailing before the cut');
+ const landed=x.step(10.15,32,true,10,14);assert.equal(landed,10,'starts on the first frame of the new shot, never before it');
+ let xv=landed;for(let t=48;t<=2000;t+=16){const n=x.step(10.15,t);assert.ok(n>=xv&&n<=10.15);xv=n;}assert.equal(xv,10.15,'then eases to where the scroll stopped');
+ const y=createGlide(.2);y.step(10.5,0);y.step(10.1,16);assert.equal(y.step(3.3,32,true,0,3.4),3.4,'the same going backwards: lands on the last frame of the earlier shot');
  const back=createGlide(.2);back.step(6,0);let v=6;for(let t=16;t<=3000;t+=16){const n=back.step(5,t);assert.ok(n<=v&&n>=5);v=n;}assert.equal(v,5,'the same going backwards');
  const off=createGlide(0);off.step(1,0);assert.equal(off.step(9,16),9,'0 seconds turns the glide off');
+ const bad=createGlide(.2);bad.step(5,0);assert.equal(bad.step(NaN,16),5,'a bad number is ignored');assert.ok(Math.abs(bad.step(5.5,32)-5)<.2&&bad.step(5.5,5000)>5,'and does not stick');
  const idle=createGlide(.2);idle.step(1,0);assert.ok(idle.step(2,60000)<1.5,'a long pause between frames is not one giant step');
 });
