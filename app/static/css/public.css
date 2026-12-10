@@ -225,3 +225,5 @@
 .exp-nav a.exp-book{white-space:nowrap}
 .exp-nav a.exp-book:hover{color:#050816!important;background:#00d4ff;border:1px solid #00d4ff}
 @media(max-width:420px){.exp-nav a.exp-book{padding:0 11px;gap:6px}}
+/* Phones: every button is at least 48px tall, so it is easy to tap. */
+@media(max-width:767px){.exp-button,.exp-book{min-height:48px;height:auto;box-sizing:border-box}.alpine-menu summary{min-width:48px;min-height:48px;box-sizing:border-box;place-content:center;justify-items:center}}
