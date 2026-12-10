@@ -20,6 +20,50 @@ def catalogue(key):
                 calendly_url=calendar.calendly_url if calendar else '')
 
 
+def deposit_of(price_cents):
+    """Half the price, rounded up to a whole cent, is paid when booking."""
+    return (price_cents + 1) // 2
+
+
+def balance_token(order):
+    """A long-lived link for paying the second half (bookings can be months ahead)."""
+    return URLSafeTimedSerializer(current_app.config['SECRET_KEY']).dumps(
+        {'order': order.id}, salt='guest-balance-v1')
+
+
+def order_from_balance_token(token):
+    try:
+        data = URLSafeTimedSerializer(current_app.config['SECRET_KEY']).loads(
+            token or '', salt='guest-balance-v1', max_age=400 * 86400)
+        return db.session.get(PublicBooking, data['order'])
+    except (BadSignature, KeyError, TypeError):
+        return None
+
+
+def verify_balance(payload):
+    """The second half: same order, exactly the amount still owed, paid once."""
+    metadata = payload.get('metadata') or {}
+    try:
+        order = db.session.get(PublicBooking, int(metadata.get('order_id', '')))
+    except (ValueError, TypeError):
+        raise ValueError('Missing order reference')
+    if not order or not order.paid_at or any((
+        metadata.get('kind') != 'balance',
+        payload.get('payment_status') != 'paid',
+        payload.get('mode') != 'payment',
+        payload.get('amount_total') != order.balance_cents,
+        payload.get('currency') != order.currency,
+        not payload.get('id'),
+        order.balance_checkout_session_id not in (None, payload.get('id')),
+    )):
+        raise ValueError('Payment does not match this order')
+    order.balance_checkout_session_id = payload['id']
+    if not order.balance_paid_at:
+        order.balance_paid_at, order.balance_method = datetime.utcnow(), 'card'
+    db.session.commit()
+    return order
+
+
 def access_token(order):
     return URLSafeTimedSerializer(current_app.config['SECRET_KEY']).dumps(
         {'order': order.id, 'package': order.package_key}, salt='guest-order-v1')
@@ -49,6 +93,7 @@ def verify_payment(payload):
         payload.get('mode') != 'payment',
         str(payload.get('client_reference_id')) != str(order.id),
         metadata.get('package') != order.package_key,
+        metadata.get('kind') == 'balance',
         payload.get('amount_total') != order.amount_cents,
         payload.get('currency') != order.currency,
         not payload.get('id'),

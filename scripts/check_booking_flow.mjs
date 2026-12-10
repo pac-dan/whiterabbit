@@ -123,7 +123,7 @@ async function walkToConfirmation(page, server, pkg, size, steps, atStep) {
   // 2. Book this session -> the payment stand-in -> back as a paid order.
   await page.getByRole('link', {name: /Book this session/}).first().click();
   await page.waitForURL('**/__stand-in/checkout/**');
-  assert.match(await page.locator('[data-amount]').innerText(), new RegExp(`${pkg.name}: EUR ${pkg.price.toFixed(2)}`));
+  assert.match(await page.locator('[data-amount]').innerText(), new RegExp(`${pkg.name}: deposit .half.: EUR ${(pkg.price/2).toFixed(2)}`));
   await page.screenshot({path: path.join(shots, `${size}-2-pay-stand-in.png`), fullPage: true});
   if (atStep) await atStep(page, 'pay-stand-in');
   await page.locator('#stand-in-pay').click();
@@ -132,7 +132,7 @@ async function walkToConfirmation(page, server, pkg, size, steps, atStep) {
 
   // 3. The waiver.
   await noindex(page);
-  assert.match(await page.locator('.workflow-shell').innerText(), new RegExp(`€${pkg.price.toFixed(2)}`));
+  assert.match(await page.locator('.workflow-shell').innerText(), new RegExp(`€${(pkg.price/2).toFixed(2)}`));
   const waiverForm = page.locator('form:has([name="legal_name_typed"])');
   await waiverForm.locator('[name="legal_name_typed"]').fill('Flow Check Rider');
   await waiverForm.locator('[name="email"]').fill('rider@booking-check.test');
@@ -163,7 +163,7 @@ async function walkToConfirmation(page, server, pkg, size, steps, atStep) {
   await noindex(page);
   const receipt = await page.locator('.workflow-shell').innerText();
   assert.match(receipt, new RegExp(pkg.name, "i"));
-  assert.match(receipt, new RegExp(`€${pkg.price.toFixed(2)}`));
+  assert.match(receipt, new RegExp(`€${(pkg.price/2).toFixed(2)}`));
   assert.ok(receipt.includes(longDay(first)) && receipt.includes(longDay(second)), `days asked for are shown: ${receipt}`);
   assert.match(receipt, /We will confirm your day by email\. Nothing is fixed until we do\./);
   assert.doesNotMatch(receipt, /confirmed/i);
@@ -190,7 +190,7 @@ async function checkFlow(browser) {
       // 6. What was stored, and the two captured emails.
       const booking = await (await fetch(server.base + '/__stand-in/booking/1')).json();
       assert.equal(booking.status, 'date_requested');
-      assert.equal(booking.amount_cents, Math.round(pkg.price * 100));
+      assert.equal(booking.amount_cents, Math.round(pkg.price * 50));
       assert.equal(booking.currency, 'eur');
       assert.equal(booking.paid, true);
       assert.equal(booking.first_choice, first);
@@ -215,18 +215,18 @@ async function checkFlow(browser) {
       assert.equal(await row.count(), 1, 'booking 1 is listed in the admin');
       const rowText = await row.innerText();
       assert.match(rowText, /date requested/);
-      assert.match(rowText, new RegExp(`€${pkg.price.toFixed(2)}`));
+      assert.match(rowText, new RegExp(`€${(pkg.price/2).toFixed(2)}`));
       await staff.page.screenshot({path: path.join(shots, `${size}-6-admin-list.png`), fullPage: true});
       await row.getByRole('link').first().click();
       await staff.page.waitForURL('**/admin/bookings/1');
       const detail = await staff.page.locator('body').innerText();
-      assert.match(detail, new RegExp(`€${pkg.price.toFixed(2)} · date requested · Payment verified`));
+      assert.match(detail, new RegExp(`€${(pkg.price/2).toFixed(2)} · date requested · Payment verified`));
       await staff.page.screenshot({path: path.join(shots, `${size}-7-admin-booking.png`), fullPage: true});
       await staff.context.close();
       steps.push('admin');
 
       assert.deepEqual(errors, [], 'no console error, page error, failed answer or outside request');
-      const line = `PASS flow ${size}: package -> pay (stand-in) -> waiver -> date -> confirmation; booking 1 in admin as date requested, EUR ${pkg.price.toFixed(2)}; ${errors.length} console errors`;
+      const line = `PASS flow ${size}: package -> pay (stand-in) -> waiver -> date -> confirmation; booking 1 in admin as date requested, deposit EUR ${(pkg.price/2).toFixed(2)}; ${errors.length} console errors`;
       log(line);
       log(`  booking: status=${booking.status}, first_choice=${booking.first_choice}, second_choice=${booking.second_choice}, riders=${booking.riders}, riding=${booking.riding}, may_post=${booking.may_post}, guest_email_sent_at=${booking.guest_email_sent_at}, staff_email_sent_at=${booking.staff_email_sent_at}`);
       log(`  emails captured, none sent: ${outbox.map(m => `"${m.subject}" to ${m.to.join(', ')}`).join('; ')}`);

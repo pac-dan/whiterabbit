@@ -39,7 +39,8 @@ def email_facts(order):
     return {
         'booking': order,
         'package_name': order.package_name,
-        'amount_paid': f'EUR {order.amount_cents / 100:.2f}',
+        'amount_paid': f'EUR {order.amount_cents / 100:.2f}' + (
+            f' (deposit). Still to pay after your session: EUR {order.balance_cents / 100:.2f}' if order.balance_due else ''),
         'first_choice': _day(order.first_choice_date),
         'second_choice': _day(order.second_choice_date),
         'riders': order.riders,

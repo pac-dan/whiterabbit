@@ -4,7 +4,8 @@ from app import db, csrf
 from app.models.public_booking import PublicBooking
 from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app.models.public_booking_waiver import PublicBookingWaiver
-from app.services.checkout_service import catalogue, access_token, order_from_token, verify_payment
+from app.services.checkout_service import (catalogue, access_token, order_from_token, verify_payment,
+                                           deposit_of, balance_token, order_from_balance_token, verify_balance)
 from app.services.bookings_kept import payments_closed
 from app.services.booking_date import read_date_form, store_date_request, RIDING_LEVELS, MAX_DAYS_AHEAD, DATE_REQUESTED
 from app.models.package import Package
@@ -39,7 +40,7 @@ def _order(package, paid=True, signed=False):
 
 def _snapshot(order):
     pkg = catalogue(order.package_key) or {}
-    return dict(pkg, name=order.package_name, price=order.amount_cents,
+    return dict(pkg, name=order.package_name, price=order.amount_cents, balance=order.balance_cents,
                 calendly_url=pkg.get('calendly_url', ''))
 
 
@@ -56,14 +57,15 @@ def checkout(package):
             raise ValueError('Bookings are not being kept')
         gateway = _stripe()
         order = PublicBooking(package_key=str(pkg['id']), package_name=pkg['name'],
-                              amount_cents=pkg['price'], currency='eur', status='pending')
+                              amount_cents=deposit_of(pkg['price']), price_cents=pkg['price'],
+                              currency='eur', status='pending')
         db.session.add(order)
         db.session.commit()
         token = access_token(order)
         checkout_session = gateway.create(
             payment_method_types=['card'], mode='payment', client_reference_id=str(order.id),
             line_items=[{'price_data': {'currency': 'eur', 'unit_amount': order.amount_cents,
-                         'product_data': {'name': order.package_name, 'description': pkg['duration']}}, 'quantity': 1}],
+                         'product_data': {'name': f'{order.package_name}: deposit (half)', 'description': pkg['duration']}}, 'quantity': 1}],
             success_url=url_for('payment.success', package=package, token=token, _external=True) + '&session_id={CHECKOUT_SESSION_ID}',
             cancel_url=url_for('payment.cancelled', _external=True),
             metadata={'order_id': str(order.id), 'package': str(pkg['id'])},
@@ -111,11 +113,54 @@ def webhook():
         payload = event['data']['object']
         if payload.get('payment_status') == 'paid':
             try:
-                verify_payment(payload)
+                if (payload.get('metadata') or {}).get('kind') == 'balance':
+                    verify_balance(payload)
+                else:
+                    verify_payment(payload)
             except ValueError:
                 db.session.rollback()
                 return {'error': 'Payment mismatch'}, 400
     return {'received': True}
+
+
+@payment_bp.route('/balance/<token>')
+def balance(token):
+    """Pay the second half. The link comes from staff or the guest's film page."""
+    order = order_from_balance_token(token)
+    if not order or not order.paid_at:
+        abort(403)
+    if not order.balance_due:
+        return render_template('payment/balance.html', booking=order, paid=True)
+    if request.args.get('pay') != '1':
+        return render_template('payment/balance.html', booking=order, paid=False, token=token)
+    try:
+        checkout_session = _stripe().create(
+            payment_method_types=['card'], mode='payment', client_reference_id=str(order.id),
+            line_items=[{'price_data': {'currency': order.currency, 'unit_amount': order.balance_cents,
+                         'product_data': {'name': f'{order.package_name}: the rest'}}, 'quantity': 1}],
+            success_url=url_for('payment.balance_paid', token=token, _external=True) + '?session_id={CHECKOUT_SESSION_ID}',
+            cancel_url=url_for('payment.balance', token=token, _external=True),
+            metadata={'order_id': str(order.id), 'package': order.package_key, 'kind': 'balance'})
+        return redirect(checkout_session.url, code=303)
+    except (stripe.StripeError, ValueError):
+        current_app.logger.warning('Balance checkout unavailable')
+        flash('Online payment is unavailable. Please contact us.', 'warning')
+        return redirect(url_for('main.contact', subject=f'Pay the rest for MC-{order.id}'))
+
+
+@payment_bp.route('/balance/<token>/paid')
+def balance_paid(token):
+    order = order_from_balance_token(token)
+    if not order:
+        abort(403)
+    try:
+        if verify_balance(_stripe().retrieve(request.args.get('session_id', ''))).id != order.id:
+            abort(403)
+    except (stripe.StripeError, ValueError):
+        db.session.rollback()
+        flash('We could not verify this payment yet. Do not pay again; contact us.', 'warning')
+        return redirect(url_for('main.contact'))
+    return redirect(url_for('payment.balance', token=token))
 
 
 @payment_bp.route('/waiver/<package>', methods=['GET', 'POST'])

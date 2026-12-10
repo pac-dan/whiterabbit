@@ -32,14 +32,15 @@ def payload(order):
 
 def test_functional_commerce_database_price_and_snapshot(client, app, sample_package):
     order, sent = start(client, app, sample_package)
-    assert sent['line_items'][0]['price_data']['unit_amount'] == 29999
-    assert order.amount_cents == 29999 and order.status == 'pending' and not order.paid_at
+    # Half up front: the checkout charges the deposit, the order remembers the full price.
+    assert sent['line_items'][0]['price_data']['unit_amount'] == 15000
+    assert order.amount_cents == 15000 and order.price_cents == 29999 and order.status == 'pending' and not order.paid_at
     sample_package.price = 400
     db.session.commit()
     with patch('stripe.checkout.Session.retrieve', return_value=payload(order)):
         response = client.get(f'/payment/success/{sample_package.id}?session_id=cs_test_order')
     assert response.location.endswith(f'/payment/waiver/{sample_package.id}')
-    assert order.amount_cents == 29999 and order.paid_at
+    assert order.amount_cents == 15000 and order.balance_cents == 14999 and order.balance_due and order.paid_at
     assert client.get(response.location).status_code == 200
 
 
