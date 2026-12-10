@@ -166,7 +166,7 @@ def create_app(config_name=None, config_overrides=None):
             content_security_policy=csp,
             content_security_policy_nonce_in=['script-src'],
             feature_policy={
-                'geolocation': "'none'",
+                'geolocation': "'self'",  # the mountain map's Where am I button
                 'microphone': "'none'",
                 'camera': "'none'"
             }

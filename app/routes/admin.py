@@ -189,6 +189,25 @@ def send_booking_emails_again(booking_id):
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
 
 
+@admin_bp.route('/crew-spot', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def crew_spot():
+    """Pick the run the crew is on today; it lights up on the mountain map."""
+    from app.models.crew_spot import CrewSpot
+    from app.services import mountain_map as data
+    row = db.session.get(CrewSpot, 1) or CrewSpot(id=1)
+    if request.method == 'POST':
+        ref = request.form.get('run_ref', '').strip()
+        row.run_ref = ref if ref in data.run_refs() else None
+        row.note = request.form.get('note', '').strip()[:200] or None
+        db.session.add(row)
+        db.session.commit()
+        flash('Crew spot saved.' if row.run_ref else 'Crew spot cleared.', 'success')
+        return redirect(url_for('admin.crew_spot'))
+    return render_template('admin/crew_spot.html', spot=row, runs=data.runs())
+
+
 def _guest_link(booking):
     from app.services.guest_films import sign_in_token
     return url_for('main.my_films_in', token=sign_in_token(booking.customer_email), _external=True)
