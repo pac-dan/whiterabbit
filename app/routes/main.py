@@ -211,6 +211,22 @@ def ride_with_us():
     return redirect(back('yes'))
 
 
+@main_bp.route('/map')
+def mountain_map():
+    """The 3D mountain map: runs by number, lifts, Where am I, and today's crew spot."""
+    from app.models.crew_spot import CrewSpot
+    from app.services import mountain_map as data
+    spot = CrewSpot.current()
+    if spot and spot.run_ref not in data.run_refs():
+        spot = None
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-1')
+    config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
+              'heights': static('bansko-height-256.bin'),
+              'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
+    return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
+                           credit=data.map_data()['credit'])
+
+
 @main_bp.route('/my-films', methods=['GET', 'POST'])
 @limiter.limit('5 per hour', methods=['POST'])
 def my_films():
