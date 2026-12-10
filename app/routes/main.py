@@ -3,6 +3,7 @@ from app.models.package import Package
 from app.models.video import Video
 from app.models.testimonial import Testimonial
 from app.models.newsletter import Newsletter
+from app.models.public_booking import PublicBooking
 from app.models.booking import Booking
 from app.models.waiver import Waiver, WAIVER_TEXT, CURRENT_WAIVER_VERSION
 from app import db, limiter, csrf
@@ -208,6 +209,53 @@ def ride_with_us():
             db.session.add(Newsletter(email=email))
     db.session.commit()
     return redirect(back('yes'))
+
+
+@main_bp.route('/my-films', methods=['GET', 'POST'])
+@limiter.limit('5 per hour', methods=['POST'])
+def my_films():
+    """A guest's own page: their bookings, their films, what is still to pay."""
+    from app.services import guest_films
+    from app.services.checkout_service import balance_token
+    from app.services.email_service import EmailService
+    email = guest_films.signed_in_email()
+    if request.method == 'POST':
+        asked = request.form.get('email', '').strip().lower()
+        if len(asked) <= 200 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', asked):
+            # Only an email with a paid booking gets a link; the answer never says which.
+            if PublicBooking.query.filter(db.func.lower(PublicBooking.customer_email) == asked, PublicBooking.paid_at.isnot(None)).first():
+                link = url_for('main.my_films_in', token=guest_films.sign_in_token(asked), _external=True)
+                EmailService().send_email(to=asked, subject='Your films page',
+                                          body=f'Open your films page:\n\n{link}\n\nThe link works for 30 days.')
+        return render_template('my_films.html', email=None, sent=True)
+    if not email:
+        return render_template('my_films.html', email=None, sent=False)
+    orders = guest_films.films_for(email)
+    for item in orders:
+        item['balance_link'] = (url_for('payment.balance', token=balance_token(item['booking']))
+                                if item['booking'].balance_due else None)
+    return render_template('my_films.html', email=email, orders=orders)
+
+
+@main_bp.route('/my-films/in/<token>')
+def my_films_in(token):
+    from app.services import guest_films
+    email = guest_films.email_from_token(token)
+    if not email:
+        flash('That link has expired. Enter your email for a new one.', 'warning')
+        return redirect(url_for('main.my_films'))
+    response = redirect(url_for('main.my_films'))
+    response.set_cookie(guest_films.COOKIE, guest_films.cookie_value(email), max_age=guest_films.COOKIE_AGE,
+                        httponly=True, samesite='Lax', secure=not current_app.debug and not current_app.testing)
+    return response
+
+
+@main_bp.route('/my-films/out', methods=['POST'])
+def my_films_out():
+    from app.services import guest_films
+    response = redirect(url_for('main.my_films'))
+    response.delete_cookie(guest_films.COOKIE)
+    return response
 
 
 @main_bp.route('/faq')

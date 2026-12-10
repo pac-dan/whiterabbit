@@ -121,6 +121,7 @@ def view_booking(booking_id):
     waivers = Waiver.query.filter(Waiver.id.in_(waiver_ids)).order_by(Waiver.signed_at.desc()).all() if waiver_ids else []
     from app.services.checkout_service import balance_token
     return render_template('admin/booking_detail.html', booking=booking, waivers=waivers,
+                           guest_link=_guest_link(booking) if booking.customer_email else None,
                            balance_link=url_for('payment.balance', token=balance_token(booking), _external=True))
 
 
@@ -188,6 +189,11 @@ def send_booking_emails_again(booking_id):
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
 
 
+def _guest_link(booking):
+    from app.services.guest_films import sign_in_token
+    return url_for('main.my_films_in', token=sign_in_token(booking.customer_email), _external=True)
+
+
 @admin_bp.route('/bookings/<int:booking_id>/balance-paid', methods=['POST'])
 @login_required
 @admin_required
@@ -218,7 +224,7 @@ def deliver_booking(booking_id):
     db.session.commit()
     if booking.delivered_at and request.form.get('resend') != 'on':
         flash('Delivery already sent. Select resend to send it again.', 'info')
-    elif EmailService().send_email(to=booking.customer_email, subject='Your Momentum Crew films', body=f'Your films for {booking.package_name}:\n\n{booking.video_links}\n\nThank you for riding with us.'):
+    elif EmailService().send_email(to=booking.customer_email, subject='Your Momentum Crew films', body=f'Your films for {booking.package_name} are ready.\n\nWatch them on your own page:\n{_guest_link(booking)}\n\nOr use the links:\n{booking.video_links}\n\nThank you for riding with us.'):
         booking.status = 'completed'
         booking.delivered_at = utc_now()
         db.session.commit()
