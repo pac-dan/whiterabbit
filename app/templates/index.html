@@ -28,7 +28,7 @@
   {% if experience.showcase %}
   <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
    <div class="flow-copy"><h1 id="summit-title">{% for word in experience.hero.headline.split(' ') %}<span class="w" style="--i:{{ loop.index0 }}">{{ word }}</span>{{ ' ' if not loop.last }}{% endfor %}</h1><p class="exp-subline">{{ experience.hero.subline }}</p>
-    <div class="hero-actions">{% if not experience.showcase %}<a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }} {{ arrow() }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a>{% endif %}<a class="flow-explore" href="#journey">Follow the day {{ arrow('down') }}</a></div>
+    <div class="hero-actions">{% if not experience.showcase %}<a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a>{% endif %}<a class="flow-explore" href="#journey">Follow the day {{ arrow('down') }}</a></div>
    </div>
   </section>
   {% else %}
@@ -45,7 +45,7 @@
     <div class="day-copy">
      <h1 id="summit-title">{% for word in experience.hero.headline.split(' ') %}<span class="w" style="--i:{{ loop.index0 }}">{{ word }}</span>{{ ' ' if not loop.last }}{% endfor %}</h1><p class="day-sub">{{ experience.hero.subline }}</p>
      <ol class="day-parts">{% for item in experience.crew['items'] %}<li data-day-part="{{ loop.index0 }}"{% if loop.first %} class="is-now"{% endif %}><span class="day-when">{{ item.when }}</span><h3>{{ item.name }}</h3><p>{{ item.line }}</p></li>{% endfor %}</ol>
-     <div class="hero-actions day-actions"><a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }} {{ arrow() }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a></div>
+     <div class="hero-actions day-actions"><a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a></div>
     </div>
     <p class="day-clock" aria-hidden="true"><span id="day-clock">07:30</span></p>
     <ul class="day-dots" aria-hidden="true">{% for item in experience.crew['items'] %}<li></li>{% endfor %}</ul>
@@ -75,7 +75,7 @@
      <h2 id="stop-{{ stop.id }}-title">{{ stop.title }}</h2>
      {% for line in stop.lines %}<p class="stop-line">{{ line }}</p>{% endfor %}
      {% if stop.packages %}<ul class="stop-packages" aria-label="Packages">{% for p in experience.packages %}<li class="stop-package" data-stop-package="{{ loop.index0 }}"><a href="{{ p.link }}"><span class="stop-package-name">{{ p.name }}</span><span class="stop-package-note">{% if not prices_on_request %}€{{ '%.2f'|format(p.price) }} / {% endif %}{{ p.duration_text }}</span></a></li>{% else %}{% for i in range(3) %}<li class="stop-package is-soon" data-stop-package="{{ i }}"><span class="stop-package-name">{{ experience.labels.empty_package }}</span><span class="stop-package-note">{{ experience.labels.empty_package_note }}</span></li>{% endfor %}{% endfor %}</ul>{% endif %}
-     {% if stop.button %}<a class="exp-button" href="{{ stop.href or url_for('main.packages') }}">{{ stop.button }} {{ arrow() }}</a>{% endif %}
+     {% if stop.button %}<a class="exp-button" href="{{ stop.href or url_for('main.packages') }}">{{ stop.button }}</a>{% endif %}
     </div>
    </article>
    {% endfor %}
@@ -95,7 +95,7 @@
      <div><label for="ride-email">Email</label><input id="ride-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
      <div class="ride-wide"><label for="ride-when">When are you in Bansko?</label><input id="ride-when" name="when" maxlength="300" placeholder="12 to 19 January"></div>
      <label class="ride-news"><input type="checkbox" name="news" value="yes"> <span>{{ experience.coffee.news }}</span></label>
-     <button class="exp-button" type="submit">{{ experience.coffee.button }} {{ arrow() }}</button>
+     <button class="exp-button" type="submit">{{ experience.coffee.button }}</button>
     </form>
     {% endif %}
    </div>
@@ -118,7 +118,7 @@
      {% endfor %}
     </div>
     <div class="film-navigation"><button id="film-prev" type="button" aria-label="Previous film">{{ arrow('left') }}</button><span id="film-counter" class="exp-counter" aria-live="polite">01 / {{ '%02d'|format(experience.films.cards|length) }}</span><button id="film-next" type="button" aria-label="Next film">{{ arrow('right') }}</button></div>
-    <div class="film-selected-info"><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div><button type="button" id="play-selected-film" class="film-watch">Watch film {{ arrow() }}</button></div>
+    <div class="film-selected-info"><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div><button type="button" id="play-selected-film" class="film-watch">Watch film</button></div>
    </div>
    <p class="film-provenance">{{ experience.films.note }}</p>
    <a class="flow-text-link" href="{{ url_for('main.gallery') }}">Explore the collection {{ arrow() }}</a>
@@ -127,14 +127,14 @@
   {% if not experience.showcase %}
   <section id="sessions" class="flow-section flow-sessions" data-chapter="4" aria-labelledby="sessions-title">
    <div class="flow-section-head"><div><h2 id="sessions-title">{{ experience.gates.title }}</h2></div><p>Three ways to get a film of your riding.</p></div>
-   <div class="flow-packages">{% for p in experience.packages %}<article class="flow-package" data-package="{{ loop.index0 }}"><div class="session-visual"><img src="{{ media_url(experience.gates.media[loop.index0 % 3].src) }}" alt="" loading="lazy" decoding="async" width="480" height="720"></div><h3>{{ p.name }}</h3>{% if prices_on_request %}<p class="exp-price exp-price-ask">Price on request <span>/ {{ p.duration_text }}</span></p>{% else %}<p class="exp-price">€{{ '%.2f'|format(p.price) }} <span>/ {{ p.duration_text }}</span></p>{% endif %}<ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul><a class="exp-button" href="{{ p.link }}">See {{ p.name }} {{ arrow() }}</a></article>{% else %}{% for i in range(3) %}<article class="flow-package" data-package="{{ i }}"><span class="exp-eyebrow">SESSION 0{{ i+1 }}</span><h3>{{ experience.labels.empty_package }}</h3><p>{{ experience.labels.empty_package_note }}</p><a class="flow-text-link" href="{{ url_for('main.contact') }}">Get in touch {{ arrow() }}</a></article>{% endfor %}{% endfor %}</div>
+   <div class="flow-packages">{% for p in experience.packages %}<article class="flow-package" data-package="{{ loop.index0 }}"><div class="session-visual"><img src="{{ media_url(experience.gates.media[loop.index0 % 3].src) }}" alt="" loading="lazy" decoding="async" width="480" height="720"></div><h3>{{ p.name }}</h3>{% if prices_on_request %}<p class="exp-price exp-price-ask">Price on request <span>/ {{ p.duration_text }}</span></p>{% else %}<p class="exp-price">€{{ '%.2f'|format(p.price) }} <span>/ {{ p.duration_text }}</span></p>{% endif %}<ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul><a class="exp-button" href="{{ p.link }}">See {{ p.name }}</a></article>{% else %}{% for i in range(3) %}<article class="flow-package" data-package="{{ i }}"><span class="exp-eyebrow">SESSION 0{{ i+1 }}</span><h3>{{ experience.labels.empty_package }}</h3><p>{{ experience.labels.empty_package_note }}</p><a class="flow-text-link" href="{{ url_for('main.contact') }}">Get in touch {{ arrow() }}</a></article>{% endfor %}{% endfor %}</div>
    </section>
    <section id="locals" class="flow-section flow-locals" aria-labelledby="locals-title">
-    <div class="locals-copy"><h2 id="locals-title">{{ experience.locals.title }}</h2><p>{{ experience.locals.line }}</p><a class="exp-button exp-button-quiet" href="{{ url_for('main.partners') }}">{{ experience.locals.button }} {{ arrow() }}</a></div>
+    <div class="locals-copy"><h2 id="locals-title">{{ experience.locals.title }}</h2><p>{{ experience.locals.line }}</p><a class="exp-button exp-button-quiet" href="{{ url_for('main.partners') }}">{{ experience.locals.button }}</a></div>
     {% if experience.locals.partners %}<ul class="locals-list" aria-label="Bansko businesses we work with">{% for partner in experience.locals.partners %}<li><strong>{{ partner.name }}</strong><span>{{ partner.kind }}</span></li>{% endfor %}</ul>{% endif %}
    </section>
    <section id="bansko" class="flow-section flow-close" data-chapter="5" aria-labelledby="finale-title">
-   <div><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#ride">{{ experience.finale.button }} {{ arrow() }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
+   <div><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#ride">{{ experience.finale.button }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
    {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
   </section>
   {% endif %}
