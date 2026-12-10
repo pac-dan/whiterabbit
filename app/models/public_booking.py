@@ -32,6 +32,13 @@ class PublicBooking(db.Model):
     stripe_payment_intent_id = db.Column(db.String(255), nullable=True, index=True)
     paid_at = db.Column(db.DateTime, nullable=True)
 
+    # Half up front (9 Dec 2026): amount_cents is what the checkout charged (the
+    # deposit). price_cents is the full price; empty on orders paid in full.
+    price_cents = db.Column(db.Integer, nullable=True)
+    balance_checkout_session_id = db.Column(db.String(255), nullable=True, index=True)
+    balance_paid_at = db.Column(db.DateTime, nullable=True)
+    balance_method = db.Column(db.String(10), nullable=True)  # card or cash
+
     # Waiver linkage (latest waiver id for convenience)
     latest_waiver_id = db.Column(db.Integer, nullable=True, index=True)
 
@@ -70,6 +77,19 @@ class PublicBooking(db.Model):
 
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now, index=True)
     updated_at = db.Column(db.DateTime, nullable=False, default=utc_now, onupdate=utc_now)
+
+    @property
+    def full_price_cents(self):
+        return self.price_cents or self.amount_cents
+
+    @property
+    def balance_cents(self):
+        return max(0, self.full_price_cents - self.amount_cents)
+
+    @property
+    def balance_due(self):
+        """True while the second half is still owed."""
+        return self.balance_cents > 0 and not self.balance_paid_at
 
     def __repr__(self):
         return f"<PublicBooking {self.id} {self.package_key} {self.status}>"

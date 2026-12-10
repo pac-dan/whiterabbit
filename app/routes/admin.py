@@ -119,7 +119,9 @@ def view_booking(booking_id):
     waiver_links = PublicBookingWaiver.query.filter_by(public_booking_id=booking_id).all()
     waiver_ids = [wl.waiver_id for wl in waiver_links]
     waivers = Waiver.query.filter(Waiver.id.in_(waiver_ids)).order_by(Waiver.signed_at.desc()).all() if waiver_ids else []
-    return render_template('admin/booking_detail.html', booking=booking, waivers=waivers)
+    from app.services.checkout_service import balance_token
+    return render_template('admin/booking_detail.html', booking=booking, waivers=waivers,
+                           balance_link=url_for('payment.balance', token=balance_token(booking), _external=True))
 
 
 @admin_bp.route('/bookings/<int:booking_id>/update-status', methods=['POST'])
@@ -186,6 +188,19 @@ def send_booking_emails_again(booking_id):
     return redirect(url_for('admin.view_booking', booking_id=booking_id))
 
 
+@admin_bp.route('/bookings/<int:booking_id>/balance-paid', methods=['POST'])
+@login_required
+@admin_required
+def mark_balance_paid(booking_id):
+    """Staff record that the guest paid the second half in cash."""
+    booking = PublicBooking.query.get_or_404(booking_id)
+    if booking.balance_due and booking.paid_at:
+        booking.balance_paid_at, booking.balance_method = utc_now(), 'cash'
+        db.session.commit()
+        flash('The rest is marked as paid in cash.', 'success')
+    return redirect(url_for('admin.view_booking', booking_id=booking_id))
+
+
 @admin_bp.route('/bookings/<int:booking_id>/deliver', methods=['POST'])
 @login_required
 @admin_required
@@ -193,6 +208,9 @@ def deliver_booking(booking_id):
     """Mark booking as completed and add video links"""
     booking = PublicBooking.query.get_or_404(booking_id)
     links = [line.strip() for line in request.form.get('video_links', '').splitlines() if line.strip()]
+    if booking.balance_due:
+        flash('The rest is not paid yet. Films go out once the full price is paid.', 'danger')
+        return redirect(url_for('admin.view_booking', booking_id=booking_id))
     if not booking.paid_at or not booking.customer_email or not links or any(urlparse(link).scheme != 'https' or not urlparse(link).hostname for link in links):
         flash('A verified order, customer email and valid HTTPS film links are required.', 'danger')
         return redirect(url_for('admin.view_booking', booking_id=booking_id))
