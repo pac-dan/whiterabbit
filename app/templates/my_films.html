@@ -1,0 +1,28 @@
+{% extends 'workflow_base.html' %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block page_title %}My films — Momentum Crew{% endblock %}
+{% block workflow %}
+{% if not email %}
+<p class="ap-eyebrow">MY FILMS</p><h1>Your films, in one place.</h1>
+<section class="workflow-panel">
+{% if sent %}<h2>Check your email.</h2><p role="status">If that email has a booking with us, we have sent it a link to your films page. It works for 30 days.</p>
+{% else %}<h2>Sign in with your email.</h2><p>Use the email you booked with. We send you a link. There is no password.</p>
+<form method="post" action="{{ url_for('main.my_films') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label><button class="exp-button">Send me the link</button></form>{% endif %}
+</section>
+{% else %}
+<p class="ap-eyebrow">MY FILMS</p><h1>Your films.</h1>
+<p data-guest-email>Signed in as {{ email }}.</p>
+{% for item in orders %}{% set b = item.booking %}
+<section class="workflow-panel" data-order="{{ b.id }}"><h2>{{ b.package_name }}</h2>
+<p>Booked {{ b.created_at.strftime('%d %B %Y') }}{% if b.calendly_event_start %} · Session {{ b.calendly_event_start.strftime('%d %B %Y') }}{% endif %}</p>
+{% if item.balance_link %}<p>Still to pay: <strong>€{{ '%.2f'|format(b.balance_cents / 100) }}</strong>. Your films arrive once this is paid.</p><a class="exp-button" href="{{ item.balance_link }}">Pay the rest</a>
+{% elif item.videos or item.files %}
+{% for id in item.videos %}<div class="my-film"><iframe src="https://www.youtube-nocookie.com/embed/{{ id }}" title="{{ b.package_name }} film {{ loop.index }}" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>{% endfor %}
+{% for link in item.files %}<p><a class="ap-text-link" href="{{ link }}" rel="noopener">Open your photos and files {{ loop.index if item.files|length > 1 }} ↗</a></p>{% endfor %}
+{% else %}<p>Your films are not ready yet. We will email you when they are.</p>{% endif %}
+</section>
+{% else %}<section class="workflow-panel"><p>No bookings under this email yet.</p><a class="exp-button" href="{{ url_for('main.packages') }}">See film days</a></section>
+{% endfor %}
+<form method="post" action="{{ url_for('main.my_films_out') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ap-text-link" style="background:none;border:0;cursor:pointer">Sign out</button></form>
+{% endif %}
+{% endblock %}
