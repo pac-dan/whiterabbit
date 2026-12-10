@@ -21,12 +21,12 @@ def catalogue(key):
 
 
 def deposit_of(price_cents):
-    """Half the price, rounded up to a whole cent, is paid when booking."""
-    return (price_cents + 1) // 2
+    """The flat deposit paid when booking; a package cheaper than that is paid in full."""
+    return min(price_cents, current_app.config['DEPOSIT_CENTS'])
 
 
 def balance_token(order):
-    """A long-lived link for paying the second half (bookings can be months ahead)."""
+    """A long-lived link for paying the rest (bookings can be months ahead)."""
     return URLSafeTimedSerializer(current_app.config['SECRET_KEY']).dumps(
         {'order': order.id}, salt='guest-balance-v1')
 
@@ -41,7 +41,7 @@ def order_from_balance_token(token):
 
 
 def verify_balance(payload):
-    """The second half: same order, exactly the amount still owed, paid once."""
+    """The rest: same order, exactly the amount still owed, paid once."""
     metadata = payload.get('metadata') or {}
     try:
         order = db.session.get(PublicBooking, int(metadata.get('order_id', '')))

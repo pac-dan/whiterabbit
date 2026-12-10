@@ -88,7 +88,7 @@ class PublicBooking(db.Model):
 
     @property
     def balance_due(self):
-        """True while the second half is still owed."""
+        """True while the rest is still owed."""
         return self.balance_cents > 0 and not self.balance_paid_at
 
     def __repr__(self):

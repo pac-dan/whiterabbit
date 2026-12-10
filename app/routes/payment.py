@@ -65,7 +65,7 @@ def checkout(package):
         checkout_session = gateway.create(
             payment_method_types=['card'], mode='payment', client_reference_id=str(order.id),
             line_items=[{'price_data': {'currency': 'eur', 'unit_amount': order.amount_cents,
-                         'product_data': {'name': f'{order.package_name}: deposit (half)', 'description': pkg['duration']}}, 'quantity': 1}],
+                         'product_data': {'name': f'{order.package_name}: deposit', 'description': pkg['duration']}}, 'quantity': 1}],
             success_url=url_for('payment.success', package=package, token=token, _external=True) + '&session_id={CHECKOUT_SESSION_ID}',
             cancel_url=url_for('payment.cancelled', _external=True),
             metadata={'order_id': str(order.id), 'package': str(pkg['id'])},
@@ -125,7 +125,7 @@ def webhook():
 
 @payment_bp.route('/balance/<token>')
 def balance(token):
-    """Pay the second half. The link comes from staff or the guest's film page."""
+    """Pay the rest. The link comes from staff or the guest's film page."""
     order = order_from_balance_token(token)
     if not order or not order.paid_at:
         abort(403)

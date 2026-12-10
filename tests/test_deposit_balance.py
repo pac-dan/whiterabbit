@@ -1,4 +1,4 @@
-"""Half up front (booking terms, 9 Dec 2026): the checkout charges the deposit,
+"""A flat EUR 50 deposit up front (booking terms, 10 Dec 2026): the checkout charges the deposit,
 the rest is paid by card through a link or marked as cash by staff, and films
 cannot be sent until the full price is paid."""
 from types import SimpleNamespace
@@ -28,20 +28,23 @@ def balance_payload(order, **change):
     return data
 
 
-def test_deposit_is_half_rounded_up():
-    assert deposit_of(22000) == 11000 and deposit_of(29999) == 15000 and deposit_of(1) == 1
+def test_deposit_is_a_flat_fifty_euro(app):
+    assert app.config['DEPOSIT_CENTS'] == 5000
+    assert deposit_of(22000) == 5000 and deposit_of(29999) == 5000 and deposit_of(5000) == 5000
+    # A package cheaper than the deposit is paid in full, never more than its price.
+    assert deposit_of(4999) == 4999 and deposit_of(1) == 1
 
 
 def test_balance_page_shows_what_is_owed_and_sends_to_the_provider(client, app, sample_package):
     order = paid(client, app, sample_package)
     token = balance_token(order)
     page = client.get(f'/payment/balance/{token}').get_data(as_text=True)
-    assert 'Deposit paid: €150.00' in page and '€149.99' in page
+    assert 'Deposit paid: €50.00' in page and '€249.99' in page
     with patch('stripe.checkout.Session.create', return_value=SimpleNamespace(id='cs_test_balance', url='https://checkout.stripe.com/rest')) as create:
         response = client.get(f'/payment/balance/{token}?pay=1')
     assert response.status_code == 303
     sent = create.call_args.kwargs
-    assert sent['line_items'][0]['price_data']['unit_amount'] == 14999
+    assert sent['line_items'][0]['price_data']['unit_amount'] == 24999
     assert sent['metadata']['kind'] == 'balance'
 
 

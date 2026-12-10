@@ -127,6 +127,10 @@ class Config:
     # the owners settle their prices (owner decision, 8 Dec 2026). Set to 'false' to show them.
     PRICES_ON_REQUEST = os.getenv('PRICES_ON_REQUEST', 'true').lower() != 'false'
 
+    # Flat deposit paid when booking, in cents (owner decision, 10 Dec 2026). The public
+    # wording names the same figure: booking_terms.html, package pages, app/utils/faq.py.
+    DEPOSIT_CENTS = 5000
+
     # Go-live facts read by the readiness page (GAPS.md G-11); both default to no
     LEGAL_CHECKED = os.getenv('LEGAL_CHECKED', 'no')
     SITE_URL = os.getenv('SITE_URL', '')

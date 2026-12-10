@@ -217,7 +217,7 @@ def _guest_link(booking):
 @login_required
 @admin_required
 def mark_balance_paid(booking_id):
-    """Staff record that the guest paid the second half in cash."""
+    """Staff record that the guest paid the rest in cash."""
     booking = PublicBooking.query.get_or_404(booking_id)
     if booking.balance_due and booking.paid_at:
         booking.balance_paid_at, booking.balance_method = utc_now(), 'cash'
