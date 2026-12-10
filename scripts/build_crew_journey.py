@@ -34,8 +34,8 @@ IN_FILM = ('arriving', 'top', 'run', 'book')
 # v2 (9 Dec 2026): less squeezing and a light sharpen, after the owners found v1 soft.
 # v3 (10 Dec 2026): the same picture recipe, four shots instead of seven.
 # (file, width, crf, frames per keyframe). A keyframe on every frame was tried for the
-# laptop file: once fully loaded Chrome shows about 40% more pictures over the journey
-# (396 against 279), but the file is 73 MB at the same closeness to the source, and a
+# laptop file: once fully loaded Chrome shows about 50% more pictures over the journey
+# (396 against 263), but the file is 73 MB at the same closeness to the source, and a
 # first-time visitor on a throttled 30 Mbit/s line was stalled for 30% of the journey
 # against 4% with a keyframe every 6 (medians of three runs). Lighter wins.
 VARIANTS = [('crew-journey-1080-v3.mp4', 1920, 23, 6), ('crew-journey-720-v3.mp4', 1280, 23, 6), ('crew-journey-540-v3.mp4', 960, 25, 6)]
