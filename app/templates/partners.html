@@ -1,12 +1,12 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow with context %}
+{% from 'includes/public_macros.html' import eyebrow, closing with context %}
 {% block page_title %}Work With Us: Bansko Businesses | Momentum Crew{% endblock %}
 {% block meta_description %}For hotels, chalets, rental shops, bars and restaurants in Bansko: how Momentum Crew films your guests on the mountain and puts your place in the film.{% endblock %}
 {# The page a Bansko business owner reads (7 Dec 2026). No commission figures or
    fixed terms: those are agreed in person. #}
 {% block page_content %}
 <article class="tips-article" data-partners>
-<header class="ap-intro"><div>{{ eyebrow('Partners', 'For Bansko businesses') }}<h1>Your guests, on film.</h1></div><p>Momentum Crew is a small film crew based in Bansko. We ride with visitors for a session, film them on the mountain and send them home with an edited film of their holiday. If your guests ride, we would like to work with you.</p></header>
+<header class="ap-intro"><div>{{ eyebrow('Partners', experience_content.locals.label) }}<h1>{{ experience_content.locals.title }}</h1></div><p>{{ experience_content.locals.line }} Momentum Crew is a small crew based in Bansko: we ride with visitors, and on film days we send them home with an edited film of their holiday.</p></header>
 <section class="ap-section tips-body" data-partners-body>
 <h2>What we do</h2>
 <p>A guest books a session with us, from two hours on the mountain to a full hosted weekend. We meet them at the gondola, follow them with the camera, and cut a film and short vertical clips made for their phone. They get it on a private page within days and share it with everyone they know.</p>
@@ -15,15 +15,16 @@
 <h2>What your business gets</h2>
 <ul>
 <li><strong>Your place in the film.</strong> Where a guest stays, eats, drinks and rents is part of their story. We film it, name it and tag it when the guest posts.</li>
-<li><strong>Guests sent your way.</strong> Our longer packages include dinner and a night out. We bring those groups to the places we work with.</li>
+<li><strong>Guests sent your way.</strong> Our longer weekends include dinner and a night out. We bring those groups to the places we work with.</li>
 <li><strong>Something extra to offer.</strong> A film session is an easy add-on for your reception desk, your booking emails or your counter. We give you a card and a link, and we handle the rest.</li>
 <li><strong>Clips of your own.</strong> We are on the mountain and in town with cameras all season. Partners get short clips of their place to use on their own pages.</li>
 </ul>
 <h2>How it works</h2>
-<p>There is no contract to sign and nothing to pay. We call in, show you our films, and agree what suits your business: a card on the counter, a line in your welcome message, or a package built for your guests. If it is not working for you, we stop.</p>
+<p>There is no contract to sign and nothing to pay. We call in, show you our films, and agree what suits your business: a card on the counter, a line in your welcome message, or a day built for your guests. If it is not working for you, we stop.</p>
 <h2>Talk to us</h2>
 <p>Call or message Kevin on <a class="ap-text-link" href="tel:+353873684392">+353 873 684 392</a>, or write to <a class="ap-text-link" href="mailto:{{ support_email }}">{{ support_email }}</a>. We are in Bansko all winter and can call in to you any day.</p>
 </section>
-<p class="ap-section tips-end" data-partners-end>See what a guest books and what it costs: <a class="ap-text-link" href="{{ url_for('main.packages') }}">our packages</a>. Or <a class="ap-text-link" href="{{ url_for('main.contact') }}">send us a message</a>.</p>
+<p class="ap-section tips-end" data-partners-end>Want to know what a guest gets and what it costs? <a class="ap-text-link" href="{{ url_for('main.contact') }}">Send us a message</a> and we will call in.</p>
+{{ closing() }}
 </article>
 {% endblock %}

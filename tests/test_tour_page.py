@@ -54,11 +54,12 @@ def test_tour_page_body_exact(client):
         assert f'<p>{line}</p>' in html, line
 
 
-def test_tour_page_one_button_to_packages(client):
+def test_tour_page_one_button_and_it_sells_nothing(client):
     html = page(client, ROUTE)
     main = html.split('class="ap-section tour-question"', 1)[1].split('</section>', 1)[0]
     buttons = re.findall(r'<a[^>]*class="exp-button"[^>]*href="([^"]+)"[^>]*>(.*?)</a>', main, re.S)
-    assert buttons == [('/packages', 'See packages')]
+    # Was a button to the packages. The public site sells nothing (Dan, 10 Dec 2026).
+    assert buttons == [('/contact', 'Ask us a question')]
 
 
 def test_faq_links_to_tour_page(client):

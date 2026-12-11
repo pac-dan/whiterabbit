@@ -1,4 +1,4 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}404 ? Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">404 / MOMENTUM CREW</p><h1>Off the trail.</h1><section class="workflow-panel"><p>We could not find that page. Head back to the mountain or explore our sessions.</p><a class="exp-button" href="{{ url_for('main.index') }}">Back home ?</a><a class="ap-text-link" href="{{ url_for('main.contact') }}">Contact the team</a></section>{% endblock %}
+{% block workflow %}<p class="look-label">Page not found</p><h1>Off the trail.</h1><section class="workflow-panel"><p>We could not find that page. Head back to the mountain, or come for coffee.</p><a class="exp-button" href="{{ url_for('main.index') }}">Back home ?</a><a class="ap-text-link" href="{{ url_for('main.contact') }}">Contact the team</a></section>{% endblock %}

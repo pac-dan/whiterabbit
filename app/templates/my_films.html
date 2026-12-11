@@ -21,7 +21,7 @@
 {% for link in item.files %}<p><a class="ap-text-link" href="{{ link }}" rel="noopener">Open your photos and files {{ loop.index if item.files|length > 1 }} ↗</a></p>{% endfor %}
 {% else %}<p>Your films are not ready yet. We will email you when they are.</p>{% endif %}
 </section>
-{% else %}<section class="workflow-panel"><p>No bookings under this email yet.</p><a class="exp-button" href="{{ url_for('main.packages') }}">See film days</a></section>
+{% else %}<section class="workflow-panel"><p>No bookings under this email yet.</p><a class="exp-button" href="{{ url_for('main.contact') }}">Ask us about a film day</a></section>
 {% endfor %}
 <form method="post" action="{{ url_for('main.my_films_out') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ap-text-link" style="background:none;border:0;cursor:pointer">Sign out</button></form>
 {% endif %}

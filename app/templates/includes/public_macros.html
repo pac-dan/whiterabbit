@@ -1,4 +1,5 @@
-{% macro eyebrow(number, label) -%}<p class="ap-eyebrow"><span>{{ number }}</span><span class="ap-rule"></span>{{ label }}</p>{%- endmacro %}
+{# The small label over a heading. The first argument was a page number; it is no longer shown. #}
+{% macro eyebrow(number, label) -%}<p class="look-label">{{ label }}</p>{%- endmacro %}
 {% macro video_card(video, index=0) %}
 {% set media = public_video_media(video, index) %}
 <article class="film-card" data-video-id="{{ video.id }}">
@@ -11,6 +12,7 @@
  <div class="film-copy"><h3><a href="{{ url_for('main.video_detail', video_id=video.id) }}">{{ video.title }}</a></h3><p>{{ video.style_tag or 'Snowboarding' }} <span>/</span> {{ video.rider_level or 'Every rider' }}</p></div>
 </article>
 {% endmacro %}
-{% macro closing(title='Your next run. On film.', description='You ride. We take care of the memories.') %}
-<section class="ap-closing"><div><p class="ap-eyebrow">THE MOUNTAIN IS CALLING</p><h2>{{ title }}</h2><p>{{ description }}</p></div><a class="exp-button" href="{{ url_for('main.packages') }}">Find your session</a></section>
+{# Every page ends the way the homepage does: the question, and the one button. #}
+{% macro closing() %}
+<section class="ap-closing" data-look-closing><div><p class="look-label">{{ experience_content.finale.label }}</p><h2>{{ experience_content.finale.headline }}</h2><p>{{ experience_content.finale.subline }}</p></div><a class="exp-button" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }}</a></section>
 {% endmacro %}

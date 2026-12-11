@@ -149,7 +149,7 @@
  </div>
  <nav class="flow-progress" aria-label="Journey chapters">{% for chapter in experience.chapters %}<button type="button" data-go-chapter="{{ loop.index0 }}" aria-label="Go to {{ chapter }}"><span>{{ '%02d'|format(loop.index) }}</span></button>{% endfor %}</nav>
  <div class="flow-status"><span id="chapter-status">THE OPENING</span><button id="static-toggle" type="button">Still View</button><button id="play-descent" type="button" hidden>Play the descent</button></div>
- {% if not experience.showcase %}<canvas id="look-snow" class="look-snow" aria-hidden="true" hidden></canvas><button type="button" id="look-snow-toggle" class="look-snow-toggle" aria-pressed="false" data-on="{{ experience.look.snow_on }}" data-off="{{ experience.look.snow_off }}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v20M3.300 7l17.400 10M3.300 17 20.700 7M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500M3 11l3.300.800L5.500 8.500M21 13l-3.300-.800.800 3.300M3 13l3.300-.800-.800 3.300M21 11l-3.300.800.800-3.300"/></svg><span>{{ experience.look.snow_on }}</span></button>{% endif %}
+ {% if not experience.showcase %}{% include 'includes/look_snow.html' %}{% endif %}
  <p class="terrain-credit">Film: Momentum Crew, on the mountain in Bansko.</p>
  <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-dialog-title"><div class="film-dialog-head"><h2 id="film-dialog-title">Your film</h2><button type="button" id="close-film" aria-label="Close film">Close ×</button></div><div id="film-player"></div><p><a id="film-source-link" href="{{ url_for('main.gallery') }}">View film details {{ arrow() }}</a></p></dialog>
 </div>

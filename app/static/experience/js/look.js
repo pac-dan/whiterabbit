@@ -5,19 +5,32 @@ const root=document.documentElement;
 const calm=matchMedia('(prefers-reduced-motion: reduce)');
 
 // Split a heading into words and letters. Screen readers get the plain sentence.
+// A heading may hold line breaks; anything richer (a link, a name from the database
+// with markup) is left alone.
 function split(heading){
- const text=heading.textContent.replace(/\s+/g,' ').trim();let c=0;
- heading.setAttribute('aria-label',text);heading.textContent='';
- text.split(' ').forEach((word,i,all)=>{
-  const w=document.createElement('span');w.className='look-w';w.setAttribute('aria-hidden','true');
-  for(const letter of word){const ch=document.createElement('span');ch.className='look-ch';ch.style.setProperty('--c',c++);ch.textContent=letter;w.append(ch);}
-  heading.append(w);if(i<all.length-1)heading.append(' ');
+ if([...heading.children].some(el=>el.tagName!=='BR'))return false;
+ const lines=[''];heading.childNodes.forEach(n=>{if(n.nodeName==='BR')lines.push('');else lines[lines.length-1]+=n.textContent;});
+ const clean=lines.map(l=>l.replace(/\s+/g,' ').trim()).filter(Boolean);if(!clean.length)return false;
+ let c=0;heading.setAttribute('aria-label',clean.join(' '));heading.textContent='';
+ clean.forEach((line,n)=>{
+  line.split(' ').forEach((word,i,all)=>{
+   const w=document.createElement('span');w.className='look-w';w.setAttribute('aria-hidden','true');
+   for(const letter of word){const ch=document.createElement('span');ch.className='look-ch';ch.style.setProperty('--c',c++);ch.textContent=letter;w.append(ch);}
+   heading.append(w);if(i<all.length-1)heading.append(' ');
+  });
+  if(n<clean.length-1)heading.append(document.createElement('br'));
  });
+ return true;
 }
 
+// On the inner pages the headings are not marked one by one: the page title, each
+// section heading and the closing question all arrive the same way.
+const EVERY_PAGE='.alpine-main h1,.alpine-main .ap-section-head h2,.alpine-main .story-copy h2,.alpine-main .ap-closing h2,.alpine-main .ap-empty h2';
+
 function reveals(){
- const headings=[...document.querySelectorAll('[data-look-split]')],wipes=[...document.querySelectorAll('[data-look-wipe]')];
- headings.forEach(split);root.classList.add('look-js');
+ document.querySelectorAll(EVERY_PAGE).forEach(h=>h.setAttribute('data-look-split',''));
+ const headings=[...document.querySelectorAll('[data-look-split]')].filter(h=>split(h)||(h.removeAttribute('data-look-split'),false)),wipes=[...document.querySelectorAll('[data-look-wipe]')];
+ root.classList.add('look-js');
  // Shown when it comes on screen. A jump (a link to #ride, the End key) can carry the page
  // straight past something without it ever being on screen, so anything left above is shown too.
  const pending=new Set([...headings,...wipes]);let queued=false;

@@ -40,7 +40,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {% endif %}
     <!-- Font Awesome -->
@@ -50,7 +50,7 @@
     {% block core_css %}<link rel="stylesheet" href="/static/css/style.css?v=enhanced12345">{% endblock %}
 
     {% block extra_css %}{% endblock %}
-    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-6') }}">{% endif %}
+    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-7') }}">{% endif %}
 </head>
 <body{% if experience or alpine_page %} class="experience-page{% if alpine_page %} alpine-page{% endif %}"{% endif %}>
 
@@ -63,7 +63,7 @@
                 <div class="flex items-center flex-shrink-0">
                     <a href="{{ url_for('main.index') }}" class="flex items-center">
                         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Momentum Crew" class="navbar-logo">
-                        <span class="text-sm sm:text-base lg:text-lg font-bold text-white tracking-wider" style="font-family: 'Orbitron', sans-serif;">MOMENTUMCREW</span>
+                        <span class="text-sm sm:text-base lg:text-lg font-bold text-white tracking-wider" style="font-family: 'Montserrat', sans-serif;">MOMENTUMCREW</span>
                     </a>
                 </div>
 
@@ -186,14 +186,13 @@
                         <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <span class="break-all">{{ support_email }}</span></li>
                         <li><i class="fas fa-phone mr-2"></i> +353 873 684 392</li>
                         <li><i class="fas fa-map-marker-alt mr-2"></i> Bansko, Bulgaria</li>
-                        {% if not showcase %}<li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>{% endif %}
                     </ul>
                 </div>
 
                 <!-- Newsletter -->
                 <div>
                     <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Stay Updated</h3>
-                    <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-4">Get the latest videos and deals</p>
+                    <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-4">New films and news from the crew</p>
                     <form method="POST" action="{{ url_for('main.newsletter_subscribe') }}" class="flex">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <input type="email" name="email" aria-label="Newsletter email address" maxlength="120" placeholder="Your email" required class="flex-1 px-3 sm:px-4 py-2 text-sm sm:text-base rounded-l-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]">
