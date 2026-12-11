@@ -1,0 +1,49 @@
+from app import db
+from app.utils.clock import utc_now
+
+
+class MapSpot(db.Model):
+    """A named place on the mountain map with a clip. Whoever has the newest clip holds it."""
+
+    __tablename__ = 'map_spots'
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(80), nullable=False)
+    lat = db.Column(db.Float, nullable=False)
+    lon = db.Column(db.Float, nullable=False)
+    sponsor_name = db.Column(db.String(80), nullable=True)
+    sponsor_url = db.Column(db.String(300), nullable=True)
+    is_live = db.Column(db.Boolean, nullable=False, default=True)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    clips = db.relationship('SpotClip', backref='spot', cascade='all, delete-orphan',
+                            order_by='SpotClip.id.desc()', lazy='selectin')
+
+    @property
+    def holder(self):
+        """The newest clip: its rider holds the spot."""
+        return self.clips[0] if self.clips else None
+
+    def public(self):
+        clip = lambda c: {'rider': c.rider, 'trick': c.trick or '', 'video': c.youtube_id,
+                          'when': c.created_at.strftime('%d %b %Y') if c.created_at else ''}
+        return {'id': self.id, 'name': self.name, 'lat': self.lat, 'lon': self.lon,
+                'sponsor': self.sponsor_name or '', 'sponsorUrl': self.sponsor_url or '',
+                'clips': [clip(c) for c in self.clips]}
+
+    @staticmethod
+    def live():
+        return [s for s in MapSpot.query.filter_by(is_live=True).order_by(MapSpot.id).all() if s.clips]
+
+
+class SpotClip(db.Model):
+    """One rider's clip at a spot. Older clips stay as the spot's history."""
+
+    __tablename__ = 'spot_clips'
+
+    id = db.Column(db.Integer, primary_key=True)
+    spot_id = db.Column(db.Integer, db.ForeignKey('map_spots.id'), nullable=False, index=True)
+    rider = db.Column(db.String(80), nullable=False)
+    trick = db.Column(db.String(120), nullable=True)
+    youtube_id = db.Column(db.String(11), nullable=False)
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
