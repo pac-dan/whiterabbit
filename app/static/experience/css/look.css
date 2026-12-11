@@ -7,7 +7,8 @@
 .flow-site .exp-counter,.flow-site .flow-progress button{font-family:Montserrat,sans-serif;font-weight:700;font-variant-numeric:tabular-nums}
 
 /* The small label over a headline. */
-.look-label{margin:0 0 18px;font:800 .78rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffc46b}
+/* Written against .flow-site p so a section's own paragraph rule cannot repaint it. */
+.flow-site p.look-label{margin:0 0 18px;max-width:none;font:800 .78rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffc46b}
 .flow-site h2[data-look-split]{font-size:clamp(2.7rem,6.4vw,5.8rem);line-height:.94;letter-spacing:-.045em;text-transform:none;text-wrap:balance;max-width:12ch}
 .flow-close h2[data-look-split]{background:none;-webkit-background-clip:border-box;background-clip:border-box;color:#edf5fa;text-transform:none;max-width:10ch}
 .flow-films .flow-section-head h2[data-look-split]{max-width:14ch}
