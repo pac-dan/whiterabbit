@@ -163,7 +163,7 @@
 
                 <!-- Quick Links -->
                 <div>
-                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Pages</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
                         {% if has_films %}<li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>{% endif %}
@@ -191,7 +191,7 @@
 
                 <!-- Newsletter -->
                 <div>
-                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Stay Updated</h3>
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Crew news</h3>
                     <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-4">New films and news from the crew</p>
                     <form method="POST" action="{{ url_for('main.newsletter_subscribe') }}" class="flex">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>

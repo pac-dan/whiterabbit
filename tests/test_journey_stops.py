@@ -2,16 +2,19 @@
 from app.experience.content import EXPERIENCE
 
 EXPECTED = [
-    ('arriving', 'Meet'),
-    ('top', 'The top'),
-    ('run', 'The run'),
-    ('book', 'Last run'),
+    ('coffee', 'Coffee'),
+    ('ride', 'Ride'),
+    ('film', 'Film'),
+    ('meet-up', 'Meet up'),
+    ('music', 'Music'),
 ]
+# One word and one line per stop (Dan, 11 Dec 2026): the day, said over the film.
 CARDS = [
-    ('Ride with the crew.', 'Meet at Sky Bansko. Head up together.'),
-    ('Pick your line.', 'The whole mountain opens up. Ride at your own pace.'),
-    ('Want it on film?', 'We ride behind you with the camera.'),
-    ('Take the day home.', 'Last run down to town. The crew is at Tipsy Bar.'),
+    ('Coffee', 'At Sky Bansko. Meet the crew and whoever is riding.'),
+    ('Ride', 'Head up together. Free, with your own lift pass.'),
+    ('Film', 'On a film day we follow your runs with the camera.'),
+    ('Meet up', 'Last run, then drinks with the crew at Tipsy Bar.'),
+    ('Music', 'Live music and an open mic at Sky Bansko and Tipsy Bar.'),
 ]
 STOP_FIELDS = {'id', 'title', 'lines', 'map_label', 'clip'}
 CLIP_FIELDS = {'src', 'mobile_src', 'poster', 'start', 'end', 'standin'}
@@ -51,6 +54,9 @@ def test_stop_ids_are_unique():
     assert len(ids) == len(set(ids))
 
 
-def test_run_stop_has_the_longest_clip():
-    lengths = {s['id']: s['clip']['end'] - s['clip']['start'] for s in stops()}
-    assert max(lengths, key=lengths.get) == 'run'
+def test_clips_run_in_film_order_without_overlap():
+    clips = [s['clip'] for s in stops()]
+    assert all(c['start'] < c['end'] for c in clips)
+    assert all(a['end'] < b['start'] for a, b in zip(clips, clips[1:]))
+    # The whole 21 second film is used, start to finish.
+    assert clips[0]['start'] < 0.1 and clips[-1]['end'] > 21

@@ -56,7 +56,9 @@ function snow(){
  addEventListener('resize',()=>{if(on)size();});
  document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(frame);if(on&&!document.hidden){last=performance.now();frame=requestAnimationFrame(draw);}});
  // The opening scene already has its own snow and its own buttons; the button waits below it.
- if(hero)new IntersectionObserver(([e])=>button.classList.toggle('is-tucked',e.isIntersecting&&!on),{threshold:.05}).observe(hero);
+ // On a phone it also steps aside while the form is on screen, so it never sits on a field.
+ const aside=[hero,matchMedia('(max-width:767px)').matches&&document.getElementById('ride-form')].filter(Boolean),seen=new Set();
+ if(aside.length){const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));button.classList.toggle('is-tucked',seen.size>0&&!on);},{threshold:.05});aside.forEach(el=>io.observe(el));}
 }
 
 if(!calm.matches){reveals();snow();}

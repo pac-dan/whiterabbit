@@ -108,13 +108,15 @@ def test_headings_close_on_a_question(home):
 
 def test_proof_row_has_four_facts_and_the_coordinates(home):
     html = home['html']
-    block = html[html.index('id="look-proof"'):html.index('class="day-clock"')]
+    block = html[html.index('id="look-proof"'):html.index('id="ride"')]
     facts = re.findall(r'<li><strong>([^<]+)</strong><span>([^<]+)</span></li>', block)
     assert len(facts) == 4, facts
     assert all(big.strip() and small.strip() for big, small in facts)
-    assert re.search(r'41\S* 50\S* N, 23\S* 29\S* E', unescape(block)), block
-    # Inside the pinned opening scene, so it is on the first screen.
-    assert html.index('class="day-pin"') < html.index('id="look-proof"') < html.index('id="journey"')
+    # The coordinates are the small label over the hero headline.
+    hero = html[html.index('id="summit"'):html.index('id="journey"')]
+    assert re.search(r'41\S* 50\S* N, 23\S* 29\S* E', unescape(hero)), hero
+    # The facts have their own band, straight after the film and before the form.
+    assert html.index('id="journey"') < html.index('id="look-proof"') < html.index('id="ride"')
 
 
 def test_section_pattern_label_headline_two_sentences(home):
