@@ -219,9 +219,11 @@ def mountain_map():
     spot = CrewSpot.current()
     if spot and spot.run_ref not in data.run_refs():
         spot = None
-    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-1')
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-2')
     config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
-              'heights': static('bansko-height-256.bin'),
+              'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
+              'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
+              'forest': static('bansko-forest.png'), 'places': static('bansko-places.json'),
               'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
     return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
                            credit=data.map_data()['credit'])
