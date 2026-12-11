@@ -166,7 +166,6 @@
                     <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
-                        {% if not showcase %}<li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>{% endif %}
                         {% if has_films %}<li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>{% endif %}
                         {% if not showcase %}<li><a href="{{ url_for('main.partners') }}" class="hover:text-white transition">For Bansko businesses</a></li>{% endif %}
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>

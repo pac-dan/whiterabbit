@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-4'
+VERSION = 'crew-5'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -34,8 +34,8 @@ EXPERIENCE = {
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
                       'poster': 'experience/media/crew-stop-1.webp',
                       'start': 0.04, 'end': 3.44, 'standin': False}},
-            {'id': 'top', 'title': 'The whole mountain opens up.',
-             'lines': ['Pick your own line. Ride at your own pace.'], 'map_label': 'The top',
+            {'id': 'top', 'title': 'Pick your line.',
+             'lines': ['The whole mountain opens up. Ride at your own pace.'], 'map_label': 'The top',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
                       'poster': 'experience/media/crew-stop-4.webp',
                       'start': 7.29, 'end': 11.09, 'standin': False}},
@@ -45,8 +45,7 @@ EXPERIENCE = {
                       'poster': 'experience/media/crew-stop-5.webp',
                       'start': 11.19, 'end': 15.19, 'standin': False}},
             {'id': 'book', 'title': 'Take the day home.',
-             'lines': ['Book a film day.'], 'map_label': 'Film day',
-             'button': 'See packages', 'packages': True,
+             'lines': ['Last run down to town. The crew is at Tipsy Bar.'], 'map_label': 'Last run',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
                       'poster': 'experience/media/crew-stop-7.webp',
                       'start': 17.29, 'end': 21.09, 'standin': False}},
@@ -54,15 +53,22 @@ EXPERIENCE = {
     },
     'hero': {
         'headline': 'Coffee first. Then the mountain.',
-        'subline': 'Ride with the Bansko crew for free. Film days for when you want it on camera.',
+        'subline': 'Ride with the Bansko crew for free. Stay for the music at night.',
         'button': 'Ride with us', 'button_href': '#ride',
         'message_button': 'Message us',
         'background_video': {'type': 'video', 'src': None, 'poster': None},
+        # Four facts under the headline. Each one is already said elsewhere on the page.
+        # DRAFT: the owners swap in real numbers (mornings run, riders met) when they have them.
+        'proof': [{'big': 'Free', 'small': 'to ride with us'},
+                  {'big': 'Every morning', 'small': 'coffee at Sky Bansko'},
+                  {'big': '5', 'small': 'parts to the day'},
+                  {'big': '2', 'small': 'of us, Dan and Kevin'}],
+        'coordinates': '41\u00b0 50\u2032 N, 23\u00b0 29\u2032 E',
     },
     # The morning meetup: the way in to everything else. 'status' is shown under
     # the line; clear it ('') once the meetup runs every day.
-    'coffee': {'title': 'Ride with us.', 'place': 'Sky Bansko, every morning',
-               'line': 'Riding with the crew is free. Meet us for coffee, take the gondola up together and ride at your own pace. Bring your own lift pass.',
+    'coffee': {'label': 'Every morning', 'title': 'Ride with us.', 'place': 'Sky Bansko, every morning',
+               'line': 'Meet us for coffee, then take the gondola up together. Riding with the crew is free; bring your own lift pass.',
                'status': 'Some days we are filming, so the crew heads up without us. Tell us when you are in Bansko and we will send you the first morning.',
                'button': 'Ride with us', 'subject': 'Ride with us',
                'news': 'Send me crew news: meetups, music nights and new films.',
@@ -81,11 +87,11 @@ EXPERIENCE = {
                    'media': {'type': 'video', 'src': None}, 'link': None}
                   for i in range(1, 13)],
     },
-    'gates': {'title': 'Find your line.', 'media': [
+    'gates': {'title': 'Pick your line.', 'media': [
         {'type': 'image', 'src': f'experience/media/moments/moment-{i}.webp'} for i in (1, 3, 5)]},
     'portal': {'title': 'A run worth reliving.', 'media': {'type': 'image', 'src': None}},
-    'finale': {'headline': 'See you on the mountain.', 'button': 'Ride with us',
-               'subline': 'Riding with the crew is free. Bring your own lift pass.'},
+    'finale': {'label': 'Tomorrow', 'headline': 'Coffee tomorrow?', 'button': 'Ride with us',
+               'subline': 'Sky Bansko, every morning. Then the mountain.'},
     'arrival': {'headline': 'Back in Bansko.', 'subline': 'The run ends. The feeling stays.'},
     # One day with the crew, morning to night. DRAFT wording: the owners approve every line.
     'crew': {'title': 'One day with the crew.',
@@ -99,12 +105,12 @@ EXPERIENCE = {
                  {'when': 'Night', 'name': 'Music', 'line': 'Live music and an open mic at Sky Bansko and Tipsy Bar.'},
              ]},
     # Bansko businesses. Add {'name': ..., 'kind': ...} only once a business has agreed to be named.
-    'locals': {'title': 'Run a place in Bansko?',
+    'locals': {'label': 'For Bansko businesses', 'title': 'Run a place in Bansko?',
                'line': 'Our guests eat, drink and gear up somewhere every day. We would rather send them to you.',
                'button': 'Work with us',
                'partners': [{'name': 'Sky Bansko', 'kind': 'Coffee, food and live music'},
                             {'name': 'Tipsy Bar', 'kind': 'Live music'}]},
-    'films': {'title': 'Feel every turn.', 'subline': 'Real days on the mountain in Bansko.',
+    'films': {'label': 'The films', 'title': 'Watch a day with us.', 'subline': 'Real days on the mountain in Bansko.',
               'note': 'Moments from our own crew film. Client films join the collection as they are made.',
               'concept': {'title': 'A day with the crew', 'label': 'Momentum Crew film',
                           'poster': 'experience/media/crew-stop-1.webp',
@@ -117,13 +123,26 @@ EXPERIENCE = {
                   {'title': 'Last run', 'start': 18.4, 'poster': 'experience/media/moments/crew-moment-5.webp'},
               ],
               'missing_poster_label': 'Film preview unavailable'},
+    # The 3D map of the runs and lifts (the /map page), shown as a way in from the homepage.
+    'mountain': {'label': 'The mountain', 'title': 'Bansko, in 3D.',
+                 'line': 'Every run and lift on a map you can turn with your thumb. Tap Where am I to find yourself up there.',
+                 'button': 'Open the map', 'free': 'Free. No account. Runs in your browser.',
+                 'limit': 'Our own drawing from open map data. It is for finding your friends, not for safety.',
+                 'image': 'experience/media/bansko-map.webp'},
+    # DRAFT wording: Dan and Kevin rewrite this in their own words before it goes live.
+    'note': {'label': 'A note', 'title': 'From the two of us.',
+             'lines': ['We are Dan and Kevin, and Momentum Crew is the two of us. No office and no sales team.',
+                       'Most mornings we are at Sky Bansko with a coffee before the first lift. Come and say hello.'],
+             'signed': 'Dan and Kevin'},
+    # The loading count and the snow button. Both are skipped for visitors who ask for less motion.
+    'look': {'loader_word': 'Bansko', 'snow_on': 'Make it snow', 'snow_off': 'Stop the snow'},
     'labels': {'location': 'Bansko, Bulgaria', 'range': 'Pirin mountains',
                'scroll': 'Scroll to drop in', 'drop': 'Leave a little more than tracks.',
                'loading': 'Finding your line', 'placeholder': 'Footage slot',
                'empty_package': 'Package coming soon', 'empty_package_note': 'Something worth waiting for.',
                'empty_review': 'Your story starts on the mountain.',
                'collection_caption': 'A few seconds. A whole feeling.'},
-    'chapters': ['The opening', 'The day', 'The films', 'Packages', 'Ride with us'],
+    'chapters': ['The opening', 'The day', 'The films', 'The mountain', 'Coffee'],
 }
 
 

@@ -21,7 +21,8 @@ def test_homepage_empty_database(client):
     data = manifest(response)
     assert len(data['ring']['cards']) == 12
     assert data['packages'] == []
-    assert response.data.count(b'<h3>Package coming soon</h3>') == 3
+    # The public homepage sells nothing (Dan, 10 Dec 2026): no package cards, even empty ones.
+    assert response.data.count(b'<h3>Package coming soon</h3>') == 0
     # GAPS.md G-07: the old opening chapters became the one seven-stop journey section.
     assert response.data.count(b'data-chapter=') == 5
     assert response.data.count(b'data-stop=') == 4
@@ -128,13 +129,13 @@ def test_refinement_order_and_empty_film_collection(client):
     response = client.get('/')
     text = response.get_data(as_text=True)
     sections = re.findall(r'<section id="([^"]+)"[^>]*data-chapter=', text)
-    assert sections == ['summit', 'journey', 'ring', 'sessions', 'bansko']
+    assert sections == ['summit', 'journey', 'ring', 'mountain', 'bansko']
     data = manifest(response)
     assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 5
     assert data['films']['cards'][0]['concept'] is True
     assert 'Generated concept film' not in text
     assert 'id="hero-book"' in text
-    assert text.count('<canvas') == 1  # the snow in the day scene
+    assert text.count('<canvas') == 2  # the snow in the day scene, and the Make it snow button's
 
 
 def test_refinement_database_films_are_not_padded(client, sample_video):
@@ -192,6 +193,7 @@ def test_homepage_renders_seven_stops_in_order_with_cards_and_posters(client):
     assert len(posters) == 4
     for src in posters:
         assert client.get(src).status_code == 200, src
+    # The last stop is the last run, not a shop: no packages and no button on it.
     book = text.split('id="stop-book"', 1)[1].split('</article>', 1)[0]
-    assert 'href="/packages"' in book and 'See packages' in book
+    assert 'href="/packages"' not in book and 'See packages' not in book and 'exp-button' not in book
     assert 'aria-label="Your day in Bansko, in 4 stops"' in text

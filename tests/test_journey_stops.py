@@ -5,13 +5,13 @@ EXPECTED = [
     ('arriving', 'Meet'),
     ('top', 'The top'),
     ('run', 'The run'),
-    ('book', 'Film day'),
+    ('book', 'Last run'),
 ]
 CARDS = [
     ('Ride with the crew.', 'Meet at Sky Bansko. Head up together.'),
-    ('The whole mountain opens up.', 'Pick your own line. Ride at your own pace.'),
+    ('Pick your line.', 'The whole mountain opens up. Ride at your own pace.'),
     ('Want it on film?', 'We ride behind you with the camera.'),
-    ('Take the day home.', 'Book a film day.'),
+    ('Take the day home.', 'Last run down to town. The crew is at Tipsy Bar.'),
 ]
 STOP_FIELDS = {'id', 'title', 'lines', 'map_label', 'clip'}
 CLIP_FIELDS = {'src', 'mobile_src', 'poster', 'start', 'end', 'standin'}
@@ -42,7 +42,8 @@ def test_every_stop_has_every_field():
 
 def test_card_wording_matches_gaps_g04():
     assert [(s['title'], s['lines'][0]) for s in stops()] == CARDS
-    assert stops()[-1]['button'] == 'See packages'
+    # The public page sells nothing (Dan, 10 Dec 2026): no stop carries a button or a package list.
+    assert all('button' not in s and not s.get('packages') for s in stops())
 
 
 def test_stop_ids_are_unique():

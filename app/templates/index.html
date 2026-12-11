@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block page_title %}{% if experience.showcase %}Momentum Crew — Showcase{% else %}Momentum Crew | Bansko snowboard crew, films and live music{% endif %}{% endblock %}
-{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}A crew in Bansko. Ride with us for free, book a film day when you want it on camera, and join us for live music at night.{% endif %}{% endblock %}
+{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}A crew in Bansko. Meet us for morning coffee at Sky Bansko, ride with us for free, and join us for live music at night.{% endif %}{% endblock %}
 {% block core_css %}{% endblock %}
 {% block extra_css %}
 <link rel="preload" as="image" href="{{ url_for('static', filename=experience.journey.poster, v=experience_version) }}" fetchpriority="high">
@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/textures.css', v=experience_version) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/stops.css', v=experience_version) }}">
 <link rel="stylesheet" href="{{ url_for('static', filename='experience/css/crew.css', v=experience_version) }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='experience/css/look.css', v=experience_version) }}">
 {% endblock %}
 {# The showcase (GAPS.md G-10) has no navigation links and no Book button. #}
 {% block navigation %}{% if experience.showcase %}<a class="skip-link" href="#summit">Skip to content</a><nav class="exp-nav" aria-label="Main navigation" id="mainNav"><span class="exp-brand"><img src="{{ url_for('static', filename='images/logo.png') }}" alt=""><span>MOMENTUM<span class="brand-light">CREW</span></span></span></nav>{% else %}{% include 'includes/alpine_nav.html' %}{% endif %}{% endblock %}
@@ -24,6 +25,7 @@
   <div class="flow-shade"></div><div class="flow-town-shade"></div>
  </div>
  <div id="exp-loader" hidden></div>
+ {% if not experience.showcase %}<div id="look-loader" class="look-loader" hidden aria-hidden="true"><span class="look-loader-word">{{ experience.look.loader_word }}</span><span class="look-loader-count"><span id="look-count">0</span>%</span></div><script src="{{ url_for('static', filename='experience/js/look-boot.js', v=experience_version) }}"></script>{% endif %}
  <div id="exp-track" class="flow-track">
   {% if experience.showcase %}
   <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
@@ -47,6 +49,7 @@
      <ol class="day-parts">{% for item in experience.crew['items'] %}<li data-day-part="{{ loop.index0 }}"{% if loop.first %} class="is-now"{% endif %}><span class="day-when">{{ item.when }}</span><h3>{{ item.name }}</h3><p>{{ item.line }}</p></li>{% endfor %}</ol>
      <div class="hero-actions day-actions"><a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a></div>
     </div>
+    <div class="look-proof" id="look-proof"><p class="look-place">{{ experience.labels.location }} <span>{{ experience.hero.coordinates }}</span></p><ul>{% for fact in experience.hero.proof %}<li><strong>{{ fact.big }}</strong><span>{{ fact.small }}</span></li>{% endfor %}</ul></div>
     <p class="day-clock" aria-hidden="true"><span id="day-clock">07:30</span></p>
     <ul class="day-dots" aria-hidden="true">{% for item in experience.crew['items'] %}<li></li>{% endfor %}</ul>
    </div>
@@ -81,9 +84,10 @@
    {% endfor %}
    </section>
    {% if not experience.showcase %}
-   <section id="ride" class="flow-section coffee" aria-labelledby="coffee-title">
+   <section id="ride" class="flow-section coffee" data-look-section aria-labelledby="coffee-title">
    <div class="coffee-copy">
-    <h2 id="coffee-title">{{ experience.coffee.title }}</h2>
+    <p class="look-label">{{ experience.coffee.label }}</p>
+    <h2 id="coffee-title" data-look-split>{{ experience.coffee.title }}</h2>
     <p class="coffee-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.500 15.400 12 21 12 21Z"/><circle cx="12" cy="10.500" r="2.300"/></svg>{{ experience.coffee.place }}</p>
     <p class="coffee-line">{{ experience.coffee.line }}</p>
     {% if experience.coffee.status %}<p class="coffee-status">{{ experience.coffee.status }}</p>{% endif %}
@@ -99,11 +103,11 @@
     </form>
     {% endif %}
    </div>
-   <figure class="coffee-photo"><img src="{{ media_url(experience.coffee.image) }}" alt="A snowboarder at the top of the lift in Bansko" loading="lazy" decoding="async" width="1600" height="900"></figure>
+   <figure class="coffee-photo" data-look-wipe><img src="{{ media_url(experience.coffee.image) }}" alt="A snowboarder at the top of the lift in Bansko" loading="lazy" decoding="async" width="1600" height="900"></figure>
   </section>
    {% endif %}
-   <section id="ring" class="flow-section flow-films{% if experience.films.cards and experience.films.cards[0].concept %} is-concept{% endif %}" data-chapter="3" aria-labelledby="ring-title">
-   <div class="flow-section-head"><div><h2 id="ring-title">{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
+   <section id="ring" class="flow-section flow-films{% if experience.films.cards and experience.films.cards[0].concept %} is-concept{% endif %}" data-chapter="3" data-look-section aria-labelledby="ring-title">
+   <div class="flow-section-head"><div><p class="look-label">{{ experience.films.label }}</p><h2 id="ring-title" data-look-split>{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
    <div class="floating-gallery" id="floating-gallery" role="region" aria-roledescription="carousel" aria-label="Film selection">
     <div class="film-stage" id="film-stage">
      {% for card in experience.films.cards %}
@@ -125,25 +129,30 @@
    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>
   </section>
   {% if not experience.showcase %}
-  <section id="sessions" class="flow-section flow-sessions" data-chapter="4" aria-labelledby="sessions-title">
-   <div class="flow-section-head"><div><h2 id="sessions-title">{{ experience.gates.title }}</h2></div><p>Three ways to get a film of your riding.</p></div>
-   <div class="flow-packages">{% for p in experience.packages %}<article class="flow-package" data-package="{{ loop.index0 }}"><div class="session-visual"><img src="{{ media_url(experience.gates.media[loop.index0 % 3].src) }}" alt="" loading="lazy" decoding="async" width="480" height="720"></div><h3>{{ p.name }}</h3>{% if prices_on_request %}<p class="exp-price exp-price-ask">Price on request <span>/ {{ p.duration_text }}</span></p>{% else %}<p class="exp-price">€{{ '%.2f'|format(p.price) }} <span>/ {{ p.duration_text }}</span></p>{% endif %}<ul>{% for f in p.features %}<li>{{ f }}</li>{% endfor %}</ul><a class="exp-button" href="{{ p.link }}">See {{ p.name }}</a></article>{% else %}{% for i in range(3) %}<article class="flow-package" data-package="{{ i }}"><span class="exp-eyebrow">SESSION 0{{ i+1 }}</span><h3>{{ experience.labels.empty_package }}</h3><p>{{ experience.labels.empty_package_note }}</p><a class="flow-text-link" href="{{ url_for('main.contact') }}">Get in touch {{ arrow() }}</a></article>{% endfor %}{% endfor %}</div>
-   </section>
-   <section id="locals" class="flow-section flow-locals" aria-labelledby="locals-title">
-    <div class="locals-copy"><h2 id="locals-title">{{ experience.locals.title }}</h2><p>{{ experience.locals.line }}</p><a class="exp-button exp-button-quiet" href="{{ url_for('main.partners') }}">{{ experience.locals.button }}</a></div>
+  <section id="mountain" class="flow-section look-mountain" data-chapter="4" data-look-section aria-labelledby="mountain-title">
+   <div class="look-mountain-copy"><p class="look-label">{{ experience.mountain.label }}</p><h2 id="mountain-title" data-look-split>{{ experience.mountain.title }}</h2><p class="look-line">{{ experience.mountain.line }}</p><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><p class="look-free">{{ experience.mountain.free }}</p></div>
+   <figure class="look-mountain-map" data-look-wipe><a href="{{ url_for('main.mountain_map') }}" aria-label="{{ experience.mountain.button }}"><img src="{{ media_url(experience.mountain.image) }}" alt="A 3D model of the Bansko mountain with every run drawn in its colour and marked with its number" loading="lazy" decoding="async" width="1600" height="936"></a><figcaption>{{ experience.mountain.limit }}</figcaption></figure>
+  </section>
+   <section id="locals" class="flow-section flow-locals" data-look-section aria-labelledby="locals-title">
+    <div class="locals-copy"><p class="look-label">{{ experience.locals.label }}</p><h2 id="locals-title" data-look-split>{{ experience.locals.title }}</h2><p>{{ experience.locals.line }}</p><a class="exp-button exp-button-quiet" href="{{ url_for('main.partners') }}">{{ experience.locals.button }}</a></div>
     {% if experience.locals.partners %}<ul class="locals-list" aria-label="Bansko businesses we work with">{% for partner in experience.locals.partners %}<li><strong>{{ partner.name }}</strong><span>{{ partner.kind }}</span></li>{% endfor %}</ul>{% endif %}
    </section>
-   <section id="bansko" class="flow-section flow-close" data-chapter="5" aria-labelledby="finale-title">
-   <div><h2 id="finale-title">{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#ride">{{ experience.finale.button }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
+   <section id="note" class="flow-section look-note" data-look-section aria-labelledby="note-title">
+    <div class="look-note-copy"><p class="look-label">{{ experience.note.label }}</p><h2 id="note-title" data-look-split>{{ experience.note.title }}</h2></div>
+    <div class="look-note-body">{% for line in experience.note.lines %}<p>{{ line }}</p>{% endfor %}<p class="look-signed">{{ experience.note.signed }}</p></div>
+   </section>
+   <section id="bansko" class="flow-section flow-close" data-chapter="5" data-look-section aria-labelledby="finale-title">
+   <div><p class="look-label">{{ experience.finale.label }}</p><h2 id="finale-title" data-look-split>{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#ride">{{ experience.finale.button }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
    {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
   </section>
   {% endif %}
  </div>
  <nav class="flow-progress" aria-label="Journey chapters">{% for chapter in experience.chapters %}<button type="button" data-go-chapter="{{ loop.index0 }}" aria-label="Go to {{ chapter }}"><span>{{ '%02d'|format(loop.index) }}</span></button>{% endfor %}</nav>
  <div class="flow-status"><span id="chapter-status">THE OPENING</span><button id="static-toggle" type="button">Still View</button><button id="play-descent" type="button" hidden>Play the descent</button></div>
+ {% if not experience.showcase %}<canvas id="look-snow" class="look-snow" aria-hidden="true" hidden></canvas><button type="button" id="look-snow-toggle" class="look-snow-toggle" aria-pressed="false" data-on="{{ experience.look.snow_on }}" data-off="{{ experience.look.snow_off }}" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 2v20M3.300 7l17.400 10M3.300 17 20.700 7M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500M3 11l3.300.800L5.500 8.500M21 13l-3.300-.800.800 3.300M3 13l3.300-.800-.800 3.300M21 11l-3.300.800.800-3.300"/></svg><span>{{ experience.look.snow_on }}</span></button>{% endif %}
  <p class="terrain-credit">Film: Momentum Crew, on the mountain in Bansko.</p>
  <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-dialog-title"><div class="film-dialog-head"><h2 id="film-dialog-title">Your film</h2><button type="button" id="close-film" aria-label="Close film">Close ×</button></div><div id="film-player"></div><p><a id="film-source-link" href="{{ url_for('main.gallery') }}">View film details {{ arrow() }}</a></p></dialog>
 </div>
 <script type="application/json" id="experience-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ experience|tojson }}</script>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{{ url_for('static', filename='experience/js/main.js', v=experience_version) }}"></script>{% endblock %}
+{% block extra_js %}<script type="module" src="{{ url_for('static', filename='experience/js/main.js', v=experience_version) }}"></script>{% if not experience.showcase %}<script type="module" src="{{ url_for('static', filename='experience/js/look.js', v=experience_version) }}"></script>{% endif %}{% endblock %}
