@@ -11,3 +11,4 @@ from .sticker_scan import StickerScan
 
 __all__ = ['User', 'Package', 'Booking', 'Video', 'Testimonial', 'Newsletter', 'Waiver', 'PublicBooking', 'PublicBookingWaiver', 'StickerScan']
 from .crew_spot import CrewSpot
+from .map_spot import MapSpot, SpotClip

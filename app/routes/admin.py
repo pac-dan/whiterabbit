@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app
+from flask import Blueprint, render_template, redirect, url_for, flash, request, jsonify, current_app, abort
 from flask_login import login_required, current_user
 from functools import wraps
 from app import db
@@ -206,6 +206,79 @@ def crew_spot():
         flash('Crew spot saved.' if row.run_ref else 'Crew spot cleared.', 'success')
         return redirect(url_for('admin.crew_spot'))
     return render_template('admin/crew_spot.html', spot=row, runs=data.runs())
+
+
+@admin_bp.route('/spots', methods=['GET', 'POST'])
+@admin_bp.route('/spots/<int:spot_id>', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def spots(spot_id=None):
+    """Named places on the mountain map, each with a rider's clip. Staff add every one."""
+    from app.models.map_spot import MapSpot, SpotClip
+    from app.services import mountain_map as data
+    from app.services.guest_films import youtube_id
+    spot = db.session.get(MapSpot, spot_id) if spot_id else None
+    if spot_id and not spot:
+        abort(404)
+    form = request.form
+    text = lambda key, size: form.get(key, '').strip()[:size]
+    link = lambda key: text(key, 300) if text(key, 300).startswith(('https://', 'http://')) else None
+
+    def clip_from_form():
+        video = youtube_id(form.get('video', '').strip())
+        if not (video and text('rider', 80)):
+            flash('That needs a rider and a YouTube link (youtube.com or youtu.be).', 'danger')
+            return None
+        return SpotClip(rider=text('rider', 80), trick=text('trick', 120) or None, youtube_id=video)
+
+    if request.method == 'POST':
+        action = form.get('action')
+        if action == 'new':
+            try:
+                lat, lon = float(form.get('lat', '')), float(form.get('lon', ''))
+            except ValueError:
+                return redirect(url_for('admin.spots'))
+            clip = clip_from_form()
+            if not (clip and text('name', 80) and data.on_the_map(lon, lat)):
+                if clip:
+                    flash('That needs a name and a place on the map.', 'danger')
+                return redirect(url_for('admin.spots', lat=lat, lon=lon))
+            spot = MapSpot(name=text('name', 80), lat=lat, lon=lon, sponsor_name=text('sponsor_name', 80) or None,
+                           sponsor_url=link('sponsor_url'), clips=[clip])
+            db.session.add(spot)
+            db.session.commit()
+            flash(f'{spot.name} is on the map.', 'success')
+        elif spot and action == 'save':
+            spot.name = text('name', 80) or spot.name
+            spot.sponsor_name, spot.sponsor_url = text('sponsor_name', 80) or None, link('sponsor_url')
+            spot.is_live = form.get('is_live') == 'yes'
+            db.session.commit()
+            flash('Spot saved.', 'success')
+        elif spot and action == 'clip':
+            clip = clip_from_form()
+            if clip:
+                clip.spot = spot
+                db.session.add(clip)
+                db.session.commit()
+                flash(f'{clip.rider} now holds {spot.name}.', 'success')
+        elif spot and action == 'drop-clip':
+            clip = db.session.get(SpotClip, form.get('clip_id', type=int) or 0)
+            if clip and clip.spot_id == spot.id:
+                db.session.delete(clip)
+                db.session.commit()
+                flash('Clip removed.', 'success')
+        elif spot and action == 'delete' and form.get('sure') == 'yes':
+            db.session.delete(spot)
+            db.session.commit()
+            flash('Spot removed.', 'success')
+            return redirect(url_for('admin.spots'))
+        return redirect(url_for('admin.spots', spot_id=spot.id) if spot else url_for('admin.spots'))
+    place = None
+    lat, lon = request.args.get('lat', type=float), request.args.get('lon', type=float)
+    if not spot and lat is not None and lon is not None and data.on_the_map(lon, lat):
+        place = {'lat': lat, 'lon': lon, 'words': request.args.get('near', '')[:160] or f'{lat:.5f}, {lon:.5f}.'}
+    return render_template('admin/spots.html', spot=spot, place=place,
+                           spots=MapSpot.query.order_by(MapSpot.id.desc()).all())
 
 
 def _guest_link(booking):

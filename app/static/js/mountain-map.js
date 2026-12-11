@@ -72,8 +72,36 @@ function select(ref, fly = true) {
    <div><dt>Drop</dt><dd>${run.topM - run.bottomM} m (${run.topM} m down to ${run.bottomM} m)</dd></div>
    <div><dt>Lift to the top</dt><dd>${run.lift || 'Ride in from the run above'}</dd></div></dl>`;
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === ref)));
+  document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   view?.highlight(run, fly);
 }
+// ---- spots: a named place with a rider's clip; the newest clip holds the spot ----
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const spots = cfg.spots || [], spotById = Object.fromEntries(spots.map(s => [String(s.id), s]));
+function openSpot(id, fly = true, note = '') {
+  const s = spotById[id]; if (!s) return;
+  const [now, ...old] = s.clips, by = s.sponsor ? ` Brought to you by ${s.sponsorUrl ? `<a href="${esc(s.sponsorUrl)}" target="_blank" rel="noopener sponsored">${esc(s.sponsor)}</a>` : esc(s.sponsor)}.` : '';
+  selected = null; panel.hidden = false;
+  panel.innerHTML = `<p class="map-run-tag map-spot-tag">Spot</p><h2>${esc(s.name)}</h2>${note ? `<p class="map-spot-note">${note}</p>` : ''}
+   <p class="map-spot-holder">Held by <strong>${esc(now.rider)}</strong>${now.trick ? `: ${esc(now.trick)}` : ''}.${by}</p>
+   <div class="map-clip"><iframe src="https://www.youtube-nocookie.com/embed/${esc(now.video)}" title="${esc(now.rider)} at ${esc(s.name)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+   ${old.length ? `<h3>Who held it before</h3><ul class="map-spot-past">${old.map(c => `<li><a href="https://youtu.be/${esc(c.video)}" target="_blank" rel="noopener">${esc(c.rider)}${c.trick ? `, ${esc(c.trick)}` : ''}</a></li>`).join('')}</ul>` : ''}`;
+  const claim = $('map-claim')?.content.cloneNode(true);
+  if (claim) { claim.querySelector('form').action = cfg.claim.replace('/0/', `/${s.id}/`); panel.append(claim); }
+  document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spot === String(id))));
+  view?.showSpot(s, fly);
+}
+document.querySelectorAll('[data-spot]').forEach(b => b.addEventListener('click', () => { openSpot(b.dataset.spot); stage.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }));
+// Staff picking the place for a new spot (the link is in admin).
+function picked(lon, lat) {
+  const where = describe(lon, lat, 'me').text.replace(/^You are /, '');
+  view?.dot('pick', lon, lat, true, false);
+  status.hidden = false;
+  status.innerHTML = `New spot here: ${esc(where)} <a class="map-pick-go" href="${cfg.pick}?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&near=${encodeURIComponent(where)}">Add a spot here</a>`;
+}
+if (cfg.pick) { status.hidden = false; status.textContent = 'Tap the exact place on the map for the new spot.'; }
+
 document.querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => { select(b.dataset.run); stage.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }));
 
 const dots = {};
@@ -305,6 +333,15 @@ function build() {
   labels.sort((a, b2) => b2.rank - a.rank);
   for (const label of labels) { label.node = document.createElement('span'); label.node.className = `map-label map-label-${label.kind}`; label.node.textContent = label.text; label.wide = label.text.length * 6.4 + 18; badges.append(label.node); }
   count.labels = labels.length;
+  // Spots: a pink flag on a pole, with the spot's name as a button.
+  const flagpole = new T.MeshBasicMaterial({color: 0xff2f7a});
+  for (const s of spots) {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'map-pin'; btn.textContent = s.name;
+    btn.setAttribute('aria-label', `Spot: ${s.name}, held by ${s.clips[0].rider}`); btn.addEventListener('click', () => openSpot(String(s.id))); badges.append(btn);
+    s.pin = btn; s.at = world(s.lon, s.lat, .8); s.wide = s.name.length * 7 + 40;
+    const pole = new T.Mesh(new T.CylinderGeometry(.02, .02, .8, 5), flagpole); pole.position.copy(world(s.lon, s.lat, .4)); scene.add(pole);
+  }
+  count.spots = spots.length;
 
   // ---- camera ---------------------------------------------------------------
   const centre = new T.Vector3(); runs.forEach(r => centre.add(r.anchor)); centre.divideScalar(runs.length);
@@ -347,6 +384,7 @@ function build() {
     if (moved >= 7 || e.type !== 'pointerup') return;
     const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
     const twice = e.timeStamp - tapped < 340; tapped = e.timeStamp;
+    if (cfg.pick && point && !twice) return picked(lonOf(point.x), latOf(point.z));
     if (twice && point) { cam.goal.copy(point); cam.goalDist = near(cam.goalDist * .5); dirty = true; }
     else if (hit && (!point || hit.distance < ray.ray.origin.distanceTo(point) + 1.5)) select(hit.object.userData.run.ref, false);
   };
@@ -379,6 +417,7 @@ function build() {
     const put = (node, at) => { v.copy(at).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; node.style.display = on ? '' : 'none'; if (on) node.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; return on ? [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h] : null; };
     const taken = fixed.slice();
     for (const run of runs) { const at = put(run.badge, run.anchor); if (at) taken.push([at[0], at[1], 34, 34]); }
+    for (const s of spots) { const at = put(s.pin, s.at); if (at) taken.push([at[0], at[1], s.wide, 28]); }
     for (const label of labels) { // names give way to run numbers and to each other
       const at = cam.dist <= label.near ? put(label.node, label.at) : null;
       const clash = at && taken.some(t => Math.abs(t[0] - at[0]) < (t[2] + label.wide) / 2 && Math.abs(t[1] - at[1]) < (t[3] + 22) / 2);
@@ -390,20 +429,27 @@ function build() {
 
   return {
     highlight(run, fly) {
+      spots.forEach(s => s.pin.classList.remove('is-on'));
       for (const r of runs) { const on = r === run; r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : .62; m.uniforms.flow.value = on ? .85 : 0; }); r.badge.classList.toggle('is-on', on); }
       if (fly) { cam.goal.copy(run.anchor); cam.goalDist = Math.min(cam.goalDist, 34); }
       dirty = true;
     },
-    dot(who, lon, lat, on) {
+    showSpot(spot, fly) {
+      for (const r of runs) { r.paint.forEach(m => { m.uniforms.alpha.value = 1; m.uniforms.flow.value = .28; }); r.badge.classList.remove('is-on'); }
+      spots.forEach(s => s.pin.classList.toggle('is-on', s === spot));
+      if (fly) { cam.goal.copy(spot.at); cam.goalDist = Math.min(cam.goalDist, 20); }
+      dirty = true;
+    },
+    dot(who, lon, lat, on, fly = true) {
       let m = dotMeshes[who];
       if (!m) {
-        const colour = who === 'me' ? 0xff9d1c : 0x12b5e8, mesh = new T.Mesh(new T.SphereGeometry(.3, 16, 12), new T.MeshBasicMaterial({color: colour, depthTest: false}));
+        const colour = {me: 0xff9d1c, pick: 0xff2f7a}[who] || 0x12b5e8, mesh = new T.Mesh(new T.SphereGeometry(.3, 16, 12), new T.MeshBasicMaterial({color: colour, depthTest: false}));
         const ring = new T.Mesh(new T.RingGeometry(.45, .62, 24), new T.MeshBasicMaterial({color: colour, transparent: true, opacity: .75, side: T.DoubleSide, depthTest: false})); ring.rotation.x = -Math.PI / 2; mesh.add(ring);
         mesh.renderOrder = 5; ring.renderOrder = 5; scene.add(mesh);
-        const label = document.createElement('span'); label.className = `map-dot-label map-dot-${who}`; label.textContent = who === 'me' ? 'You' : 'Friend'; badges.append(label);
+        const label = document.createElement('span'); label.className = `map-dot-label map-dot-${who}`; label.textContent = {me: 'You', pick: 'New spot'}[who] || 'Friend'; badges.append(label);
         m = dotMeshes[who] = {mesh, ring, label};
       }
-      m.mesh.visible = on; if (on) { m.mesh.position.copy(world(lon, lat, .5)); cam.goal.copy(m.mesh.position); cam.goalDist = Math.min(cam.goalDist, 26); }
+      m.mesh.visible = on; if (on) { m.mesh.position.copy(world(lon, lat, .5)); if (fly) { cam.goal.copy(m.mesh.position); cam.goalDist = Math.min(cam.goalDist, 26); } }
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
@@ -415,7 +461,9 @@ try { view = build(); root.classList.add('has-3d'); }
 catch (error) { root.classList.add('no-3d'); $('map-fallback').hidden = false; console.warn('3D map unavailable', error); }
 
 if (cfg.spot && byRef[cfg.spot.ref]) { view?.spot(byRef[cfg.spot.ref]); select(cfg.spot.ref); }
-const at = new URLSearchParams(location.search).get('at')?.split(',').map(Number);
+const asked = new URLSearchParams(location.search);
+if (spotById[asked.get('spot')]) openSpot(asked.get('spot'), true, {yes: 'Got it. We will watch your clip and get back to you.', no: 'That did not send. Check your name, email and the link, then try again.'}[asked.get('sent')] || '');
+const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
-window.__map = {ready: true, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
+window.__map = {ready: true, spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
 root.dataset.ready = 'true';

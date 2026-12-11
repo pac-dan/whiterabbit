@@ -1,0 +1,45 @@
+{% extends 'admin/base.html' %}
+{% block admin_content %}<h1>Spots.</h1>
+{% if spot %}
+<form method="post" class="workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="save">
+ <h2>{{ spot.name }}</h2>
+ <p>Held by <strong>{{ spot.holder.rider if spot.holder else 'nobody yet' }}</strong>. <a class="ap-text-link" href="{{ url_for('main.mountain_map', spot=spot.id) }}">See it on the map</a></p>
+ <label>Spot name<input name="name" maxlength="80" required value="{{ spot.name }}"></label>
+ <label>Sponsor (optional)<input name="sponsor_name" maxlength="80" value="{{ spot.sponsor_name or '' }}" placeholder="Tipsy Bar"></label>
+ <label>Sponsor's link (optional)<input name="sponsor_url" maxlength="300" value="{{ spot.sponsor_url or '' }}" placeholder="https://"></label>
+ <label class="check"><input type="checkbox" name="is_live" value="yes"{% if spot.is_live %} checked{% endif %}> Show this spot on the map</label>
+ <button class="exp-button">Save</button>
+</form>
+<form method="post" class="workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="clip">
+ <h2>A new clip takes the spot.</h2>
+ <p>The rider below becomes the holder. The old clip stays in the spot's history.</p>
+ <label>Rider<input name="rider" maxlength="80" required></label>
+ <label>Trick (optional)<input name="trick" maxlength="120" placeholder="Backflip"></label>
+ <label>YouTube link<input name="video" required placeholder="https://youtu.be/..."></label>
+ <button class="exp-button">Give them the spot</button>
+</form>
+<div class="workflow-panel workflow-table"><h2>Clips at this spot.</h2><table><thead><tr><th>Rider</th><th>Trick</th><th>Clip</th><th></th></tr></thead><tbody>
+ {% for clip in spot.clips %}<tr><td>{{ clip.rider }}{% if loop.first %} (holds it){% endif %}</td><td>{{ clip.trick or '' }}</td><td><a href="https://youtu.be/{{ clip.youtube_id }}">Watch</a></td><td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="drop-clip"><input type="hidden" name="clip_id" value="{{ clip.id }}"><button class="workflow-small">Remove clip</button></form></td></tr>{% endfor %}
+</tbody></table></div>
+<form method="post" class="workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="delete"><h2>Remove this spot.</h2><p>This deletes the spot and its clips from the map. The videos stay on YouTube.</p><label class="check"><input type="checkbox" name="sure" value="yes" required> Yes, remove it</label><button class="workflow-small">Remove spot</button></form>
+<p><a class="ap-text-link" href="{{ url_for('admin.spots') }}">All spots</a></p>
+{% elif place %}
+<form method="post" class="workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="new"><input type="hidden" name="lat" value="{{ place.lat }}"><input type="hidden" name="lon" value="{{ place.lon }}">
+ <h2>New spot.</h2>
+ <p>Place picked: {{ place.words }} <a class="ap-text-link" href="{{ url_for('main.mountain_map', pick=1) }}">Pick again</a></p>
+ <label>Spot name (the rider picks it)<input name="name" maxlength="80" required placeholder="Johnny's Kicker"></label>
+ <label>Rider<input name="rider" maxlength="80" required></label>
+ <label>Trick (optional)<input name="trick" maxlength="120" placeholder="Backflip"></label>
+ <label>YouTube link<input name="video" required placeholder="https://youtu.be/..."></label>
+ <p class="workflow-note">Set the video to Public or Unlisted on YouTube. A Private video will not play here.</p>
+ <label>Sponsor (optional)<input name="sponsor_name" maxlength="80" placeholder="Tipsy Bar"></label>
+ <label>Sponsor's link (optional)<input name="sponsor_url" maxlength="300" placeholder="https://"></label>
+ <button class="exp-button">Put it on the map</button>
+</form>
+{% else %}
+<div class="workflow-panel"><h2>Add a spot.</h2><p>1. Open the map and tap the exact place. 2. Press "Add a spot here". 3. Type the name, the rider and the YouTube link.</p><a class="exp-button" href="{{ url_for('main.mountain_map', pick=1) }}">Pick the place on the map</a></div>
+<div class="workflow-panel workflow-table"><h2>Spots on the map.</h2>{% if spots %}<table><thead><tr><th>Spot</th><th>Held by</th><th>Sponsor</th><th>On the map</th></tr></thead><tbody>
+ {% for s in spots %}<tr><td><a href="{{ url_for('admin.spots', spot_id=s.id) }}">{{ s.name }}</a></td><td>{{ s.holder.rider if s.holder else 'No clip yet' }}{% if s.holder and s.holder.trick %}, {{ s.holder.trick }}{% endif %}</td><td>{{ s.sponsor_name or '' }}</td><td>{{ 'Yes' if s.is_live and s.holder else 'Hidden' }}</td></tr>{% endfor %}
+</tbody></table>{% else %}<p>No spots yet.</p>{% endif %}</div>
+{% endif %}
+{% endblock %}

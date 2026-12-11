@@ -215,18 +215,46 @@ def ride_with_us():
 def mountain_map():
     """The 3D mountain map: runs by number, lifts, Where am I, and today's crew spot."""
     from app.models.crew_spot import CrewSpot
+    from app.models.map_spot import MapSpot
     from app.services import mountain_map as data
     spot = CrewSpot.current()
     if spot and spot.run_ref not in data.run_refs():
         spot = None
-    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-2')
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-3')
     config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
               'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
               'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
               'forest': static('bansko-forest.png'), 'places': static('bansko-places.json'),
               'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
+    spots = [s.public() for s in MapSpot.live()]
+    config['spots'] = spots
+    config['claim'] = url_for('main.claim_spot', spot_id=0)
+    if request.args.get('pick'):
+        config['pick'] = url_for('admin.spots')
     return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
-                           credit=data.map_data()['credit'])
+                           spots=spots, credit=data.map_data()['credit'])
+
+
+@main_bp.route('/map/spots/<int:spot_id>/claim', methods=['POST'])
+@limiter.limit('5 per hour')
+def claim_spot(spot_id):
+    """A rider says they have a better clip for a spot. Saved as an enquiry; staff decide."""
+    from app.models.inquiry import Inquiry
+    from app.models.map_spot import MapSpot
+    spot = db.session.get(MapSpot, spot_id)
+    if not spot or not spot.is_live:
+        abort(404)
+    name = request.form.get('name', '').strip()
+    email = request.form.get('email', '').strip().lower()
+    clip = request.form.get('clip', '').strip()
+    ok = bool(2 <= len(name) <= 100 and len(email) <= 120 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)
+              and len(clip) <= 300 and clip.startswith(('https://', 'http://')))
+    if ok:
+        holder = spot.holder.rider if spot.holder else 'nobody'
+        db.session.add(Inquiry(name=name, email=email, subject=f'Spot challenge: {spot.name}'[:200],
+                               message=f'{name} says they own {spot.name} (held by {holder}).\nTheir clip: {clip}'))
+        db.session.commit()
+    return redirect(url_for('main.mountain_map', spot=spot.id, sent='yes' if ok else 'no') + '#mountain-map')
 
 
 @main_bp.route('/my-films', methods=['GET', 'POST'])
