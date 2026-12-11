@@ -40,3 +40,19 @@ def test_staff_set_and_clear_the_crew_spot(client, admin_user):
     client.post('/admin/crew-spot', data={'run_ref': 'not-a-run', 'note': 'x'})
     assert CrewSpot.current() is None
     assert 'data-map-spot' not in client.get('/map').get_data(as_text=True)
+
+
+def test_the_painted_mountain_and_its_places_are_built(client):
+    """The ground picture, the forest, the buildings and the peak names the 3D view loads."""
+    import json
+    terrain = mountain_map.DATA.parent
+    for name in ('bansko-surface-2048.webp', 'bansko-surface-1024.webp', 'bansko-forest.png'):
+        assert (terrain / name).stat().st_size > 20000, name
+    places = json.loads((terrain / 'bansko-places.json').read_text(encoding='utf-8'))
+    assert {'Vihren', 'Todorka'} <= {peak['name'] for peak in places['peaks']}
+    assert len(places['buildings']) % 6 == 0 and len(places['buildings']) > 6000
+    assert places['towns'][0]['name'] == 'Bansko' and 'OpenStreetMap' in places['credit']
+    html = client.get('/map').get_data(as_text=True)
+    for name in ('bansko-surface-2048.webp', 'bansko-forest.png', 'bansko-places.json', 'bansko-height.bin'):
+        assert name in html
+        assert client.get(f'/static/experience/terrain/{name}').status_code == 200
