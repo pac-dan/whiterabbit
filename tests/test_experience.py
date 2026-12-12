@@ -135,7 +135,7 @@ def test_refinement_order_and_empty_film_collection(client):
     assert data['films']['cards'][0]['concept'] is True
     assert 'Generated concept film' not in text
     assert 'id="hero-book"' in text
-    assert text.count('<canvas') == 1  # the Make it snow button's; the drawn day scene is gone
+    assert text.count('<canvas') == 2  # the loading box and the Make it snow button; the drawn day scene is gone
 
 
 def test_refinement_database_films_are_not_padded(client, sample_video):
@@ -179,7 +179,7 @@ def test_homepage_renders_seven_stops_in_order_with_cards_and_posters(client):
     text = response.get_data(as_text=True)
     stops = EXPERIENCE['journey']['stops']
     articles = re.findall(r'<article id="stop-([^"]+)" class="journey-stop" data-stop="([^"]+)" data-stop-index="(\d+)" data-start="([^"]+)" data-end="([^"]+)"', text)
-    assert [a[1] for a in articles] == ['coffee', 'ride', 'film', 'meet-up', 'music']
+    assert [a[1] for a in articles] == ['crew', 'ride', 'film', 'meet-up', 'music']
     assert [a[0] for a in articles] == [a[1] for a in articles]
     assert [int(a[2]) for a in articles] == list(range(5))
     for (_, stop_id, _, start, end), stop in zip(articles, stops):

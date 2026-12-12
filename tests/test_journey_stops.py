@@ -2,7 +2,7 @@
 from app.experience.content import EXPERIENCE
 
 EXPECTED = [
-    ('coffee', 'Coffee'),
+    ('crew', 'Crew'),
     ('ride', 'Ride'),
     ('film', 'Film'),
     ('meet-up', 'Meet up'),
@@ -10,8 +10,8 @@ EXPECTED = [
 ]
 # One word and one line per stop (Dan, 11 Dec 2026): the day, said over the film.
 CARDS = [
-    ('Coffee', 'At Sky Bansko. Meet the crew and whoever is riding.'),
-    ('Ride', 'Head up together. Free, with your own lift pass.'),
+    ('Crew', 'A snowboard crew in Bansko. Anyone who rides is welcome.'),
+    ('Ride', 'We head up together. Free, with your own lift pass.'),
     ('Film', 'On a film day we follow your runs with the camera.'),
     ('Meet up', 'Last run, then drinks with the crew at Tipsy Bar.'),
     ('Music', 'Live music and an open mic at Sky Bansko and Tipsy Bar.'),

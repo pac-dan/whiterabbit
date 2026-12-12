@@ -8,6 +8,7 @@ from html.parser import HTMLParser
 import pytest
 
 from app import db
+from app.experience.content import EXPERIENCE
 from app.models.package import Package
 
 
@@ -101,27 +102,28 @@ def test_headings_are_six_words_or_fewer(home):
         assert len(text.split()) <= 6, text
 
 
-def test_headings_close_on_a_question(home):
+def test_closing_heading_is_the_invitation(home):
+    # Dan, 12 Dec 2026: the page ends on the way in, not on a question about coffee.
     closing = dict(home['page'].headings)['finale-title']
-    assert closing.endswith('?'), closing
+    assert closing == EXPERIENCE['finale']['headline'] and 'coffee' not in closing.lower(), closing
 
 
 def test_proof_row_has_four_facts_and_the_coordinates(home):
     html = home['html']
-    block = html[html.index('id="look-proof"'):html.index('id="ride"')]
+    block = html[html.index('id="look-proof"'):html.index('id="ring"')]
     facts = re.findall(r'<li><strong>([^<]+)</strong><span>([^<]+)</span></li>', block)
     assert len(facts) == 4, facts
     assert all(big.strip() and small.strip() for big, small in facts)
     # The coordinates are the small label over the hero headline.
     hero = html[html.index('id="summit"'):html.index('id="journey"')]
     assert re.search(r'41\S* 50\S* N, 23\S* 29\S* E', unescape(hero)), hero
-    # The facts have their own band, straight after the film and before the form.
-    assert html.index('id="journey"') < html.index('id="look-proof"') < html.index('id="ride"')
+    # The facts have their own band, straight after the film and before the films.
+    assert html.index('id="journey"') < html.index('id="look-proof"') < html.index('id="ring"')
 
 
 def test_section_pattern_label_headline_two_sentences(home):
     sections = {s['id']: s for s in home['page'].sections}
-    assert list(sections) == ['ride', 'ring', 'mountain', 'locals', 'note', 'bansko']
+    assert list(sections) == ['ring', 'mountain', 'locals', 'note', 'bansko']
     for name, section in sections.items():
         assert section['label'], f'{name} has no label'
         assert section['heading'], f'{name} has no headline'

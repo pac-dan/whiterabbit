@@ -1,6 +1,6 @@
 {% extends 'base.html' %}
 {% block page_title %}{% if experience.showcase %}Momentum Crew — Showcase{% else %}Momentum Crew | Bansko snowboard crew, films and live music{% endif %}{% endblock %}
-{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}A crew in Bansko. Meet us for morning coffee at Sky Bansko, ride with us for free, and join us for live music at night.{% endif %}{% endblock %}
+{% block meta_description %}{% if experience.showcase %}A scroll-driven journey built by Momentum Crew.{% else %}A snowboard crew in Bansko. Ride with us for free, watch our films, find your way on the 3D map and join us for live music at night.{% endif %}{% endblock %}
 {% block core_css %}{% endblock %}
 {% block extra_css %}
 <link rel="preload" as="image" href="{{ url_for('static', filename=experience.journey.poster, v=experience_version) }}" fetchpriority="high">
@@ -26,7 +26,7 @@
   <div class="flow-shade"></div><div class="flow-town-shade"></div>
  </div>
  <div id="exp-loader" hidden></div>
- {% if not experience.showcase %}<div id="look-loader" class="look-loader" hidden aria-hidden="true"><span class="look-loader-word">{{ experience.look.loader_word }}</span><span class="look-loader-count"><span id="look-count">0</span>%</span></div><script src="{{ url_for('static', filename='experience/js/look-boot.js', v=experience_version) }}"></script>{% endif %}
+ {% if not experience.showcase %}<div id="look-loader" class="look-loader" hidden aria-hidden="true"><span class="look-loader-word">{{ experience.look.loader_word }}</span><canvas id="look-box" class="look-loader-box"></canvas><span class="look-loader-hint">{{ experience.look.loader_hint }}</span></div><script src="{{ url_for('static', filename='experience/js/look-boot.js', v=experience_version) }}"></script>{% endif %}
  <div id="exp-track" class="flow-track">
   {% if experience.showcase %}
   <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
@@ -76,27 +76,6 @@
    {% if not experience.showcase %}
    {# The four facts, in their own pale band: the first change of light on the page. #}
    <section id="proof" class="home-proof" aria-label="The crew in four facts"><div class="look-proof" id="look-proof"><ul>{% for fact in experience.hero.proof %}<li><strong>{{ fact.big }}</strong><span>{{ fact.small }}</span></li>{% endfor %}</ul></div></section>
-   <section id="ride" class="flow-section coffee" data-look-section aria-labelledby="coffee-title">
-   <div class="coffee-copy">
-    <p class="look-label">{{ experience.coffee.label }}</p>
-    <h2 id="coffee-title" data-look-split>{{ experience.coffee.title }}</h2>
-    <p class="coffee-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.500 15.400 12 21 12 21Z"/><circle cx="12" cy="10.500" r="2.300"/></svg>{{ experience.coffee.place }}</p>
-    <p class="coffee-line">{{ experience.coffee.line }}</p>
-    {% if experience.coffee.status %}<p class="coffee-status">{{ experience.coffee.status }}</p>{% endif %}
-    {% set sent = request.args.get('sent') %}
-    {% if sent == 'yes' %}<p class="ride-sent" role="status">Got it. We will message you before your first morning.</p>{% else %}
-    {% if sent == 'no' %}<p class="ride-sent ride-error" role="alert">Please check your name and email.</p>{% endif %}
-    <form class="ride-form" id="ride-form" action="{{ url_for('main.ride_with_us') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-     <div><label for="ride-name">Your name</label><input id="ride-name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
-     <div><label for="ride-email">Email</label><input id="ride-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
-     <div class="ride-wide"><label for="ride-when">When are you in Bansko?</label><input id="ride-when" name="when" maxlength="300" placeholder="12 to 19 January"></div>
-     <label class="ride-news"><input type="checkbox" name="news" value="yes"> <span>{{ experience.coffee.news }}</span></label>
-     <button class="exp-button" type="submit">{{ experience.coffee.button }}</button>
-    </form>
-    {% endif %}
-   </div>
-   <figure class="coffee-photo" data-look-wipe><img src="{{ media_url(experience.coffee.image) }}" alt="A snowboarder at the top of the lift in Bansko" loading="lazy" decoding="async" width="1600" height="900"></figure>
-  </section>
    {% endif %}
    <section id="ring" class="flow-section flow-films{% if experience.films.cards and experience.films.cards[0].concept %} is-concept{% endif %}" data-chapter="3" data-look-section aria-labelledby="ring-title">
    <div class="flow-section-head"><div><p class="look-label">{{ experience.films.label }}</p><h2 id="ring-title" data-look-split>{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
@@ -106,7 +85,7 @@
      <article class="floating-film{% if loop.first %} is-selected{% endif %}" data-film="{{ loop.index0 }}" aria-label="{{ loop.index }} of {{ experience.films.cards|length }}: {{ card.title }}">
       <button class="film-select" type="button" data-select-film="{{ loop.index0 }}" aria-label="{{ 'Play' if loop.first else 'Select' }} {{ card.title }}"{% if not loop.first %} tabindex="-1"{% endif %}>
        <img data-src="{{ media_url(card.poster) }}" data-fallback="{{ media_url(card.fallback) }}" alt="{{ card.title if not card.missing else experience.films.missing_poster_label }}" width="360" height="540">
-       <span class="film-type">{{ card.tags if card.concept else 'MOMENTUM / FILM' }}</span><span class="film-play-icon" aria-hidden="true">{{ arrow() }}</span>
+       <span class="film-type">{{ card.tags if card.concept else 'MOMENTUM / FILM' }}</span>
        {% if card.missing %}<span class="film-missing">{{ experience.films.missing_poster_label }}</span>{% endif %}
       </button>
       <h3>{{ card.title }}</h3>
@@ -131,10 +110,40 @@
    </section>
    <section id="note" class="flow-section look-note" data-look-section aria-labelledby="note-title">
     <div class="look-note-copy"><p class="look-label">{{ experience.note.label }}</p><h2 id="note-title" data-look-split>{{ experience.note.title }}</h2></div>
-    <div class="look-note-body">{% for line in experience.note.lines %}<p>{{ line }}</p>{% endfor %}<p class="look-signed">{{ experience.note.signed }}</p></div>
+    <div class="look-note-body">{% for line in experience.note.lines %}<p>{{ line }}</p>{% endfor %}<p class="look-signed">{{ experience.note.signed }}</p><a class="flow-text-link" href="{{ url_for('main.about') }}">{{ experience.note.more }} {{ arrow() }}</a></div>
    </section>
-   <section id="bansko" class="flow-section flow-close" data-chapter="5" data-look-section aria-labelledby="finale-title">
-   <div><p class="look-label">{{ experience.finale.label }}</p><h2 id="finale-title" data-look-split>{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p><div class="closing-actions"><a class="exp-button" href="#ride">{{ experience.finale.button }}</a><a class="flow-text-link" href="{{ url_for('main.contact') }}">Talk to us {{ arrow() }}</a></div></div>
+   {# The way in: put your name down for the meet, or just message us. #}
+   <section id="bansko" class="flow-section flow-close home-join" data-chapter="5" data-look-section aria-labelledby="finale-title">
+    <div class="join-head"><p class="look-label">{{ experience.finale.label }}</p><h2 id="finale-title" data-look-split>{{ experience.finale.headline }}</h2><p class="exp-subline">{{ experience.finale.subline }}</p></div>
+    <div id="ride" class="join-grid">
+    <div class="join-form coffee-copy">
+    <p class="look-label">{{ experience.coffee.label }}</p>
+    <p class="coffee-place"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 21s-6.5-5.6-6.5-10.5a6.5 6.5 0 0 1 13 0C18.500 15.400 12 21 12 21Z"/><circle cx="12" cy="10.500" r="2.300"/></svg>{{ experience.coffee.place }}</p>
+    {% if experience.coffee.status %}<p class="coffee-status">{{ experience.coffee.status }}</p>{% endif %}
+    {% set sent = request.args.get('sent') %}
+    {% if sent == 'yes' %}<p class="ride-sent" role="status">Got it. We will message you before your first morning.</p>{% else %}
+    {% if sent == 'no' %}<p class="ride-sent ride-error" role="alert">Please check your name and email.</p>{% endif %}
+    <form class="ride-form" id="ride-form" action="{{ url_for('main.ride_with_us') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+     <div><label for="ride-name">Your name</label><input id="ride-name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
+     <div><label for="ride-email">Email</label><input id="ride-email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
+     <div><label for="ride-phone">WhatsApp or phone (optional)</label><input id="ride-phone" name="phone" type="tel" autocomplete="tel" maxlength="30"></div>
+     <div><label for="ride-riders">How many of you?</label><input id="ride-riders" name="riders" type="number" inputmode="numeric" min="1" max="30" placeholder="1"></div>
+     <div class="ride-wide"><label for="ride-when">When are you in Bansko?</label><input id="ride-when" name="when" maxlength="300" placeholder="12 to 19 January"></div>
+     <label class="ride-news"><input type="checkbox" name="news" value="yes"> <span>{{ experience.coffee.news }}</span></label>
+     <button class="exp-button" type="submit">{{ experience.coffee.button }}</button>
+    </form>
+    {% endif %}
+    </div>
+    <div class="join-talk">
+     <p class="look-label">{{ experience.coffee.talk_label }}</p>
+     <ul class="join-ways">
+      <li><a id="join-whatsapp" href="https://wa.me/{{ experience.contact.phone|replace('+', '') }}" rel="noopener"><span>WhatsApp</span><strong>Message us</strong></a></li>
+      <li><a id="join-call" href="tel:{{ experience.contact.phone }}"><span>Call</span><strong>{{ experience.contact.phone_shown }}</strong></a></li>
+      <li><a id="join-email" href="mailto:{{ support_email }}"><span>Email</span><strong>{{ support_email }}</strong></a></li>
+     </ul>
+     <a class="flow-text-link" href="{{ url_for('main.contact') }}">{{ experience.coffee.talk_link }} {{ arrow() }}</a>
+    </div>
+    </div>
    {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
   </section>
   {% endif %}

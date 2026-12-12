@@ -195,12 +195,16 @@ def ride_with_us():
     name = request.form.get('name', '').strip()
     email = request.form.get('email', '').strip().lower()
     when = request.form.get('when', '').strip()
+    phone = request.form.get('phone', '').strip()
+    riders = request.form.get('riders', '').strip()
     back = lambda sent: url_for('main.index', sent=sent) + '#ride'
-    if not (2 <= len(name) <= 100 and len(email) <= 120 and len(when) <= 300
+    if not (2 <= len(name) <= 100 and len(email) <= 120 and len(when) <= 300 and len(phone) <= 30
+            and (not riders or (riders.isdigit() and 1 <= int(riders) <= 30))
             and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)):
         return redirect(back('no'))
     db.session.add(Inquiry(name=name, email=email, subject='Ride with us',
-                           message=f'In Bansko: {when or "not said"}'))
+                           message=f'In Bansko: {when or "not said"}. Phone or WhatsApp: {phone or "not given"}. '
+                                   f'How many: {riders or "not said"}.'))
     if request.form.get('news') == 'yes':
         row = Newsletter.query.filter_by(email=email).first()
         if row:

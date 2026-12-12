@@ -86,10 +86,13 @@
 }
 
 /* The loading count. Hidden until look-boot.js shows it; lifts in well under two seconds. */
-.look-loader{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:6vw;background:#050816;color:#edf5fa;animation:look-safety 0s linear 3s forwards}
+.look-loader{position:fixed;inset:0;z-index:1200;display:flex;align-items:flex-end;justify-content:space-between;gap:20px;padding:6vw;background:#050816;color:#edf5fa;animation:look-safety 0s linear 12s forwards}
 .look-loader[hidden]{display:none}
 .look-loader-word{font:900 clamp(2.6rem,9vw,7rem)/.9 Montserrat,sans-serif;letter-spacing:-.05em}
-.look-loader-count{font:900 clamp(2.6rem,9vw,7rem)/.9 Montserrat,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums;color:#ffc46b}
+.look-loader-word{position:relative;z-index:1;pointer-events:none}
+.look-loader-box{position:absolute;left:50%;top:46%;width:min(78vw,62svh);aspect-ratio:1;transform:translate(-50%,-50%);touch-action:none;cursor:grab}
+.look-loader.is-held .look-loader-box{cursor:grabbing}
+.look-loader-hint{position:relative;z-index:1;pointer-events:none;font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#8fe6f7}
 .look-loader.is-done{transform:translateY(-100%);transition:transform .6s cubic-bezier(.7,0,.2,1)}
 @keyframes look-safety{to{visibility:hidden}}
 /* The hero waits for the count, then makes its entrance. */

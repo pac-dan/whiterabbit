@@ -43,7 +43,7 @@ def test_checkout_address_sends_the_visitor_to_contact(client, on_request):
 
 def test_home_shows_what_the_crew_runs_and_the_business_section(client, on_request):
     html = client.get('/').get_data(as_text=True)
-    assert 'id="ride"' in html and 'action="/ride-with-us"' in html and 'Riding with the crew is free' in html
-    assert 'id="stop-coffee"' in html and 'id="stop-music"' in html and 'free coffee' not in html.lower()
+    assert 'id="ride"' in html and 'action="/ride-with-us"' in html and 'Free, with your own lift pass' in html
+    assert 'id="stop-crew"' in html and 'id="stop-music"' in html and 'free coffee' not in html.lower()
     assert 'Sky Bansko' in html and 'Tipsy Bar' in html
     assert 'id="locals"' in html and '/partners' in html
