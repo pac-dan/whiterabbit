@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-13'
+VERSION = 'crew-14'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -121,7 +121,7 @@ EXPERIENCE = {
              ]},
     # Bansko businesses. Add {'name': ..., 'kind': ...} only once a business has agreed to be named.
     'locals': {'label': 'For Bansko businesses', 'title': 'Run a place in Bansko?',
-               'line': 'Our guests eat, drink and gear up somewhere every day. We would rather send them to you.',
+               'line': 'Our riders eat, drink and gear up somewhere every day. We would rather send them to you.',
                'button': 'Work with us',
                'partners_label': 'Where you will find us',
                'partners': [{'name': 'Tipsy Bar', 'kind': 'Drinks after the last run, live music'},
@@ -156,6 +156,28 @@ EXPERIENCE = {
              'places': [{'name': 'Tipsy Bar', 'facts': ['Drinks after the last run', 'Live music']},
                         {'name': 'Sky Bansko', 'facts': ['Where the morning starts', 'Food and live music']}]},
     'wordmark': 'Momentum Crew',
+    # The page for Bansko businesses (/partners). DRAFT wording, rewritten 12 Dec 2026 from the claims the page
+    # already made. It sells nothing: no figures, no terms. 'locals' above holds its label, title and first line.
+    'business': {
+        'title_sides': [['Run a place'], ['in Bansko?']],
+        'facts': ['Bars and restaurants', 'Hotels and chalets', 'Rental shops'],
+        'image': 'experience/media/crew-stop-6.webp',
+        'image_alt': 'A rider above Bansko, with the town in the valley below',
+        'gets': {'label': 'What you get', 'title': 'Be where we meet.',
+                'line': 'Our meetups, our films and our mountain map all need places. Yours can be one of them.',
+                'rows': [
+                    {'name': 'Riders', 'when': 'Through your door', 'line': 'Our meetups happen at the places we work with.'},
+                    {'name': 'The film', 'when': 'Named and tagged', 'line': 'Your place is in the crew films, named and tagged when they are posted.'},
+                    {'name': 'The map', 'when': 'Your name on the mountain', 'line': 'A spot on our 3D mountain map can carry your name.'},
+                    {'name': 'Clips', 'when': 'Yours to post', 'line': 'Short clips of your place to use on your own pages.'},
+                ]},
+        'already': {'label': 'Already with us', 'title': 'Join these two.'},
+        'how': {'label': 'How it works', 'title': 'Start with a chat.',
+                'line': 'We call in, show you the films and agree what suits your place. It costs you nothing.',
+                'more': 'There is no contract. If it is not working for you, we stop.'},
+        'talk': {'label': 'Talk to us', 'title': 'Tell us about it.',
+                 'line': 'We are in Bansko all winter and can call in to you any day.'},
+    },
     # The FAQ page. The questions and answers themselves live in app/utils/faq.py. DRAFT wording.
     'faq_page': {
         'label': 'Before you come', 'title': 'Ask us anything.',

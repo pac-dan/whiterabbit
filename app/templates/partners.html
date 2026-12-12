@@ -1,30 +1,37 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow, closing with context %}
+{% from 'includes/public_macros.html' import closing, steps, sides, ways with context %}
 {% block page_title %}Work With Us: Bansko Businesses | Momentum Crew{% endblock %}
-{% block meta_description %}For hotels, chalets, rental shops, bars and restaurants in Bansko: how Momentum Crew films your guests on the mountain and puts your place in the film.{% endblock %}
-{# The page a Bansko business owner reads (7 Dec 2026). No commission figures or
-   fixed terms: those are agreed in person. #}
+{% block meta_description %}For bars, restaurants, hotels, chalets and rental shops in Bansko: be a place the crew meets, be in our films and on our mountain map. It costs you nothing.{% endblock %}
+{% block main_class %} pg-page pg-partners{% endblock %}
+{# The page a Bansko business owner reads (12 Dec 2026). It sells nothing: no figures and no terms, those are
+   agreed in person. Built from the homepage's system. DRAFT wording: Dan and Kevin approve every claim. #}
 {% block page_content %}
-<article class="tips-article" data-partners>
-<header class="ap-intro"><div>{{ eyebrow('Partners', experience_content.locals.label) }}<h1>{{ experience_content.locals.title }}</h1></div><p>{{ experience_content.locals.line }} Momentum Crew is a small crew based in Bansko: we ride with visitors, and on film days we send them home with an edited film of their holiday.</p></header>
-<section class="ap-section tips-body" data-partners-body>
-<h2>What we do</h2>
-<p>A guest books a session with us, from two hours on the mountain to a full hosted weekend. We meet them at the gondola, follow them with the camera, and cut a film and short vertical clips made for their phone. They get it on a private page within days and share it with everyone they know.</p>
-<h2>What your guests get</h2>
-<p>Something to take home that is not a fridge magnet: a proper film of them riding in Bansko. Guests who book through you can be met at your door, and we look after them from the first lift to the last run of the day.</p>
-<h2>What your business gets</h2>
-<ul>
-<li><strong>Your place in the film.</strong> Where a guest stays, eats, drinks and rents is part of their story. We film it, name it and tag it when the guest posts.</li>
-<li><strong>Guests sent your way.</strong> Our longer weekends include dinner and a night out. We bring those groups to the places we work with.</li>
-<li><strong>Something extra to offer.</strong> A film session is an easy add-on for your reception desk, your booking emails or your counter. We give you a card and a link, and we handle the rest.</li>
-<li><strong>Clips of your own.</strong> We are on the mountain and in town with cameras all season. Partners get short clips of their place to use on their own pages.</li>
-</ul>
-<h2>How it works</h2>
-<p>There is no contract to sign and nothing to pay. We call in, show you our films, and agree what suits your business: a card on the counter, a line in your welcome message, or a day built for your guests. If it is not working for you, we stop.</p>
-<h2>Talk to us</h2>
-<p>Call or message Kevin on <a class="ap-text-link" href="tel:+353873684392">+353 873 684 392</a>, or write to <a class="ap-text-link" href="mailto:{{ support_email }}">{{ support_email }}</a>. We are in Bansko all winter and can call in to you any day.</p>
+{% set biz = experience_content.business %}
+<header class="pg-wide" aria-labelledby="biz-title" data-partners>
+ <figure class="pg-wide-pic"><img src="{{ url_for('static', filename=biz.image, v=experience_version) }}" alt="{{ biz.image_alt }}"></figure>
+ <div class="pg-wide-top" data-look-rise><p class="look-label">{{ experience_content.locals.label }}</p><h1 id="biz-title" class="pg-wide-title">{{ sides(biz.title_sides) }}</h1></div>
+ <div class="pg-wide-foot">
+  <div><p class="pg-mono">{{ experience_content.hero.coordinates }} / {{ experience_content.labels.location }}</p><p class="pg-wide-line">{{ experience_content.locals.line }}</p></div>
+  <p class="pg-wide-facts pg-mono">{% for fact in biz.facts %}<span>{{ fact }}</span>{% endfor %}</p>
+ </div>
+</header>
+<section class="pg-sec" id="biz-get" aria-labelledby="biz-get-title">{{ steps() }}
+ <div class="pg-in"><p class="look-label">{{ biz.gets.label }}</p><h2 id="biz-get-title" class="pg-title" data-look-split>{{ biz.gets.title }}</h2><p class="pg-state">{{ biz.gets.line }}</p>
+  <ul class="pg-rows pg-rows-told" aria-label="{{ biz.gets.label }}">{% for row in biz.gets.rows %}<li><div class="pg-row"><strong>{{ row.name }}</strong><span><em>{{ row.when }}</em>{{ row.line }}</span></div></li>{% endfor %}</ul>
+ </div>
 </section>
-<p class="ap-section tips-end" data-partners-end>Want to know what a guest gets and what it costs? <a class="ap-text-link" href="{{ url_for('main.contact') }}">Send us a message</a> and we will call in.</p>
+<section class="pg-sec" id="biz-in" aria-labelledby="biz-in-title">
+ <div class="pg-in"><p class="look-label">{{ biz.already.label }}</p><h2 id="biz-in-title" class="pg-title" data-look-split>{{ biz.already.title }}</h2>
+  <ul class="pg-rows" aria-label="{{ biz.already.label }}">{% for place in experience_content.meet.places %}<li><div class="pg-row"><strong>{{ place.name }}</strong><span>{% for fact in place.facts %}<em>{{ fact }}</em>{% endfor %}</span></div></li>{% endfor %}</ul>
+ </div>
+</section>
+<section class="pg-sec" id="biz-how" aria-labelledby="biz-how-title">
+ <div class="pg-in"><p class="look-label">{{ biz.how.label }}</p><h2 id="biz-how-title" class="pg-title" data-look-split>{{ biz.how.title }}</h2><p class="pg-state">{{ biz.how.line }}</p><p class="pg-body">{{ biz.how.more }}</p></div>
+</section>
+<section class="pg-sec" id="biz-talk" aria-labelledby="biz-talk-title">
+ <div class="pg-in"><p class="look-label">{{ biz.talk.label }}</p><h2 id="biz-talk-title" class="pg-title" data-look-split>{{ biz.talk.title }}</h2><p class="pg-state">{{ biz.talk.line }}</p>
+  {{ ways('biz') }}
+ </div>
+</section>
 {{ closing() }}
-</article>
 {% endblock %}
