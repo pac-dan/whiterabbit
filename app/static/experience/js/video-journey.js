@@ -1,4 +1,4 @@
-import {createDocumentScroll,clamp} from './scroll.js?v=crew-4';
+import {createDocumentScroll,clamp} from './scroll.js?v=crew-9';
 import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-2';
 import {createDebug} from './debug.js?v=bansko-video-2';
 import {createPageMotion} from './page-motion.js?v=crew-4';
@@ -50,6 +50,7 @@ const galleryObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.is
 galleryObserver.observe(document.getElementById('ring'));
 markers.forEach(b=>b.addEventListener('click',()=>scroll?.goCard(Number(b.dataset.goStop))));
 if(motion.matches)still();else start();
+const opener=document.querySelector('.home-hero');
 function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.update(time);if(document.hidden)return;
  const chapter=scroll.chapter,stop=Math.max(0,scroll.stop),clip=clipOf(stop),galleryTop=scroll.tops[2];
  // Measure animated content before changing inherited stage styles. Avoid a
@@ -62,6 +63,8 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
   root.dataset.activeStop=stops[stop]?.id||'';stopEls.forEach((el,i)=>{el.classList.toggle('is-active',i===stop);el.toggleAttribute('data-active',i===stop);});
   markers.forEach((b,i)=>{if(i===stop)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
  }
+ // The opening: the film alone ('clean'), then the headline ('words'), then out of the way of the first stop ('gone').
+ if(opener){const open=scrollY<innerHeight*.58?'clean':scrollY<opener.offsetHeight-innerHeight?'words':'gone';if(root.dataset.opening!==open)root.dataset.opening=open;}
  // The map belongs to the journey: shown over the hero and the seven stops only.
  const inFilm=chapter===1||(chapter===0&&(!day||scrollY>=scroll.anchors[0])),onJourney=String(inFilm);const past=document.getElementById('ring'),site=document.getElementById('experience'),gone=String(!!past&&past.getBoundingClientRect().top<innerHeight*.8);if(site.dataset.pastFilm!==gone)site.dataset.pastFilm=gone;if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
  const label=(inFilm&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');

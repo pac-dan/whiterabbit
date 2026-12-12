@@ -397,7 +397,7 @@ main.pt-16 {
     box-shadow: 0 4px 15px rgba(0, 212, 255, 0.4);
     transition: all 0.3s ease;
     overflow: hidden;
-    font-family: 'Orbitron', sans-serif;
+    font-family: 'Montserrat', sans-serif;
 }
 
 .btn-book-cyber:hover {

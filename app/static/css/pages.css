@@ -1,0 +1,206 @@
+/* Momentum Crew: the homepage's system on the inner pages (Dan, 12 Dec 2026).
+   Plan and reference frames: dan_file/.runs/2026-12-12-crew-inner-pages and -crew-home-round4.
+   A page opts in with the class pg-page on its main box. Four type sizes and nothing between:
+   display (titles), row (giant list words), statement, body. Facts are mono.
+   C = mathieu-crepel.com, F = frost-snow.com. */
+body.alpine-page .alpine-main.pg-page{--step:clamp(22px,3.4vw,54px);--t-display:clamp(3.3rem,9.4vw,10rem);--t-row:clamp(2.7rem,6.4vw,6.6rem);--t-state:clamp(1.45rem,3vw,2.8rem);--t-body:clamp(1.02rem,1.25vw,1.15rem);--mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;max-width:none;padding:0;overflow-x:clip;background:#050816}
+body.alpine-page .alpine-main:not(.pg-page) .pg-wordmark{display:none}
+/* Another sheet sets every span to the body face; inside these pages a span keeps the face of what it sits in. */
+body.alpine-page .pg-page span,body.alpine-page .pg-page em{font-family:inherit}
+
+/* A section, and the box that holds its words. */
+body.alpine-page .pg-sec{position:relative;padding:clamp(96px,14svh,140px) 6vw clamp(80px,12svh,120px);background:#050816}
+body.alpine-page .pg-sec+.pg-sec{padding-top:clamp(40px,7svh,80px)}
+body.alpine-page .pg-sec.pg-first{padding-top:clamp(150px,21svh,200px)}
+body.alpine-page .pg-in{max-width:1320px;margin-inline:auto}
+body.alpine-page .pg-page .look-label{opacity:1;transform:none;margin:0 0 clamp(16px,2.6svh,24px)}
+body.alpine-page .pg-page .pg-title{margin:0;max-width:none;font:900 var(--t-display)/.86 Montserrat,sans-serif;letter-spacing:-.065em;text-wrap:balance;color:#edf5fa}
+body.alpine-page .pg-page .pg-state{max-width:25ch;margin:clamp(26px,4.4svh,44px) 0 0;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+body.alpine-page .pg-page .pg-body{max-width:44ch;margin:18px 0 0;font:400 var(--t-body)/1.6 Inter,sans-serif;letter-spacing:0;color:#c3d3df}
+body.alpine-page .pg-page .pg-mono{margin:0;font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#9fb4c6}
+body.alpine-page .pg-page .pg-link{display:inline-flex;align-items:center;gap:10px;margin-top:22px;padding-bottom:8px;border-bottom:1px solid #edf5fa66;font:500 .95rem/1.3 Inter,sans-serif;color:#edf5fa;text-decoration:none}
+body.alpine-page .pg-page .pg-link:hover{color:#ffc46b;border-color:#ffc46b}
+body.alpine-page .pg-side{display:block;font:900 var(--t-display)/.86 Montserrat,sans-serif;letter-spacing:-.065em;color:#fff}
+body.alpine-page .pg-side>span{display:block;font:inherit;letter-spacing:inherit}
+
+/* C4: the stepped edge where a picture meets the next colour. */
+body.alpine-page .pg-steps{position:absolute;left:0;right:0;bottom:calc(100% - 1px);z-index:2;display:flex;align-items:flex-end;height:calc(var(--step)*3);pointer-events:none}
+body.alpine-page .pg-steps i{flex:1;height:calc(var(--h)*var(--step));background:#050816;transform-origin:bottom}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){body.alpine-page .pg-steps i{animation:pg-step linear both;animation-timeline:view();animation-range:entry 0% cover 28%}}
+}
+@keyframes pg-step{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+/* C3: a full-screen picture with the words pinned to its two edges. */
+body.alpine-page .pg-wide{position:relative;display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:40px;min-height:100svh;padding:clamp(124px,17svh,160px) 6vw calc(var(--step)*3 + 44px);overflow:clip;isolation:isolate;background:#050816}
+body.alpine-page .pg-wide-pic{position:absolute;inset:0;z-index:-1;margin:0}
+body.alpine-page .pg-wide-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+body.alpine-page .pg-wide-pic::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#050816d6,#05081638 30%,#05081633 54%,#050816f0),linear-gradient(90deg,#050816a6,#05081600 46%),linear-gradient(270deg,#05081699,#05081600 38%)}
+body.alpine-page .pg-wide-title{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;width:100%;max-width:none;margin:0}
+body.alpine-page .pg-wide-title .pg-side:last-child{text-align:right;margin-top:.5em}
+body.alpine-page .pg-wide-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+body.alpine-page .pg-wide-line{max-width:34ch;margin:12px 0 0;font:500 var(--t-body)/1.55 Inter,sans-serif;color:#edf5fa}
+body.alpine-page .pg-page .pg-wide-facts{display:grid;gap:3px;text-align:right;flex:none;color:#dbe7f0}
+.look-js body.alpine-page .pg-wide-top .pg-side:first-child,.look-js body.alpine-page .pg-split .pg-side:first-child{transform:translateX(-7vw);opacity:0}
+.look-js body.alpine-page .pg-wide-top .pg-side:last-child,.look-js body.alpine-page .pg-split .pg-side:last-child{transform:translateX(7vw);opacity:0}
+.look-js body.alpine-page .pg-wide-top.is-in .pg-side,.look-js body.alpine-page .pg-split.is-in .pg-side{transform:none;opacity:1;transition:transform 1.2s cubic-bezier(.16,1,.3,1),opacity .7s ease-out}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){body.alpine-page .pg-wide-pic img{animation:pg-drift linear both;animation-timeline:view()}}
+}
+@keyframes pg-drift{from{transform:scale(1.02) translateY(0)}to{transform:scale(1.16) translateY(4%)}}
+
+/* C2: a headline split round a moving film window. */
+body.alpine-page .pg-split{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:clamp(18px,3vw,52px)}
+body.alpine-page .pg-split>.look-label{grid-column:1/-1}
+body.alpine-page .pg-split-title{display:contents}
+body.alpine-page .pg-split .pg-side:first-child{grid-column:1;grid-row:2;justify-self:end;align-self:start}
+body.alpine-page .pg-split .pg-side:last-child{grid-column:3;grid-row:2;justify-self:start;align-self:end}
+body.alpine-page .pg-split-window{grid-column:2;grid-row:2;position:relative;width:clamp(210px,23vw,340px);aspect-ratio:3/4;margin:0;border-radius:6px;overflow:hidden;background:#0c182a}
+body.alpine-page .pg-split-window video,body.alpine-page .pg-split-window img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+body.alpine-page .pg-split>.pg-body{grid-column:3;grid-row:3;justify-self:start;max-width:30ch;margin-top:22px}
+.look-js body.alpine-page .pg-split .pg-split-window{clip-path:inset(100% 0 0 0)}
+.look-js body.alpine-page .pg-split.is-in .pg-split-window{clip-path:inset(0);transition:clip-path 1.2s cubic-bezier(.16,1,.3,1) .1s}
+
+/* C5: giant rows that light up under the pointer. A row is a word, with its facts or a sentence beside it. */
+body.alpine-page .pg-rows{list-style:none;margin:clamp(44px,8svh,84px) 0 0;padding:0}
+body.alpine-page .pg-rows>li{border-top:1px solid #93b4cb40;transition:opacity .35s ease}
+body.alpine-page .pg-rows>li:last-child{border-bottom:1px solid #93b4cb40}
+body.alpine-page .pg-row{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:clamp(18px,3svh,30px) 0;color:inherit;text-decoration:none;transition:padding-left .5s cubic-bezier(.16,1,.3,1)}
+body.alpine-page .pg-row strong{font:900 var(--t-row)/.9 Montserrat,sans-serif;letter-spacing:-.06em;color:#edf5fa;transition:color .3s ease}
+body.alpine-page .pg-row>span{display:grid;gap:3px;padding-bottom:.6em;text-align:right;font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#9fb4c6;overflow-wrap:anywhere}
+body.alpine-page .pg-row em{font-style:normal}
+body.alpine-page .pg-rows-told .pg-row>span{max-width:34ch;gap:8px;text-align:left;font:400 var(--t-body)/1.55 Inter,sans-serif;letter-spacing:0;text-transform:none;color:#c3d3df}
+body.alpine-page .pg-rows-told .pg-row em{font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#9fb4c6}
+@media(hover:hover){
+ body.alpine-page .pg-rows:hover>li{opacity:.3}
+ body.alpine-page .pg-rows>li:hover{opacity:1}
+ body.alpine-page .pg-rows>li:hover .pg-row{padding-left:18px}
+ body.alpine-page .pg-rows>li:hover strong{color:#ffc46b}
+}
+body.alpine-page .pg-rows a.pg-row:focus-visible strong{color:#ffc46b}
+
+/* The map page: a short opening so the map itself is on the first screen. The map's own sheet is mountain-map.css. */
+body.alpine-page .pg-map .pg-map-head{padding-top:118px;padding-bottom:22px}
+body.alpine-page .pg-map-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+body.alpine-page .pg-map .pg-map-top .look-label{margin-bottom:12px}
+body.alpine-page .pg-map .pg-map-top h1.pg-state{margin:0;max-width:none}
+body.alpine-page .pg-map .mountain-map{max-width:none;margin:0;padding:0 6vw clamp(60px,9svh,100px);background:#050816}
+body.alpine-page .pg-map .map-stage{height:max(420px,calc(100svh - 330px));max-height:none}
+body.alpine-page .pg-map .pg-map-label{margin:clamp(60px,10svh,110px) 0 clamp(16px,2.6svh,24px)}
+body.alpine-page .pg-map .map-list-title.pg-title{margin:0 0 clamp(28px,5svh,48px)}
+/* The snow button would sit on the corner of the map, so this one page goes without it. */
+body.alpine-page .pg-map~.look-snow-toggle{display:none}
+/* Two of the map's own labels were 11px; nothing a rider reads on a phone on the mountain goes under 12. */
+body.alpine-page .pg-map .map-label,body.alpine-page .pg-map .map-key li{font-size:12px}
+@media(max-width:600px){body.alpine-page .pg-map .mountain-map .map-badge{font-size:12px}}
+
+/* The FAQ: a search line set large, then every question as a large row that opens in place. */
+body.alpine-page .pg-search{max-width:820px;margin-top:clamp(40px,7svh,72px)}
+body.alpine-page .pg-search label{display:block;margin-bottom:8px}
+body.alpine-page .pg-page .pg-search input{width:100%;margin:0;padding:10px 0 14px;border:0;border-bottom:1px solid #edf5fa66;border-radius:0;background:transparent;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+body.alpine-page .pg-page .pg-search input::placeholder{color:#5f7488}
+body.alpine-page .pg-page .pg-search input:focus{outline:0;border-bottom-color:#ffc46b}
+body.alpine-page .pg-search #faq-results{min-height:1.6em;margin-top:10px;color:#ffc46b}
+body.alpine-page .pg-qa{counter-reset:qa;margin-top:clamp(36px,6svh,64px)}
+body.alpine-page .pg-qa details{counter-increment:qa;border-top:1px solid #93b4cb40;transition:opacity .35s ease}
+body.alpine-page .pg-qa details:last-of-type{border-bottom:1px solid #93b4cb40}
+body.alpine-page .pg-qa details[hidden]{display:none}
+body.alpine-page .pg-qa summary{display:grid;grid-template-columns:3.4rem minmax(0,1fr) auto;align-items:baseline;gap:0 12px;padding:clamp(18px,3svh,28px) 0;list-style:none;cursor:pointer;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa;transition:color .3s ease,padding-left .5s cubic-bezier(.16,1,.3,1)}
+body.alpine-page .pg-qa summary::-webkit-details-marker{display:none}
+body.alpine-page .pg-qa summary::before{content:counter(qa,decimal-leading-zero);font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;color:#9fb4c6}
+body.alpine-page .pg-qa summary::after{content:"+";font:300 var(--t-state)/1 Inter,sans-serif;color:#ffc46b;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+body.alpine-page .pg-qa details[open] summary::after{transform:rotate(45deg)}
+body.alpine-page .pg-qa details[open] summary{color:#ffc46b}
+body.alpine-page .pg-qa details>div{padding:0 0 clamp(22px,3.6svh,34px) calc(3.4rem + 12px)}
+body.alpine-page .pg-page .pg-qa details>div p{max-width:58ch;margin:0;font:400 var(--t-body)/1.65 Inter,sans-serif;letter-spacing:0;color:#c3d3df}
+body.alpine-page .pg-qa summary:focus-visible{outline:2px solid #ffc46b;outline-offset:4px}
+@media(hover:hover){
+ body.alpine-page .pg-qa:hover details:not([open]):not(:hover){opacity:.4}
+ body.alpine-page .pg-qa details:hover summary{color:#ffc46b;padding-left:14px}
+}
+body.alpine-page .pg-faq-group:not(:has(details:not([hidden]))){display:none}
+body.alpine-page .pg-faq .ap-empty{padding:0 0 clamp(40px,7svh,70px);border:0}
+body.alpine-page .pg-faq .ap-empty h2 .look-ch{transform:none}
+body.alpine-page .pg-faq .ap-empty h2{margin:0 0 14px;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em}
+body.alpine-page .pg-faq .pg-faq-more .pg-state{margin-top:0}
+
+/* The close of every page: the homepage's last heading, the one button, then the name (F1). */
+body.alpine-page .pg-page .ap-closing{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:clamp(80px,13svh,130px) 6vw clamp(40px,7svh,70px);border-top:1px solid #93b4cb26;background:#050816}
+body.alpine-page .pg-page .ap-closing h2{max-width:none;margin:0 0 clamp(18px,3svh,28px);font:900 var(--t-display)/.86 Montserrat,sans-serif;letter-spacing:-.065em}
+body.alpine-page .pg-page .ap-closing p:not(.look-label){max-width:26ch;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+body.alpine-page .pg-page .ap-closing .exp-button{flex:none;margin-bottom:8px}
+body.alpine-page .pg-page .pg-wordmark{margin:0;padding:clamp(20px,4svh,50px) 0 clamp(10px,2svh,22px);overflow:hidden;background:#050816;font:900 9vw/.8 Montserrat,sans-serif;letter-spacing:0;text-transform:uppercase;text-align:center;white-space:nowrap;color:transparent;-webkit-text-stroke:1px #93b4cb6b;user-select:none}
+
+/* The footer, as on the homepage. */
+body.alpine-page:has(.pg-page) footer{background:#050816 !important;border-top:1px solid #93b4cb26}
+body:has(.pg-page) footer h3{font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffc46b;margin:0 0 16px}
+body:has(.pg-page) footer h3.mt-5{margin-top:26px}
+body:has(.pg-page) footer li,body:has(.pg-page) footer p,body:has(.pg-page) footer a{font-size:.95rem;line-height:1.5}
+body:has(.pg-page) footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+body:has(.pg-page) footer a{text-decoration:none}
+body:has(.pg-page) footer a:hover{color:#ffc46b}
+body:has(.pg-page) footer form{display:flex;border-bottom:1px solid #edf5fa66}
+body:has(.pg-page) footer form input[type=email]{flex:1;min-width:0;background:transparent;border:0;border-radius:0;color:#edf5fa;padding:12px 0;font-size:1rem}
+body:has(.pg-page) footer form input[type=email]::placeholder{color:#93a9bb}
+body:has(.pg-page) footer form button{background:transparent;border:0;border-radius:0;color:#ffc46b;padding:0 4px 0 14px;min-width:44px;min-height:44px;cursor:pointer}
+body:has(.pg-page) footer .text-xs{font-size:.8rem}
+
+/* The note the site shows after a form is sent (base.html): one dark card under the menu, with a close cross.
+   It was a white box with pale words on it. */
+body.alpine-page #flash-messages{position:fixed;top:104px;right:6vw;left:auto;z-index:60;display:grid;gap:10px;width:min(460px,calc(100vw - 40px));max-width:none;padding:0;border:0;border-radius:0;background:none}
+body.alpine-page #flash-messages>div{max-width:none;margin:0;padding:18px 14px 18px 22px;border:1px solid #ffc46b;border-left-width:4px;border-radius:4px;background:#0c182a !important;box-shadow:0 18px 50px #000000aa}
+body.alpine-page #flash-messages>div.border-red-500{border-color:#ff8a7a}
+body.alpine-page #flash-messages>div>div{display:flex;align-items:center;justify-content:space-between;gap:14px}
+body.alpine-page #flash-messages p{margin:0;font:500 1rem/1.45 Inter,sans-serif;letter-spacing:0;color:#edf5fa}
+body.alpine-page #flash-messages i{display:none}
+body.alpine-page #flash-messages button{flex:none;float:none;display:grid;place-items:center;min-width:44px;min-height:44px;margin:-8px 0;padding:0;background:transparent;border:0;font-size:1.5rem;line-height:1;cursor:pointer}
+body.alpine-page #flash-messages button span{display:none}
+body.alpine-page #flash-messages button:after{color:#ffc46b}
+
+/* Contact: the note form is set as large as a statement, one underlined line per answer, numbered like the FAQ. */
+body.alpine-page .pg-form{display:grid;gap:clamp(26px,4.4svh,44px);max-width:1040px;margin-top:clamp(44px,8svh,84px);counter-reset:field}
+body.alpine-page .pg-form>div{counter-increment:field}
+body.alpine-page .pg-page .pg-form label{display:block;margin-bottom:6px;cursor:pointer}
+body.alpine-page .pg-page .pg-form label::before{content:counter(field,decimal-leading-zero);margin-right:1.1em;color:#ffc46b}
+body.alpine-page .pg-page .pg-form input:not([type=hidden]),body.alpine-page .pg-page .pg-form textarea{display:block;width:100%;margin:0;padding:10px 0 14px;border:0;border-bottom:1px solid #edf5fa66;border-radius:0;background:transparent;box-shadow:none;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa;transition:border-color .25s}
+body.alpine-page .pg-page .pg-form textarea{min-height:2.6em;resize:vertical;field-sizing:content}
+body.alpine-page .pg-page .pg-form textarea::placeholder{color:#5f7488}
+body.alpine-page .pg-page .pg-form input:focus,body.alpine-page .pg-page .pg-form textarea:focus{outline:0;border-bottom-color:#ffc46b}
+body.alpine-page .pg-page .pg-form>div:focus-within label{color:#ffc46b}
+body.alpine-page .pg-page .pg-form input:-webkit-autofill{-webkit-text-fill-color:#edf5fa;box-shadow:0 0 0 100px #050816 inset;caret-color:#edf5fa}
+body.alpine-page .pg-page .pg-form .exp-button{justify-self:start;margin-top:6px;background:#ffc46b;border-color:#ffc46b;color:#050816}
+body.alpine-page .pg-page .pg-form .exp-button:hover{background:#ffd596;border-color:#ffd596}
+body.alpine-page .pg-page .pg-follow{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(18px,2.6vw,36px);margin-top:clamp(34px,6svh,60px)}
+body.alpine-page .pg-page .pg-follow a{display:inline-flex;align-items:center;min-height:44px;border-bottom:1px solid #edf5fa66;color:#edf5fa;text-decoration:none}
+body.alpine-page .pg-page .pg-follow a:hover{color:#ffc46b;border-color:#ffc46b}
+
+@media(max-width:900px){
+ body.alpine-page .pg-page .ap-closing{flex-direction:column;align-items:flex-start}
+}
+@media(max-width:767px){
+ body.alpine-page .alpine-main.pg-page{--t-display:clamp(3rem,15vw,4.4rem);--t-row:clamp(2.5rem,12.4vw,3.6rem);--t-state:1.45rem;padding:0}
+ body.alpine-page .pg-sec{padding-inline:20px}
+ body.alpine-page .pg-sec.pg-first{padding-top:128px}
+ body.alpine-page .pg-map .pg-map-head{padding-top:104px;padding-bottom:16px}
+ body.alpine-page .pg-map .pg-map-top .pg-wide-facts{display:none}
+ body.alpine-page .pg-map .mountain-map{padding-inline:20px}
+ body.alpine-page .pg-map .map-stage{height:64svh;min-height:380px}
+ body.alpine-page .pg-wide{padding:112px 20px calc(var(--step)*3 + 40px)}
+ body.alpine-page .pg-wide-pic::after{background:linear-gradient(180deg,#050816d6,#05081638 24%,#05081638 42%,#050816e6 62%,#050816)}
+ body.alpine-page .pg-wide-foot{flex-direction:column;align-items:flex-start;gap:20px}
+ body.alpine-page .pg-page .pg-wide-facts{text-align:left}
+ body.alpine-page .pg-split{grid-template-columns:1fr;row-gap:16px}
+ body.alpine-page .pg-split .pg-side:first-child{grid-column:1;grid-row:2;justify-self:start}
+ body.alpine-page .pg-split-window{grid-column:1;grid-row:3;width:100%;aspect-ratio:4/5}
+ body.alpine-page .pg-split .pg-side:last-child{grid-column:1;grid-row:4;justify-self:end;text-align:right}
+ body.alpine-page .pg-split>.pg-body{grid-column:1;grid-row:5;margin-top:4px}
+ body.alpine-page .pg-qa summary{grid-template-columns:2.2rem minmax(0,1fr) auto}
+ body.alpine-page .pg-qa details>div{padding-left:0}
+ body.alpine-page .pg-page .pg-follow>span{flex-basis:100%}
+ body.alpine-page #flash-messages{top:92px;left:20px;right:20px;width:auto}
+ body.alpine-page .pg-row{flex-direction:column;align-items:flex-start;gap:10px}
+ body.alpine-page .pg-row>span{text-align:left;padding-bottom:0}
+ body.alpine-page .pg-page .ap-closing{padding-inline:20px}
+ body:has(.pg-page) footer li,body:has(.pg-page) footer p,body:has(.pg-page) footer a{font-size:.95rem}
+}
+@media(prefers-reduced-motion:reduce){body.alpine-page .pg-rows>li,body.alpine-page .pg-row,body.alpine-page .pg-row strong{transition:none}}

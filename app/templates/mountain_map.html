@@ -2,8 +2,13 @@
 {% block page_title %}Bansko Mountain Map: Runs, Lifts and Where You Are | Momentum Crew{% endblock %}
 {% block meta_description %}A 3D map of the Bansko ski runs and lifts in plain English. Tap a run to see how hard and how long it is, or tap Where am I to find yourself on the mountain.{% endblock %}
 {% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-5') }}">{% endblock %}
+{% from 'includes/public_macros.html' import closing with context %}
+{% block main_class %} pg-page pg-map{% endblock %}
+{# The frame round the map (12 Dec 2026): a short opening so the map is on the first screen, and what it does
+   as rows under it. Everything inside #mountain-map is the map's own and is not restyled here. DRAFT wording. #}
 {% block page_content %}
-<header class="ap-intro"><div><h1>The mountain,<br>in plain English.</h1></div><p>Every Bansko run by its number. Tap one to see how hard it is and how to reach it. On the mountain, tap Where am I, or ping the crew and get the way to meet them. Landed a trick? Add the clip at the place it happened.</p></header>
+{% set words = experience_content.map_page %}
+<header class="pg-sec pg-first pg-map-head"><div class="pg-map-top"><div><p class="look-label">{{ words.label }}</p><h1 class="pg-state">{{ words.title }}</h1></div><p class="pg-wide-facts pg-mono">{% for fact in words.facts %}<span>{{ fact }}</span>{% endfor %}</p></div></header>
 <section id="mountain-map" class="mountain-map" aria-label="Bansko mountain map">
  {% if spot %}<p class="map-spot" data-map-spot><strong>Crew spot today: Run {{ spot.run_ref }}.</strong> {{ spot.note or '' }}</p>{% endif %}
  <div class="map-actions"><button type="button" id="map-locate" class="exp-button">Where am I?</button><button type="button" id="map-crew-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-crew">Crew pings</button><button type="button" id="map-clip-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-clip-box">Add a clip</button><button type="button" id="map-share" class="exp-button exp-button-quiet" hidden>Send my spot to a friend</button></div>
@@ -22,10 +27,16 @@
  <p class="map-spots-intro">Places on the mountain that a rider holds with a clip. Tap one to watch it.</p>
  <ul class="map-list map-spot-list">{% for s in spots %}<li><button type="button" data-spot="{{ s.id }}" aria-pressed="false"><span class="map-run-tag map-spot-tag">Spot</span><span class="map-list-name">{{ s.name }}</span><span class="map-list-note">{{ s.clips[0].rider }}</span></button></li>{% endfor %}</ul>{% endif %}
  <template id="map-claim"><details class="map-claim"><summary>Think you own this spot?</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p>Send us your clip. If it beats this one, the spot is yours.</p><label>Your name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label><label>Your email<input name="email" type="email" required maxlength="120" autocomplete="email"></label><label>Link to your clip<input name="clip" type="url" required maxlength="300" placeholder="https://"></label><button class="exp-button">Send my clip</button></form></details></template>
- <h2 class="map-list-title">All runs</h2>
+ <p class="look-label pg-map-label">{{ words.runs_label }}</p><h2 class="map-list-title pg-title">All runs</h2>
  <ul class="map-list">{% for run in runs %}<li><button type="button" data-run="{{ run.ref }}" aria-pressed="false"><span class="map-run-tag map-{{ run.colour }}">{{ run.ref }}</span><span class="map-list-name">{{ run.name }}</span><span class="map-list-note">{{ run.level }} · {{ run.km }} km</span></button></li>{% endfor %}</ul>
  <p class="map-note">This map is for finding your way around with friends. It is not for navigation or safety. Follow the resort's signs, markers and ski patrol. Your location stays on your phone unless you press share or send a ping. A ping shows the place you pinged to riders who joined the crew map, for 30 minutes. {{ credit }} Forest, buildings and peaks are from OpenStreetMap too. Heights: Mapzen / AWS Terrain Tiles.</p>
 </section>
+<section class="pg-sec" id="map-does" aria-labelledby="map-does-title">
+ <div class="pg-in"><p class="look-label">{{ words.does.label }}</p><h2 id="map-does-title" class="pg-title" data-look-split>{{ words.does.title }}</h2><p class="pg-state">{{ words.does.line }}</p>
+  <ul class="pg-rows pg-rows-told" aria-label="{{ words.does.label }}">{% for row in words.does.rows %}<li><a class="pg-row" href="#mountain-map"><strong>{{ row.name }}</strong><span><em>{{ row.when }}</em>{{ row.line }}</span></a></li>{% endfor %}</ul>
+ </div>
+</section>
+{{ closing() }}
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
 {% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-7') }}"></script>{% endblock %}

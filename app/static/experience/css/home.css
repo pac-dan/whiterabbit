@@ -1,0 +1,340 @@
+/* The homepage on its own (Dan, 11 Dec 2026). Loaded last, so it is the one place
+   that says how each homepage section looks. References: mathieu-crepel.com for the
+   opening frame, the word-over-picture screens and the closing words; getslopes.com
+   for the proof band and the flat media rows. */
+
+/* One button style: amber is the button, the outline is the quiet one. */
+.flow-site .exp-button{background:#ffc46b;border-color:#ffc46b;color:#081323!important;font-size:.92rem;font-weight:700;padding:18px 30px;gap:18px}
+.flow-site .exp-button:hover{background:#ffd596;border-color:#ffd596}
+.flow-site .exp-button.exp-button-quiet{background:transparent;color:#edf5fa!important;border-color:#edf5fa99}
+.flow-site .exp-button.exp-button-quiet:hover{background:#edf5fa;color:#050816!important;border-color:#edf5fa}
+
+/* 1. Hero: one screen, the film from the first frame, one headline, one button. */
+.flow-site .home-hero{min-height:100svh;display:flex;align-items:flex-end;padding:120px 6vw clamp(56px,9svh,96px)}
+.flow-site .home-hero .flow-copy{width:100%;max-width:none;margin:0}
+.flow-site .home-hero h1{margin:0 0 26px -.04em;max-width:none;font:900 clamp(3.4rem,10.4vw,11rem)/.88 Montserrat,sans-serif;letter-spacing:-.06em;text-transform:none;text-wrap:initial;text-shadow:0 2px 40px #05081666}
+.home-line{display:block}
+@media(min-width:768px){.home-line{white-space:nowrap}}
+.flow-site .home-hero .look-place{margin:0 0 22px;font-size:.8rem;text-shadow:0 1px 14px #050816}
+.flow-site .home-hero .exp-subline{max-width:34ch;margin:0 0 32px;font-size:clamp(1.05rem,1.5vw,1.35rem);line-height:1.5;color:#edf5fa;text-shadow:0 1px 18px #050816a6}
+.flow-site .home-hero .hero-actions{display:flex;align-items:center;gap:34px;flex-wrap:wrap}
+.flow-site .home-hero .flow-explore{font:700 .8rem/1.5 Montserrat,sans-serif;letter-spacing:.12em;border-bottom-color:#edf5fa66;text-shadow:0 1px 14px #050816}
+.flow-site .home-hero .flow-explore span{color:#ffc46b}
+/* The film reads as a picture, not a backdrop: a shade only where the words sit. */
+.flow-site .flow-shade{background:linear-gradient(0deg,#050816d9,#05081655 38%,transparent 62%),linear-gradient(90deg,#05081680,transparent 60%)}
+.look-loading .home-hero h1 .w,.look-loading .home-hero .exp-subline,.look-loading .home-hero .hero-actions{animation-play-state:paused}
+
+/* 2. The day: five words over the film. One word and one line per stop. */
+.flow-site .journey-stop{min-height:calc(51svh + var(--stop-length,1) * 3.5svh);padding:0 6vw;align-items:flex-start}
+.flow-site .stop-card{top:auto;bottom:clamp(56px,9svh,96px);align-self:flex-end;width:100%;max-width:none;padding:0;border:0;border-radius:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.flow-site .stop-when{margin:0 0 6px;font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffc46b;text-shadow:0 1px 14px #050816}
+.flow-site .stop-card h2{margin:0 0 14px -.04em;font:900 clamp(5rem,17vw,17rem)/.84 Montserrat,sans-serif;letter-spacing:-.065em;color:#fff;text-shadow:0 4px 60px #05081680;white-space:nowrap}
+.flow-site .stop-line{max-width:32ch;font-size:clamp(1.05rem,1.5vw,1.35rem);line-height:1.5;color:#edf5fa;text-shadow:0 1px 18px #050816a6}
+/* The word rises into place as its stop takes over. */
+.flow-site[data-active-stop] .stop-card h2,.flow-site[data-active-stop] .stop-card .stop-when,.flow-site[data-active-stop] .stop-card .stop-line{transform:translateY(46px);transition:transform .9s cubic-bezier(.16,1,.3,1)}
+.flow-site[data-active-stop] .journey-stop.is-active .stop-card h2,.flow-site[data-active-stop] .journey-stop.is-active .stop-card .stop-when,.flow-site[data-active-stop] .journey-stop.is-active .stop-card .stop-line{transform:none}
+.flow-site[data-active-stop] .stop-card .stop-line{transition-delay:.08s}
+/* Still View, or a film that will not load: each stop is its own picture. */
+.flow-still .journey-stop,.flow-site[data-media-status=error] .journey-stop,.flow-site[data-media-status=poster] .journey-stop{min-height:92svh;padding:0 6vw}
+.flow-still .stop-card,.flow-site[data-media-status=error] .stop-card,.flow-site[data-media-status=poster] .stop-card{position:absolute;left:6vw;right:6vw;width:auto}
+.flow-still .stop-poster,.flow-site[data-media-status=error] .stop-poster,.flow-site[data-media-status=poster] .stop-poster{filter:brightness(.78)}
+
+
+
+/* 5. Films: flat and large. No tilt, no glow. */
+.flow-site .flow-films{padding-top:clamp(76px,11svh,100px);padding-bottom:clamp(56px,8svh,80px);background:#050816}
+.flow-site .flow-films::before{content:none}
+.flow-site .film-stage{height:460px;perspective:none;transform:none;transition:none}
+.flow-site .floating-film{width:340px;margin-left:-170px;top:0;transform:translateX(calc(var(--card-x,0px)*1.4));transition:transform .7s cubic-bezier(.16,1,.3,1),opacity .4s ease}
+.flow-site .floating-film.is-near{opacity:.42}
+.flow-site .floating-film.is-selected{opacity:1}
+.flow-site .film-select{height:440px;border-radius:8px;border:0;box-shadow:none;background:#0c182a}
+.flow-site .floating-film.is-selected .film-select,.flow-site .floating-film:nth-child(2n).is-selected .film-select{border:0;box-shadow:0 34px 70px -28px #000c}
+.flow-site .floating-film h3{margin-top:14px;font-size:.95rem;text-align:left;opacity:0}
+.flow-site .floating-film.is-selected h3{opacity:0}
+.flow-site .film-navigation{margin:6px 0 26px}
+.flow-site .film-navigation button{width:48px;height:48px;background:transparent;border-color:#edf5fa55}
+.flow-site .film-navigation button:hover:not(:disabled){border-color:#ffc46b;color:#ffc46b}
+.flow-site .film-selected-info{max-width:1240px;border-top-color:#93b4cb26}
+.flow-site .film-selected-info h3{font-size:clamp(1.5rem,2.4vw,2.2rem)}
+.flow-site .film-selected-info p{font-size:.9rem}
+.flow-site .film-watch{font:700 .92rem/1 Montserrat,sans-serif;padding:16px 26px;border-radius:40px;border:1px solid #edf5fa99;background:transparent;color:#edf5fa;cursor:pointer}
+.flow-site .film-watch:hover{background:#edf5fa;color:#050816}
+.flow-site .film-provenance{max-width:1240px;margin:18px auto 0;font-size:.85rem;color:#93a9bb}
+.flow-site .flow-films>.flow-text-link{display:block;width:max-content;max-width:1240px;margin:22px auto 0;font-size:.95rem}
+
+/* 6. The mountain: words in one row, the map at full width under them. */
+.flow-site .look-mountain{display:block;padding-top:clamp(56px,8svh,80px);padding-bottom:clamp(76px,11svh,100px)}
+.flow-site .look-mountain-copy{max-width:1320px;margin:0 auto 44px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:0 clamp(32px,6vw,96px);align-items:end}
+.flow-site .look-mountain-copy>.look-label,.flow-site .look-mountain-copy>h2{grid-column:1}
+.flow-site .look-mountain-copy>h2{margin:0;font-size:clamp(2.8rem,6.6vw,6.4rem);line-height:.92}
+.flow-site .look-mountain-copy>.look-line{grid-column:2;grid-row:1/3;align-self:end;margin:0;font-size:clamp(1.05rem,1.4vw,1.25rem);line-height:1.55;color:#c3d3df;max-width:40ch}
+.flow-site .look-mountain-copy>.exp-button{grid-column:2;justify-self:start;margin-top:26px}
+.flow-site .look-mountain-copy>.look-free{grid-column:2;margin:14px 0 0;font-size:.9rem;color:#93a9bb}
+.flow-site .look-mountain-map{max-width:1320px;margin:0 auto}
+.flow-site .look-mountain-map a{border-radius:8px}
+.flow-site .look-mountain-map img{height:clamp(300px,48svh,430px);object-fit:cover;object-position:50% 62%}
+
+/* 7. Where you will find us: the places, in large rows. */
+.flow-site .flow-locals{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:clamp(40px,7vw,110px);align-items:start;padding-top:clamp(76px,11svh,100px);padding-bottom:clamp(76px,11svh,100px)}
+.flow-site .locals-copy{max-width:none}
+.flow-site .locals-copy p:not(.look-label){font-size:clamp(1.05rem,1.4vw,1.25rem);line-height:1.55}
+.flow-site .locals-rows{min-width:0}
+.flow-site .locals-list{min-width:0;margin:0}
+.flow-site .locals-list li{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:clamp(22px,3.4svh,36px) 0;border-top:1px solid #93b4cb40}
+.flow-site .locals-list li:last-child{border-bottom:1px solid #93b4cb40}
+.flow-site .flow-locals .locals-list strong{font:900 clamp(2.6rem,6vw,5.6rem)/.92 Montserrat,sans-serif;letter-spacing:-.055em;color:#edf5fa}
+.flow-site .locals-list span{font-size:clamp(1rem,1.3vw,1.15rem);color:#acbfce}
+
+/* 8. The note: one column, set large, so nothing sits half empty. A photo joins it later. */
+.flow-site .look-note{display:block;padding-top:clamp(76px,11svh,100px);padding-bottom:clamp(76px,11svh,100px)}
+.flow-site .look-note-copy,.flow-site .look-note-body{max-width:1320px;margin:0 auto}
+.flow-site .look-note-copy h2{margin:0 0 30px;font-size:clamp(2.8rem,6.6vw,6.4rem);line-height:.92}
+.flow-site .look-note-body p{max-width:30ch;margin:0 0 22px;font:600 clamp(1.5rem,2.9vw,2.7rem)/1.22 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+.flow-site .look-note-body .look-signed{margin-top:30px;font-size:1.25rem}
+
+/* 9. The ending: the question fills the screen. */
+.flow-site .flow-close{display:block;min-height:auto;padding-top:clamp(96px,14svh,130px);padding-bottom:clamp(96px,14svh,130px);background:#050816}
+.flow-site .flow-close h2,.flow-site .flow-close h2[data-look-split]{max-width:none;margin:0 0 30px -.04em;font:900 clamp(3.4rem,9.6vw,10.4rem)/.88 Montserrat,sans-serif;letter-spacing:-.065em;white-space:nowrap}
+.flow-site .flow-close .exp-subline{max-width:40ch;font-size:clamp(1.05rem,1.5vw,1.35rem);line-height:1.5;margin-bottom:34px}
+.flow-site .flow-close .flow-text-link{font-size:.95rem}
+
+/* 10. Footer: one quiet block that matches the page above it. */
+body:has(.flow-site) footer{background:#050816;border-top:1px solid #93b4cb26}
+body:has(.flow-site) footer h3{font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffc46b;margin:0 0 16px}
+body:has(.flow-site) footer h3.mt-5{margin-top:26px}
+body:has(.flow-site) footer li,body:has(.flow-site) footer p,body:has(.flow-site) footer a{font-size:.95rem;line-height:1.5}
+body:has(.flow-site) footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+body:has(.flow-site) footer a{text-decoration:none}
+body:has(.flow-site) footer a:hover{color:#ffc46b}
+body:has(.flow-site) footer form{display:flex;border-bottom:1px solid #edf5fa66}
+body:has(.flow-site) footer form input[type=email]{flex:1;min-width:0;background:transparent;border:0;border-radius:0;color:#edf5fa;padding:12px 0;font-size:1rem}
+body:has(.flow-site) footer form input[type=email]::placeholder{color:#93a9bb}
+body:has(.flow-site) footer form button{background:transparent;border:0;border-radius:0;color:#ffc46b;padding:0 4px 0 14px;min-width:44px;min-height:44px;cursor:pointer}
+body:has(.flow-site) footer .text-xs{font-size:.8rem}
+.flow-site .terrain-credit{font-size:.8rem}
+.flow-site .flow-status button{font-size:.75rem}
+.flow-site .exp-counter{font-size:.8rem}
+
+@media(max-width:900px){
+ .flow-site .look-mountain-copy{display:block;margin-bottom:30px}
+ .flow-site .look-mountain-copy>.look-line{margin-top:20px}
+ .flow-site .flow-locals{grid-template-columns:1fr}
+}
+@media(max-width:767px){
+ .flow-site .exp-button{font-size:.9rem;padding:16px 24px}
+ /* The film is a frame across the top of a phone screen; the words sit under it. */
+ .flow-site .home-hero{align-items:flex-end;padding:0 20px 44px}
+ .flow-site .home-hero h1{font-size:clamp(3rem,16vw,4.2rem);line-height:.92;margin-bottom:18px}
+ .flow-site .home-hero .look-place{font-size:.75rem;margin-bottom:14px}
+ .flow-site .home-hero .exp-subline{font-size:1rem;max-width:30ch;margin-bottom:24px}
+ .flow-site .home-hero .hero-actions{gap:22px}
+ .flow-site .flow-shade{background:linear-gradient(0deg,#050816 39%,transparent 62%)}
+ .flow-site .journey-stop{min-height:calc(88svh + var(--stop-length,1) * 2svh);padding:0 20px;align-items:flex-end}
+ .flow-site .stop-card{bottom:84px}
+ .flow-site .stop-card h2{font-size:clamp(4.2rem,23vw,6.2rem);margin-bottom:10px}
+ .flow-site .stop-line{font-size:1rem;padding-right:60px}
+ .flow-still .stop-card,.flow-site[data-media-status=error] .stop-card,.flow-site[data-media-status=poster] .stop-card{left:20px;right:20px;bottom:44px}
+ .flow-site .film-stage{height:400px}
+ .flow-site .floating-film{width:250px;margin-left:-125px;transform:translateX(calc(var(--card-x,0px)*1.24))}
+ .flow-site .film-select{height:375px}
+ .flow-site .film-navigation button{width:44px;height:44px}
+ .flow-site .film-watch{margin-top:16px}
+ .flow-site .flow-locals .locals-list strong{font-size:clamp(2.4rem,12vw,3.4rem)}
+ .flow-site .look-note-copy h2,.flow-site .look-mountain-copy>h2{font-size:clamp(2.6rem,12vw,3.4rem)}
+ .flow-site .look-note-body p{font-size:1.45rem}
+ .flow-site .look-mountain-map img{height:auto}
+ .flow-site .flow-status button{font-size:.75rem}
+ .flow-site .flow-close h2,.flow-site .flow-close h2[data-look-split]{font-size:clamp(2.9rem,14.4vw,4.2rem);white-space:normal;max-width:8ch}
+ body:has(.flow-site) footer li,body:has(.flow-site) footer p,body:has(.flow-site) footer a{font-size:.95rem}
+}
+@media(prefers-reduced-motion:reduce){
+ .flow-site[data-active-stop] .stop-card h2,.flow-site[data-active-stop] .stop-card .stop-when,.flow-site[data-active-stop] .stop-card .stop-line{transform:none;transition:none}
+ .flow-site .floating-film{transition:none}
+}
+
+/* Round 2 (Dan, 12 Dec 2026). Film cards: no corner arrow; the picture answers the pointer. */
+.flow-site .film-select{cursor:pointer;overflow:hidden}
+.flow-site .film-select img{transition:transform .7s cubic-bezier(.16,1,.3,1),filter .4s ease}
+.flow-site .film-select:hover img,.flow-site .film-select:focus-visible img{transform:scale(1.05);filter:brightness(1.14)}
+.flow-site .look-note-body .flow-text-link{display:inline-block;margin-top:26px;font-size:.95rem}
+
+/* The way in: the closing words, then the name form beside the ways to talk to us. */
+.flow-site .home-join .join-head,.flow-site .home-join .join-grid{max-width:1320px;margin-inline:auto}
+.flow-site .home-join .join-head .exp-subline{margin-bottom:0}
+.flow-site .join-grid{margin-top:clamp(44px,7svh,76px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(40px,7vw,110px);align-items:start;scroll-margin-top:96px}
+.flow-site .join-form{max-width:none;width:auto;justify-self:stretch}
+.flow-site .join-form .coffee-place{display:flex;align-items:center;gap:14px;margin:0;font:800 clamp(1.35rem,2.2vw,1.9rem)/1.2 Montserrat,sans-serif;letter-spacing:-.02em;color:#edf5fa}
+.flow-site .join-form .coffee-line{margin:18px 0 0;font-size:1.06rem;line-height:1.6;color:#c3d3df;max-width:44ch}
+.flow-site .join-form .coffee-status{margin:14px 0 0;font-size:.9rem;line-height:1.6;color:#93a9bb;max-width:44ch}
+.flow-site .join-form .ride-form{max-width:none}
+.flow-site .join-form .ride-form label{font-size:.8rem}
+.flow-site .join-form .ride-form .exp-button{margin-top:10px;justify-self:start;cursor:pointer}
+.flow-site .join-form .ride-sent{margin:30px 0 0;padding:18px 20px;border-radius:6px;border:1px solid #ffc46b;color:#ffc46b;font:700 1.05rem/1.5 Montserrat,sans-serif}
+.flow-site .join-form .ride-error{border-color:#ff8f8f;color:#ff8f8f}
+.flow-site .join-ways{list-style:none;margin:0;padding:0}
+.flow-site .join-ways a{display:grid;gap:10px;padding:clamp(22px,3.4svh,36px) 0;border-top:1px solid #93b4cb40;color:#edf5fa;text-decoration:none;transition:color .25s ease,padding-left .45s cubic-bezier(.16,1,.3,1)}
+.flow-site .join-ways li:last-child a{border-bottom:1px solid #93b4cb40}
+.flow-site .join-ways span{font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ffc46b}
+.flow-site .join-ways strong{font:900 clamp(1.3rem,2.25vw,2.1rem)/1.05 Montserrat,sans-serif;letter-spacing:-.045em;overflow-wrap:anywhere}
+/* These two labels have no split heading beside them to reveal them, so they are simply shown. */
+.look-js .flow-site .join-grid .look-label{opacity:1;transform:none}
+.flow-site .join-ways a:hover,.flow-site .join-ways a:focus-visible{color:#ffc46b;padding-left:14px}
+.flow-site .join-talk .flow-text-link{display:inline-block;margin-top:26px}
+@media(max-width:900px){.flow-site .join-grid{grid-template-columns:1fr}}
+@media(max-width:767px){.flow-site .join-ways strong{font-size:1.3rem}}
+@media(prefers-reduced-motion:reduce){.flow-site .film-select img,.flow-site .join-ways a{transition:none}}
+
+/* Round 3 (Dan, 12 Dec 2026). The opening is the film alone. The headline waits until a second
+   or two of the film has scrolled by, holds, then steps out of the way of the first word.
+   The film script sets data-opening; without it, or in Still View, the headline is simply there. */
+.home-cue{display:none}
+body:not(.flow-still) .flow-site[data-opening] .home-hero{min-height:210svh}
+body:not(.flow-still) .flow-site[data-opening] .home-hero .flow-copy{position:sticky;bottom:clamp(56px,9svh,96px);opacity:0;visibility:hidden;transform:translateY(28px);transition:opacity .4s ease,transform .5s ease,visibility 0s linear .4s}
+body:not(.flow-still) .flow-site[data-opening=words] .home-hero .flow-copy{opacity:1;visibility:visible;transform:none;transition:opacity .5s ease,transform .9s cubic-bezier(.16,1,.3,1),visibility 0s}
+body:not(.flow-still) .flow-site[data-opening=clean] .home-hero h1 .w,body:not(.flow-still) .flow-site[data-opening=clean] .home-hero .exp-subline,body:not(.flow-still) .flow-site[data-opening=clean] .home-hero .hero-actions{animation:none}
+body:not(.flow-still) .flow-site[data-opening=clean] .flow-shade{opacity:0}
+body:not(.flow-still) .flow-site[data-opening=clean] .flow-shade,body:not(.flow-still) .flow-site[data-opening=words] .flow-shade{transition:opacity .7s ease}
+body:not(.flow-still) .flow-site[data-opening] .home-cue{display:flex;flex-direction:column;align-items:center;gap:12px;position:absolute;left:50%;top:calc(100svh - 104px);margin:0;transform:translateX(-50%);font:800 .8rem/1 Montserrat,sans-serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:#fff;text-shadow:0 1px 14px #050816;opacity:0;transition:opacity .4s ease;pointer-events:none}
+body:not(.flow-still) .flow-site[data-opening] .home-cue::after{content:"";width:1px;height:38px;background:linear-gradient(#fff,#fff0);animation:home-cue 1.8s cubic-bezier(.6,0,.3,1) infinite;transform-origin:top}
+body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
+@keyframes home-cue{0%{transform:scaleY(0)}55%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media(max-width:767px){
+ body:not(.flow-still) .flow-site[data-opening] .home-hero .flow-copy{bottom:44px}
+ /* On a phone the film fills the first screen, then draws back to its frame as the words come up. */
+ body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:top .8s cubic-bezier(.16,1,.3,1),height .8s cubic-bezier(.16,1,.3,1)}
+ body:not(.flow-still) .flow-site[data-opening=clean] .flow-picture{top:0;height:100svh}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.flow-still) .flow-site[data-opening] .home-hero .flow-copy,body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:none}
+ body:not(.flow-still) .flow-site[data-opening] .home-cue::after{animation:none}
+}
+
+/* Round 4 (Dan, 12 Dec 2026): the reference moves, used for real. Plan and frames:
+   .runs/2026-12-12-crew-home-round4. C = mathieu-crepel.com, F = frost-snow.com.
+   C1: four type sizes below the film and nothing in between: display, row, statement, body; labels are mono. */
+.flow-site{--step:clamp(22px,3.4vw,54px);--t-display:clamp(3.3rem,9.4vw,10rem);--t-row:clamp(2.7rem,6.4vw,6.6rem);--t-state:clamp(1.45rem,3vw,2.8rem);--t-body:clamp(1.02rem,1.25vw,1.15rem);--mono:ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace}
+.flow-site .home-mono{margin:0;font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#9fb4c6}
+.flow-site .home-side{display:block;font:900 var(--t-display)/.86 Montserrat,sans-serif;letter-spacing:-.065em;color:#fff}
+.flow-site .home-side>span{display:block}
+.look-js .flow-site [data-look-rise]>.look-label{opacity:0}
+.look-js .flow-site [data-look-rise].is-in>.look-label{opacity:1;transform:none;transition:opacity .6s ease-out}
+
+/* C4: a stepped edge where a picture meets the next colour. The blocks rise as the section comes in. */
+.home-steps{position:absolute;left:0;right:0;bottom:calc(100% - 1px);z-index:2;display:flex;align-items:flex-end;height:calc(var(--step)*3);pointer-events:none}
+.home-steps i{flex:1;height:calc(var(--h)*var(--step));background:#050816;transform-origin:bottom}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){.home-steps i{animation:home-step linear both;animation-timeline:view();animation-range:entry 0% cover 28%}}
+}
+@keyframes home-step{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+
+/* C2: the films headline sits either side of a moving film window. */
+.flow-site .flow-films{overflow:visible;overflow-x:clip;padding-top:clamp(90px,13svh,130px)}
+.flow-site .home-split{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;column-gap:clamp(18px,3vw,52px);max-width:1320px;margin:0 auto clamp(48px,8svh,84px)}
+.flow-site .home-split>.look-label{grid-column:1/-1;margin:0 0 clamp(18px,3svh,30px)}
+.flow-site .home-split-title{display:contents}
+.flow-site .home-split .home-side:first-child{grid-column:1;grid-row:2;justify-self:end;align-self:start}
+.flow-site .home-split .home-side:last-child{grid-column:3;grid-row:2;justify-self:start;align-self:end}
+.flow-site .home-split-window{grid-column:2;grid-row:2;position:relative;width:clamp(210px,23vw,340px);aspect-ratio:3/4;margin:0;padding:0;border:0;border-radius:6px;overflow:hidden;background:#0c182a;cursor:pointer}
+.flow-site .home-split-window video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .9s cubic-bezier(.16,1,.3,1)}
+.flow-site .home-split-window:hover video,.flow-site .home-split-window:focus-visible video{transform:scale(1.06)}
+.flow-site .home-split>p:not(.look-label){grid-column:3;grid-row:3;justify-self:start;max-width:30ch;margin:22px 0 0;font:400 var(--t-body)/1.55 Inter,sans-serif;color:#c3d3df}
+.look-js .flow-site .home-split .home-side:first-child{transform:translateX(-7vw);opacity:0}
+.look-js .flow-site .home-split .home-side:last-child{transform:translateX(7vw);opacity:0}
+.look-js .flow-site .home-split .home-split-window{clip-path:inset(100% 0 0 0)}
+.look-js .flow-site .home-split.is-in .home-side{transform:none;opacity:1;transition:transform 1.2s cubic-bezier(.16,1,.3,1),opacity .7s ease-out}
+.look-js .flow-site .home-split.is-in .home-split-window{clip-path:inset(0);transition:clip-path 1.2s cubic-bezier(.16,1,.3,1) .1s}
+
+/* C3 and F2: the 3D mountain fills the screen; the words are pinned to its two edges. */
+.flow-site .home-wide{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;gap:40px;min-height:100svh;padding:clamp(104px,14svh,140px) 6vw calc(var(--step)*3 + 44px);overflow:clip;isolation:isolate;background:#050816}
+.flow-site .home-wide-pic{position:absolute;inset:0;z-index:-1;max-width:none;margin:0;border-radius:0}
+.flow-site .home-wide-pic a{position:absolute;inset:0;display:block;border-radius:0;overflow:hidden}
+.flow-site .home-wide-pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:56% 50%}
+.flow-site .home-wide-pic::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#050816e0,#05081647 34%,#05081640 54%,#050816f5),linear-gradient(90deg,#050816b8,#05081600 48%)}
+.flow-site .home-wide-pic figcaption{position:absolute;left:6vw;bottom:calc(var(--step)*3 + 12px);z-index:1;margin:0;font:500 .75rem/1.4 var(--mono);letter-spacing:.05em;color:#8ea3b6;pointer-events:none}
+.flow-site .home-wide-top{width:100%;max-width:none;margin:0;pointer-events:none}
+.flow-site .home-wide-title{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;width:100%;max-width:none;margin:0}
+.flow-site .home-wide-title .home-side:last-child{text-align:right;margin-top:.5em}
+.flow-site .home-wide-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;padding-bottom:22px}
+.flow-site .home-wide-foot .look-line{max-width:36ch;margin:12px 0 0;font:500 var(--t-body)/1.55 Inter,sans-serif;color:#edf5fa}
+.flow-site .home-wide-go{text-align:right;flex:none}
+.flow-site .home-wide-go .look-free{margin:12px 0 0;font:500 .8rem/1.4 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#9fb4c6}
+.look-js .flow-site .home-wide-top .home-side:first-child{transform:translateX(-7vw);opacity:0}
+.look-js .flow-site .home-wide-top .home-side:last-child{transform:translateX(7vw);opacity:0}
+.look-js .flow-site .home-wide-top.is-in .home-side{transform:none;opacity:1;transition:transform 1.2s cubic-bezier(.16,1,.3,1),opacity .7s ease-out}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){.flow-site .home-wide-pic img{animation:home-drift linear both;animation-timeline:view()}}
+}
+@keyframes home-drift{from{transform:scale(1.2) translateY(-3%)}to{transform:scale(1.02) translateY(3%)}}
+
+/* Where we meet (C1, C6): a statement, then the places as giant rows with their facts in mono. */
+.flow-site .home-places{display:block;padding-top:clamp(96px,14svh,140px);padding-bottom:clamp(80px,12svh,120px);background:#050816}
+.flow-site .home-places .locals-copy,.flow-site .home-places .locals-rows,.flow-site .home-places .locals-biz{max-width:1320px;margin-inline:auto}
+.flow-site .home-places h2,.flow-site .home-note .look-note-copy h2{margin:0;max-width:none;font:900 var(--t-display)/.86 Montserrat,sans-serif;letter-spacing:-.065em}
+.flow-site .home-places .locals-copy p:not(.look-label){max-width:25ch;margin:clamp(26px,4.4svh,44px) 0 20px;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+.flow-site .home-places .locals-copy .flow-text-link{font-size:.95rem}
+.flow-site .home-places .locals-rows{margin-top:clamp(44px,8svh,84px)}
+.flow-site .home-places .locals-list{list-style:none;margin:0;padding:0}
+.flow-site .home-places .locals-list li{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;padding:clamp(18px,3svh,30px) 0;border-top:1px solid #93b4cb40;transition:opacity .35s ease,padding-left .5s cubic-bezier(.16,1,.3,1)}
+.flow-site .home-places .locals-list li:last-child{border-bottom:1px solid #93b4cb40}
+.flow-site .home-places .locals-list strong{font:900 var(--t-row)/.9 Montserrat,sans-serif;letter-spacing:-.06em;color:#edf5fa;transition:color .3s ease}
+.flow-site .home-places .locals-list span{display:grid;gap:3px;padding-bottom:.6em;text-align:right;font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;color:#9fb4c6}
+.flow-site .home-places .locals-list em{font-style:normal}
+@media(hover:hover){
+ .flow-site .home-places .locals-list:hover li{opacity:.3}
+ .flow-site .home-places .locals-list li:hover{opacity:1;padding-left:18px}
+ .flow-site .home-places .locals-list li:hover strong{color:#ffc46b}
+}
+.flow-site .home-places .locals-biz{margin-top:26px}
+.flow-site .home-places .locals-biz a{color:#ffc46b;text-decoration:none;margin-left:10px;white-space:nowrap}
+.flow-site .home-places .locals-biz a:hover{text-decoration:underline}
+
+/* The two of us (C1): one statement set large, the rest small beside it. */
+.flow-site .home-note .look-note-copy h2{margin-bottom:clamp(30px,5.5svh,56px)}
+.flow-site .home-note .look-note-body{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:14px clamp(32px,6vw,96px);align-items:start}
+.flow-site .home-note .look-note-body p:first-child{grid-column:1;grid-row:1/5;max-width:22ch;margin:0;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+.flow-site .home-note .look-note-body p:nth-child(2){grid-column:2;max-width:34ch;margin:6px 0 0;font:400 var(--t-body)/1.6 Inter,sans-serif;letter-spacing:0;color:#c3d3df}
+.flow-site .home-note .look-note-body .look-signed{grid-column:2;margin:14px 0 0;font-size:1.05rem}
+.flow-site .home-note .look-note-body .flow-text-link{grid-column:2;justify-self:start;margin-top:10px}
+
+/* C5: the ways to reach us as a giant list; the one under the pointer lights up. */
+.flow-site .home-join h2,.flow-site .home-join h2[data-look-split]{font-size:var(--t-display)}
+.flow-site .home-join .join-head .exp-subline{max-width:26ch;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa}
+.flow-site .home-join .join-grid{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr);align-items:start}
+.flow-site .home-join .join-talk{order:-1}
+.flow-site .home-join .join-ways a{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;padding:clamp(14px,2.4svh,24px) 0}
+.flow-site .home-join .join-ways strong{font:900 var(--t-row)/.9 Montserrat,sans-serif;letter-spacing:-.06em;overflow-wrap:normal;transition:color .3s ease}
+.flow-site .home-join .join-ways span{padding-bottom:.7em;text-align:right;font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#9fb4c6;overflow-wrap:anywhere}
+@media(hover:hover){
+ .flow-site .home-join .join-ways:hover a{color:#edf5fa4d}
+ .flow-site .home-join .join-ways a:hover,.flow-site .home-join .join-ways a:focus-visible{color:#ffc46b;padding-left:18px}
+}
+
+/* F1: the name as a ghost wordmark closing the page. */
+.flow-site .home-wordmark{position:relative;z-index:1;margin:0;padding:clamp(28px,6svh,70px) 0 clamp(10px,2svh,22px);overflow:hidden;background:#050816;font:900 9vw/.8 Montserrat,sans-serif;letter-spacing:0;text-transform:uppercase;text-align:center;white-space:nowrap;color:transparent;-webkit-text-stroke:1px #93b4cb6b;user-select:none}
+
+@media(max-width:900px){
+ .flow-site .home-note .look-note-body{grid-template-columns:1fr}
+ .flow-site .home-note .look-note-body p:first-child,.flow-site .home-note .look-note-body p:nth-child(2),.flow-site .home-note .look-note-body .look-signed,.flow-site .home-note .look-note-body .flow-text-link{grid-column:1;grid-row:auto}
+ .flow-site .home-join .join-grid{grid-template-columns:1fr}
+ .flow-site .home-join .join-talk{order:0}
+}
+@media(max-width:767px){
+ .flow-site{--t-display:clamp(3rem,15vw,4.4rem);--t-row:clamp(2.5rem,12.4vw,3.6rem);--t-state:1.45rem}
+ .flow-site .home-split{grid-template-columns:1fr;row-gap:16px}
+ .flow-site .home-split .home-side:first-child{grid-column:1;grid-row:2;justify-self:start}
+ .flow-site .home-split-window{grid-column:1;grid-row:3;width:100%;aspect-ratio:4/5}
+ .flow-site .home-split .home-side:last-child{grid-column:1;grid-row:4;justify-self:end;text-align:right}
+ .flow-site .home-split>p:not(.look-label){grid-column:1;grid-row:5;margin-top:4px}
+ .flow-site .home-wide{padding:96px 20px calc(var(--step)*3 + 40px)}
+ .flow-site .home-wide-pic img{object-position:60% 50%}
+ .flow-site .home-wide-pic::after{background:linear-gradient(180deg,#050816e0,#05081640 20%,#05081640 38%,#050816eb 55%,#050816)}
+ .flow-site .home-wide-pic figcaption{left:20px;right:20px;bottom:calc(var(--step)*3 + 10px)}
+ .flow-site .home-wide-foot{flex-direction:column;align-items:flex-start;gap:22px;padding-bottom:44px}
+ .flow-site .home-wide-go{text-align:left}
+ .flow-site .home-places .locals-list li{flex-direction:column;align-items:flex-start;gap:10px}
+ .flow-site .home-places .locals-list span{text-align:left;padding-bottom:0}
+ .flow-site .home-join .join-ways a{flex-direction:column;align-items:flex-start;gap:6px}
+ .flow-site .home-join .join-ways span{text-align:left;padding-bottom:0}
+}
+@media(prefers-reduced-motion:reduce){.flow-site .home-split-window video,.flow-site .home-places .locals-list li,.flow-site .home-join .join-ways strong{transition:none}}

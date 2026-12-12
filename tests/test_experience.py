@@ -21,10 +21,11 @@ def test_homepage_empty_database(client):
     data = manifest(response)
     assert len(data['ring']['cards']) == 12
     assert data['packages'] == []
-    assert response.data.count(b'<h3>Package coming soon</h3>') == 3
+    # The public homepage sells nothing (Dan, 10 Dec 2026): no package cards, even empty ones.
+    assert response.data.count(b'<h3>Package coming soon</h3>') == 0
     # GAPS.md G-07: the old opening chapters became the one seven-stop journey section.
     assert response.data.count(b'data-chapter=') == 5
-    assert response.data.count(b'data-stop=') == 4
+    assert response.data.count(b'data-stop=') == 5
     assert b'Ride with us' in response.data
 
 
@@ -128,13 +129,13 @@ def test_refinement_order_and_empty_film_collection(client):
     response = client.get('/')
     text = response.get_data(as_text=True)
     sections = re.findall(r'<section id="([^"]+)"[^>]*data-chapter=', text)
-    assert sections == ['summit', 'journey', 'ring', 'sessions', 'bansko']
+    assert sections == ['summit', 'journey', 'ring', 'mountain', 'bansko']
     data = manifest(response)
     assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 5
     assert data['films']['cards'][0]['concept'] is True
     assert 'Generated concept film' not in text
     assert 'id="hero-book"' in text
-    assert text.count('<canvas') == 1  # the snow in the day scene
+    assert text.count('<canvas') == 2  # the loading box and the Make it snow button; the drawn day scene is gone
 
 
 def test_refinement_database_films_are_not_padded(client, sample_video):
@@ -178,9 +179,9 @@ def test_homepage_renders_seven_stops_in_order_with_cards_and_posters(client):
     text = response.get_data(as_text=True)
     stops = EXPERIENCE['journey']['stops']
     articles = re.findall(r'<article id="stop-([^"]+)" class="journey-stop" data-stop="([^"]+)" data-stop-index="(\d+)" data-start="([^"]+)" data-end="([^"]+)"', text)
-    assert [a[1] for a in articles] == ['arriving', 'top', 'run', 'book']
+    assert [a[1] for a in articles] == ['crew', 'ride', 'film', 'meet-up', 'music']
     assert [a[0] for a in articles] == [a[1] for a in articles]
-    assert [int(a[2]) for a in articles] == list(range(4))
+    assert [int(a[2]) for a in articles] == list(range(5))
     for (_, stop_id, _, start, end), stop in zip(articles, stops):
         assert stop_id == stop['id']
         assert float(start) == stop['clip']['start'] and float(end) == stop['clip']['end']
@@ -189,9 +190,10 @@ def test_homepage_renders_seven_stops_in_order_with_cards_and_posters(client):
         for line in stop['lines']:
             assert f'<p class="stop-line">{line}</p>' in text
     posters = re.findall(r'<img class="stop-poster" data-src="([^"]+)"', text)
-    assert len(posters) == 4
+    assert len(posters) == 5
     for src in posters:
         assert client.get(src).status_code == 200, src
-    book = text.split('id="stop-book"', 1)[1].split('</article>', 1)[0]
-    assert 'href="/packages"' in book and 'See packages' in book
-    assert 'aria-label="Your day in Bansko, in 4 stops"' in text
+    # The last stop is the last run, not a shop: no packages and no button on it.
+    book = text.split('id="stop-music"', 1)[1].split('</article>', 1)[0]
+    assert 'href="/packages"' not in book and 'See packages' not in book and 'exp-button' not in book
+    assert 'aria-label="Your day in Bansko, in 5 stops"' in text

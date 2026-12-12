@@ -1,4 +1,5 @@
-{% macro eyebrow(number, label) -%}<p class="ap-eyebrow"><span>{{ number }}</span><span class="ap-rule"></span>{{ label }}</p>{%- endmacro %}
+{# The small label over a heading. The first argument was a page number; it is no longer shown. #}
+{% macro eyebrow(number, label) -%}<p class="look-label">{{ label }}</p>{%- endmacro %}
 {% macro video_card(video, index=0) %}
 {% set media = public_video_media(video, index) %}
 <article class="film-card" data-video-id="{{ video.id }}">
@@ -11,6 +12,17 @@
  <div class="film-copy"><h3><a href="{{ url_for('main.video_detail', video_id=video.id) }}">{{ video.title }}</a></h3><p>{{ video.style_tag or 'Snowboarding' }} <span>/</span> {{ video.rider_level or 'Every rider' }}</p></div>
 </article>
 {% endmacro %}
-{% macro closing(title='Your next run. On film.', description='You ride. We take care of the memories.') %}
-<section class="ap-closing"><div><p class="ap-eyebrow">THE MOUNTAIN IS CALLING</p><h2>{{ title }}</h2><p>{{ description }}</p></div><a class="exp-button" href="{{ url_for('main.packages') }}">Find your session</a></section>
+{# Every page ends the way the homepage does: the question, and the one button. #}
+{% macro closing() %}
+<section class="ap-closing" data-look-closing><div><p class="look-label">{{ experience_content.finale.label }}</p><h2>{{ experience_content.finale.headline }}</h2><p>{{ experience_content.finale.subline }}</p></div><a class="exp-button" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }}</a></section>
+<p class="pg-wordmark" aria-hidden="true">{{ experience_content.wordmark }}</p>
 {% endmacro %}
+{# The stepped edge where a picture meets the next colour (pages.css). #}
+{% macro steps() %}<div class="pg-steps" aria-hidden="true">{% for h in [1,2,0,3,1,2,3,1,0,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>{% endmacro %}
+{# The ways to reach us as a giant list (WhatsApp, Call, Email). The number is experience_content.contact. #}
+{% macro ways(prefix) %}{% set c = experience_content.contact %}<ul class="pg-rows pg-ways" aria-label="Ways to reach us">
+<li><a class="pg-row" id="{{ prefix }}-whatsapp" href="https://wa.me/{{ c.phone|replace('+', '') }}" rel="noopener"><strong>WhatsApp</strong><span><em>Message us</em></span></a></li>
+<li><a class="pg-row" id="{{ prefix }}-call" href="tel:{{ c.phone }}"><strong>Call</strong><span><em>{{ c.phone_shown }}</em></span></a></li>
+<li><a class="pg-row" id="{{ prefix }}-email" href="mailto:{{ support_email }}"><strong>Email</strong><span><em>{{ support_email }}</em></span></a></li></ul>{% endmacro %}
+{# A headline set in two halves: each half is a list of lines. #}
+{% macro sides(halves) %}{% for half in halves %}<span class="pg-side">{% for part in half %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}{% endmacro %}

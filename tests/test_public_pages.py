@@ -10,7 +10,7 @@ def test_empty_public_pages(client):
         r = client.get(path)
         assert r.status_code == 200
         text = r.get_data(as_text=True)
-        assert 'alpine-page' in text and '<h1>' in text
+        assert 'alpine-page' in text and re.search(r'<h1[ >]', text)
         assert 'css/public.css' in text and 'js/public.js' in text
         assert 'cdn.tailwindcss.com' not in text
         assert 'experience/js/main.js' not in text
@@ -66,7 +66,7 @@ def test_testimonials_preserve_content(client, sample_testimonial):
 
 def test_supporting_pages_and_safe_draft(client):
     faq = client.get('/faq').get_data(as_text=True)
-    assert faq.count('<details data-faq>') == 15
+    assert faq.count('<details data-faq>') == 18
     assert 'How do I book a film day?' in faq and 'Can I just ride with the crew?' in faq
     contact = client.get('/contact?subject=%22%3E%3Cscript%3Ebad%3C/script%3E').get_data(as_text=True)
     assert 'Send your message' in contact

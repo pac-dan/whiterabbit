@@ -1,0 +1,54 @@
+/* Momentum Crew: the favourites look on every page that is not the homepage.
+   Loaded before public.css, so every rule here starts at body.alpine-page to win over it. Few words said big in sentence case, an amber label
+   over each heading, text big enough to read on a phone on the mountain. */
+
+/* Headings: the homepage's scale and case. */
+body.alpine-page h1{font:900 clamp(2.9rem,7.4vw,6.6rem)/.93 Montserrat,sans-serif;letter-spacing:-.05em;text-transform:none;text-wrap:balance;margin:0 0 6px}
+body.alpine-page h2{font-family:Montserrat,sans-serif;font-weight:900;letter-spacing:-.045em;line-height:.98;text-transform:none}
+body.alpine-page h3{font-family:Montserrat,sans-serif;font-weight:800;letter-spacing:-.03em;text-transform:none}
+body.alpine-page .ap-section-head h2,body.alpine-page .story-copy h2{font-size:clamp(2.2rem,4.6vw,4.2rem)}
+body.alpine-page .ap-closing h2{font-size:clamp(2.7rem,6.4vw,5.8rem);line-height:.94;margin:0 0 20px;max-width:10ch}
+body.alpine-page .ap-empty h2{font-size:clamp(1.9rem,3.4vw,3rem)}
+body.alpine-page .alpine-main{padding-top:150px}
+
+/* The old numbered eyebrow became the label; the few that remain read the same way. */
+body.alpine-page .ap-eyebrow{font:800 .78rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;color:#ffc46b}
+body.alpine-page p.look-label{margin-bottom:20px}
+body.alpine-page .ap-value p.look-label{margin-bottom:14px;color:#93a9bb}
+
+/* The opening of a page: heading left, one or two lines beside it. */
+body.alpine-page .ap-intro{align-items:flex-end;padding-bottom:72px}
+body.alpine-page .ap-intro>p,body.alpine-page .ap-intro-aside{max-width:360px;flex:0 0 min(360px,34%);font-size:1.1rem;line-height:1.55;color:#c3d3df}
+body.alpine-page .ap-intro-aside .ap-number{font:900 3.4rem/1 Montserrat,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+
+/* Reading text. */
+body.alpine-page .story-copy p:not(.look-label),body.alpine-page .ap-value p:not(.look-label),body.alpine-page .ap-section-head>p,body.alpine-page .tips-body p,body.alpine-page .tips-body li,body.alpine-page .tour-question p,body.alpine-page .ap-empty p:not(.look-label),body.alpine-page .contact-line p:not(.ap-eyebrow){font-size:1.06rem;line-height:1.6;color:#c3d3df}
+body.alpine-page .ap-section-head>p{max-width:40ch}
+body.alpine-page .ap-value h3{font-size:1.7rem;margin:0 0 12px}
+body.alpine-page .story-image img{filter:none}
+body.alpine-page .story-image figcaption{font:700 .78rem/1.3 Montserrat,sans-serif;letter-spacing:.12em;text-shadow:0 1px 14px #050816}
+body.alpine-page .story-image figcaption span{margin-left:10px;color:#dbe7f0;letter-spacing:.06em}
+body.alpine-page .story-image:after{content:"";position:absolute;inset:55% 0 0;background:linear-gradient(#05081600,#050816b3);pointer-events:none}
+body.alpine-page .story-image figcaption{z-index:1}
+
+/* Buttons and links: the amber of the one main action. */
+body.alpine-page .ap-closing .exp-button,body.alpine-page .ap-empty .exp-button{background:#ffc46b;border-color:#ffc46b;color:#050816}
+body.alpine-page .ap-closing .exp-button:hover,body.alpine-page .ap-empty .exp-button:hover{background:#ffd596;border-color:#ffd596}
+body.alpine-page .exp-nav-links a[aria-current=page],body.alpine-page .alpine-menu-panel a[aria-current],body.alpine-page .alpine-menu-panel a:hover,body.alpine-page .ap-text-link:hover{color:#ffc46b!important}
+body.alpine-page .ap-text-link{font-size:1rem}
+
+/* The closing question. */
+body.alpine-page .ap-closing{padding:110px 0 120px;align-items:flex-end}
+body.alpine-page .ap-closing p:not(.look-label){font-size:1.1rem;color:#c3d3df;margin:0}
+
+/* The workflow pages (waiver, my films, feedback, errors) keep a smaller title. */
+body.alpine-page .workflow-shell h1{font-size:clamp(2.4rem,5.4vw,4.4rem)}
+
+@media(max-width:767px){
+ body.alpine-page .alpine-main{padding-top:112px}
+ body.alpine-page .ap-intro{padding-bottom:44px}
+ body.alpine-page .ap-intro>p,body.alpine-page .ap-intro-aside{max-width:none;flex:none;font-size:1.05rem}
+ body.alpine-page .ap-closing{padding:72px 0 84px}
+ body.alpine-page .ap-closing .exp-button{margin-top:30px}
+}
+@media (max-width:640px){body.alpine-page h1{margin-bottom:18px}}

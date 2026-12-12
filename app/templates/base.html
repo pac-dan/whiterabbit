@@ -40,7 +40,7 @@
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
     {% endif %}
     <!-- Font Awesome -->
@@ -50,7 +50,7 @@
     {% block core_css %}<link rel="stylesheet" href="/static/css/style.css?v=enhanced12345">{% endblock %}
 
     {% block extra_css %}{% endblock %}
-    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-6') }}">{% endif %}
+    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-7') }}">{% endif %}
 </head>
 <body{% if experience or alpine_page %} class="experience-page{% if alpine_page %} alpine-page{% endif %}"{% endif %}>
 
@@ -63,7 +63,7 @@
                 <div class="flex items-center flex-shrink-0">
                     <a href="{{ url_for('main.index') }}" class="flex items-center">
                         <img src="{{ url_for('static', filename='images/logo.png') }}" alt="Momentum Crew" class="navbar-logo">
-                        <span class="text-sm sm:text-base lg:text-lg font-bold text-white tracking-wider" style="font-family: 'Orbitron', sans-serif;">MOMENTUMCREW</span>
+                        <span class="text-sm sm:text-base lg:text-lg font-bold text-white tracking-wider" style="font-family: 'Montserrat', sans-serif;">MOMENTUMCREW</span>
                     </a>
                 </div>
 
@@ -132,7 +132,7 @@
                                 <p class="text-[#0F172A]">{{ message }}</p>
                             </div>
                             <button aria-label="Dismiss message" data-dismiss-flash class="ml-4 text-gray-400 hover:text-gray-600">
-                                <span aria-hidden="true">?</span>
+                                <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
                     </div>
@@ -153,7 +153,7 @@
                 <!-- About -->
                 <div>
                     <h3 class="text-lg sm:text-xl font-bold mb-3 sm:mb-4">Momentum Crew</h3>
-                    <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-0">A crew in Bansko. Coffee, days on the mountain, film sessions, food and live music.</p>
+                    <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-0">A snowboard crew in Bansko. Days on the mountain, film sessions, food and live music.</p>
                     <div class="mt-4 flex space-x-4">
                         <a href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="Instagram"><i class="fab fa-instagram text-xl sm:text-2xl"></i></a>
                         <a href="{{ SOCIAL_TIKTOK }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="TikTok"><i class="fab fa-tiktok text-xl sm:text-2xl"></i></a>
@@ -163,10 +163,9 @@
 
                 <!-- Quick Links -->
                 <div>
-                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Quick Links</h3>
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Pages</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
                         <li><a href="{{ url_for('main.index') }}" class="hover:text-white transition">Home</a></li>
-                        {% if not showcase %}<li><a href="{{ url_for('main.packages') }}" class="hover:text-white transition">Packages</a></li>{% endif %}
                         {% if has_films %}<li><a href="{{ url_for('main.gallery') }}" class="hover:text-white transition">Gallery</a></li>{% endif %}
                         {% if not showcase %}<li><a href="{{ url_for('main.partners') }}" class="hover:text-white transition">For Bansko businesses</a></li>{% endif %}
                         <li><a href="{{ url_for('main.about') }}" class="hover:text-white transition">About Us</a></li>
@@ -187,14 +186,13 @@
                         <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <span class="break-all">{{ support_email }}</span></li>
                         <li><i class="fas fa-phone mr-2"></i> +353 873 684 392</li>
                         <li><i class="fas fa-map-marker-alt mr-2"></i> Bansko, Bulgaria</li>
-                        {% if not showcase %}<li><i class="fas fa-clock mr-2"></i> Flexible hours - Book anytime!</li>{% endif %}
                     </ul>
                 </div>
 
                 <!-- Newsletter -->
                 <div>
-                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Stay Updated</h3>
-                    <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-4">Get the latest videos and deals</p>
+                    <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Crew news</h3>
+                    <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-4">New films and news from the crew</p>
                     <form method="POST" action="{{ url_for('main.newsletter_subscribe') }}" class="flex">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <input type="email" name="email" aria-label="Newsletter email address" maxlength="120" placeholder="Your email" required class="flex-1 px-3 sm:px-4 py-2 text-sm sm:text-base rounded-l-lg text-[#0F172A] focus:outline-none focus:ring-2 focus:ring-[#00D4FF]">

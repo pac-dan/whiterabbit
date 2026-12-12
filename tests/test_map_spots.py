@@ -142,6 +142,7 @@ def test_a_sent_clip_needs_a_place_on_the_map_a_youtube_link_a_name_and_an_email
 
 def test_the_map_is_first_in_the_menu_and_on_the_home_page(client):
     home = client.get('/').get_data(as_text=True)
-    assert 'See the 3D mountain map' in home
-    assert home.index('>Mountain map</a>') < home.index('>Packages</a>')
+    # On the favourites-look homepage the map has its own full-screen section; the menu has no Packages link.
+    assert 'Open the map' in home and home.count('href="/map"') >= 3
+    assert home.index('>Mountain map</a>') < home.index('>About</a>')
     assert 'id="map-clip-open"' in client.get('/map').get_data(as_text=True)

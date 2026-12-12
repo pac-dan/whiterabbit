@@ -35,3 +35,18 @@ def test_main_button_is_ride_with_us_everywhere(client):
     assert 'id="hero-book" class="exp-button" href="#ride">Ride with us' in home
     assert home.count('Ride with us') >= 4 and 'Come for coffee' not in home
     assert '#ride">Ride with us' in client.get('/packages').get_data(as_text=True)
+
+
+def test_form_keeps_the_phone_and_how_many(client, app):
+    client.post('/ride-with-us', data={'name': 'Sam Rider', 'email': 'sam@example.com', 'when': '12 to 19 January',
+                                       'phone': '+353 87 000 0000', 'riders': '4'})
+    with app.app_context():
+        message = Inquiry.query.one().message
+        assert '+353 87 000 0000' in message and 'How many: 4' in message
+
+
+def test_form_refuses_a_silly_group_size(client, app):
+    r = client.post('/ride-with-us', data={'name': 'Sam Rider', 'email': 'sam@example.com', 'riders': '400'})
+    assert 'sent=no' in r.headers['Location']
+    with app.app_context():
+        assert Inquiry.query.count() == 0
