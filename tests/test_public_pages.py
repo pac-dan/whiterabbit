@@ -10,7 +10,7 @@ def test_empty_public_pages(client):
         r = client.get(path)
         assert r.status_code == 200
         text = r.get_data(as_text=True)
-        assert 'alpine-page' in text and '<h1>' in text
+        assert 'alpine-page' in text and re.search(r'<h1[ >]', text)
         assert 'css/public.css' in text and 'js/public.js' in text
         assert 'cdn.tailwindcss.com' not in text
         assert 'experience/js/main.js' not in text
