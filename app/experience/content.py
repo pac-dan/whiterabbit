@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-14'
+VERSION = 'crew-15'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -177,6 +177,19 @@ EXPERIENCE = {
                 'more': 'There is no contract. If it is not working for you, we stop.'},
         'talk': {'label': 'Talk to us', 'title': 'Tell us about it.',
                  'line': 'We are in Bansko all winter and can call in to you any day.'},
+    },
+    # The contact page (/contact). DRAFT wording. The form saves the note for the crew (routes/main.py),
+    # so the line under its title says only that. The number and the places come from 'contact' and 'meet'.
+    'contact_page': {
+        'label': 'Talk to us', 'title': 'Say hello.',
+        'line': 'In Bansko this week, or planning a trip? Tell us when you are here.',
+        'note': {'label': 'Write to us', 'title': 'Leave a note.',
+                 'line': 'Tell us your dates and how you ride. One of us answers by email.',
+                 'name': 'Your name', 'email': 'Your email', 'subject': 'What is it about?',
+                 'message': 'Your message', 'hint': 'Your dates, how you ride, your idea',
+                 'button': 'Send your message'},
+        'find': {'title': 'Find us in Bansko.'},
+        'follow': 'Follow the crew',
     },
     # The FAQ page. The questions and answers themselves live in app/utils/faq.py. DRAFT wording.
     'faq_page': {

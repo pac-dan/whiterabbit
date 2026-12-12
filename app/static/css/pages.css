@@ -145,6 +145,35 @@ body:has(.pg-page) footer form input[type=email]::placeholder{color:#93a9bb}
 body:has(.pg-page) footer form button{background:transparent;border:0;border-radius:0;color:#ffc46b;padding:0 4px 0 14px;min-width:44px;min-height:44px;cursor:pointer}
 body:has(.pg-page) footer .text-xs{font-size:.8rem}
 
+/* The note the site shows after a form is sent (base.html): one dark card under the menu, with a close cross.
+   It was a white box with pale words on it. */
+body.alpine-page #flash-messages{position:fixed;top:104px;right:6vw;left:auto;z-index:60;display:grid;gap:10px;width:min(460px,calc(100vw - 40px));max-width:none;padding:0;border:0;border-radius:0;background:none}
+body.alpine-page #flash-messages>div{max-width:none;margin:0;padding:18px 14px 18px 22px;border:1px solid #ffc46b;border-left-width:4px;border-radius:4px;background:#0c182a !important;box-shadow:0 18px 50px #000000aa}
+body.alpine-page #flash-messages>div.border-red-500{border-color:#ff8a7a}
+body.alpine-page #flash-messages>div>div{display:flex;align-items:center;justify-content:space-between;gap:14px}
+body.alpine-page #flash-messages p{margin:0;font:500 1rem/1.45 Inter,sans-serif;letter-spacing:0;color:#edf5fa}
+body.alpine-page #flash-messages i{display:none}
+body.alpine-page #flash-messages button{flex:none;float:none;display:grid;place-items:center;min-width:44px;min-height:44px;margin:-8px 0;padding:0;background:transparent;border:0;font-size:1.5rem;line-height:1;cursor:pointer}
+body.alpine-page #flash-messages button span{display:none}
+body.alpine-page #flash-messages button:after{color:#ffc46b}
+
+/* Contact: the note form is set as large as a statement, one underlined line per answer, numbered like the FAQ. */
+body.alpine-page .pg-form{display:grid;gap:clamp(26px,4.4svh,44px);max-width:1040px;margin-top:clamp(44px,8svh,84px);counter-reset:field}
+body.alpine-page .pg-form>div{counter-increment:field}
+body.alpine-page .pg-page .pg-form label{display:block;margin-bottom:6px;cursor:pointer}
+body.alpine-page .pg-page .pg-form label::before{content:counter(field,decimal-leading-zero);margin-right:1.1em;color:#ffc46b}
+body.alpine-page .pg-page .pg-form input:not([type=hidden]),body.alpine-page .pg-page .pg-form textarea{display:block;width:100%;margin:0;padding:10px 0 14px;border:0;border-bottom:1px solid #edf5fa66;border-radius:0;background:transparent;box-shadow:none;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#edf5fa;transition:border-color .25s}
+body.alpine-page .pg-page .pg-form textarea{min-height:2.6em;resize:vertical;field-sizing:content}
+body.alpine-page .pg-page .pg-form textarea::placeholder{color:#5f7488}
+body.alpine-page .pg-page .pg-form input:focus,body.alpine-page .pg-page .pg-form textarea:focus{outline:0;border-bottom-color:#ffc46b}
+body.alpine-page .pg-page .pg-form>div:focus-within label{color:#ffc46b}
+body.alpine-page .pg-page .pg-form input:-webkit-autofill{-webkit-text-fill-color:#edf5fa;box-shadow:0 0 0 100px #050816 inset;caret-color:#edf5fa}
+body.alpine-page .pg-page .pg-form .exp-button{justify-self:start;margin-top:6px;background:#ffc46b;border-color:#ffc46b;color:#050816}
+body.alpine-page .pg-page .pg-form .exp-button:hover{background:#ffd596;border-color:#ffd596}
+body.alpine-page .pg-page .pg-follow{display:flex;flex-wrap:wrap;align-items:center;gap:6px clamp(18px,2.6vw,36px);margin-top:clamp(34px,6svh,60px)}
+body.alpine-page .pg-page .pg-follow a{display:inline-flex;align-items:center;min-height:44px;border-bottom:1px solid #edf5fa66;color:#edf5fa;text-decoration:none}
+body.alpine-page .pg-page .pg-follow a:hover{color:#ffc46b;border-color:#ffc46b}
+
 @media(max-width:900px){
  body.alpine-page .pg-page .ap-closing{flex-direction:column;align-items:flex-start}
 }
@@ -167,6 +196,8 @@ body:has(.pg-page) footer .text-xs{font-size:.8rem}
  body.alpine-page .pg-split>.pg-body{grid-column:1;grid-row:5;margin-top:4px}
  body.alpine-page .pg-qa summary{grid-template-columns:2.2rem minmax(0,1fr) auto}
  body.alpine-page .pg-qa details>div{padding-left:0}
+ body.alpine-page .pg-page .pg-follow>span{flex-basis:100%}
+ body.alpine-page #flash-messages{top:92px;left:20px;right:20px;width:auto}
  body.alpine-page .pg-row{flex-direction:column;align-items:flex-start;gap:10px}
  body.alpine-page .pg-row>span{text-align:left;padding-bottom:0}
  body.alpine-page .pg-page .ap-closing{padding-inline:20px}

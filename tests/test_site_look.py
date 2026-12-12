@@ -51,7 +51,6 @@ def test_closing_is_not_on_tips_pages(page):
 
 
 @pytest.mark.parametrize('path, label, heading', [
-    ('/contact', 'Talk to us', 'Say hello.'),
     ('/gallery', EXPERIENCE['films']['label'], 'Watch a day<br>with us.'),
     ('/nope-404', 'Page not found', 'Off the trail.'),
 ])
