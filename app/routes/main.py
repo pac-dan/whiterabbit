@@ -220,7 +220,7 @@ def mountain_map():
     spot = CrewSpot.current()
     if spot and spot.run_ref not in data.run_refs():
         spot = None
-    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-3')
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-4')
     config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
               'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
               'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
@@ -231,6 +231,10 @@ def mountain_map():
     config['claim'] = url_for('main.claim_spot', spot_id=0)
     if request.args.get('pick'):
         config['pick'] = url_for('admin.spots')
+    from app.services import lift_status
+    config['closed'] = lift_status.closed_names()
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-4'), 'state': url_for('main.crew_state'),
+                      'do': url_for('main.crew_do', what='WHAT')}
     return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
                            spots=spots, credit=data.map_data()['credit'])
 
@@ -255,6 +259,61 @@ def claim_spot(spot_id):
                                message=f'{name} says they own {spot.name} (held by {holder}).\nTheir clip: {clip}'))
         db.session.commit()
     return redirect(url_for('main.mountain_map', spot=spot.id, sent='yes' if ok else 'no') + '#mountain-map')
+
+
+@main_bp.route('/map/crew.json')
+@limiter.limit('400 per hour')
+def crew_state():
+    """What a rider sees on the map right now: pings, asks to link up, their party, closed lifts."""
+    from app.services import crew
+    response = jsonify(crew.state(crew.current_rider()))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/map/crew/<what>', methods=['POST'])
+@limiter.limit('300 per hour')
+def crew_do(what):
+    """Join the crew map, ping, stop a ping, ask to link up, answer, share a place, leave a party."""
+    from app.services import crew
+    data = request.get_json(silent=True) or {}
+    rider = crew.current_rider()
+    fresh = None
+    if what == 'join':
+        if not rider:
+            rider, why = crew.join(data.get('name'), data.get('code'))
+            if not rider:
+                return jsonify({'error': why}), 400
+            fresh = rider
+    elif not rider:
+        return jsonify({'error': 'Join the crew map first.'}), 403
+    elif what == 'ping':
+        place = crew.place_from(data)
+        if not place:
+            return jsonify({'error': 'That place is not on the mountain map.'}), 400
+        crew.ping(rider, place, data.get('kind'), data.get('note'))
+    elif what == 'stop':
+        crew.stop_ping(rider)
+    elif what == 'link':
+        if not crew.ask(rider, data.get('ping') if isinstance(data.get('ping'), int) else 0):
+            return jsonify({'error': 'That ping has gone.'}), 404
+    elif what == 'answer':
+        if not crew.answer(rider, data.get('ask') if isinstance(data.get('ask'), int) else 0, data.get('yes') is True):
+            return jsonify({'error': 'That ask has gone.'}), 404
+    elif what == 'here':
+        place = crew.place_from(data)
+        if place and (crew.in_party(rider) or crew.my_ping(rider)):
+            crew.here(rider, place)
+    elif what == 'leave':
+        crew.leave(rider)
+    else:
+        abort(404)
+    response = jsonify(crew.state(rider))
+    response.headers['Cache-Control'] = 'no-store'
+    if fresh:
+        response.set_cookie(crew.COOKIE, crew.cookie_value(fresh), max_age=crew.COOKIE_AGE, httponly=True,
+                            secure=request.is_secure, samesite='Lax')
+    return response
 
 
 @main_bp.route('/my-films', methods=['GET', 'POST'])

@@ -1,16 +1,18 @@
 {% extends 'public_base.html' %}
 {% block page_title %}Bansko Mountain Map: Runs, Lifts and Where You Are | Momentum Crew{% endblock %}
 {% block meta_description %}A 3D map of the Bansko ski runs and lifts in plain English. Tap a run to see how hard and how long it is, or tap Where am I to find yourself on the mountain.{% endblock %}
-{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-3') }}">{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-4') }}">{% endblock %}
 {% block page_content %}
-<header class="ap-intro"><div><h1>The mountain,<br>in plain English.</h1></div><p>Every Bansko run by its number. Tap one to see how hard it is and how to reach it. On the mountain, tap Where am I.</p></header>
+<header class="ap-intro"><div><h1>The mountain,<br>in plain English.</h1></div><p>Every Bansko run by its number. Tap one to see how hard it is and how to reach it. On the mountain, tap Where am I, or ping the crew and get the way to meet them.</p></header>
 <section id="mountain-map" class="mountain-map" aria-label="Bansko mountain map">
  {% if spot %}<p class="map-spot" data-map-spot><strong>Crew spot today: Run {{ spot.run_ref }}.</strong> {{ spot.note or '' }}</p>{% endif %}
- <div class="map-actions"><button type="button" id="map-locate" class="exp-button">Where am I?</button><button type="button" id="map-share" class="exp-button exp-button-quiet" hidden>Send my spot to a friend</button></div>
+ <div class="map-actions"><button type="button" id="map-locate" class="exp-button">Where am I?</button><button type="button" id="map-crew-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-crew">Crew pings</button><button type="button" id="map-share" class="exp-button exp-button-quiet" hidden>Send my spot to a friend</button></div>
+ <div id="map-crew" class="map-crew" hidden></div>
  <p id="map-where" class="map-where" role="status" aria-live="polite" hidden></p>
- <div id="map-stage" class="map-stage" tabindex="0" aria-label="3D map. Drag sideways to turn, pinch to zoom, tap twice to fly in.">
+ <div id="map-stage" class="map-stage" tabindex="0" aria-label="3D map. Drag to move around, pinch to zoom, twist two fingers to turn, tap twice to fly in.">
   <div id="map-badges" class="map-badges"></div>
-  <div class="map-tools"><button type="button" id="map-in" aria-label="Zoom in">+</button><button type="button" id="map-out" aria-label="Zoom out">−</button><button type="button" id="map-tilt" aria-label="Look from above or from the side">Tilt</button><button type="button" id="map-reset" aria-label="Back to the whole mountain">Reset</button></div>
+  <div class="map-tools"><button type="button" id="map-in" aria-label="Zoom in">+</button><button type="button" id="map-out" aria-label="Zoom out">−</button><button type="button" id="map-left" aria-label="Turn the map left">⟲</button><button type="button" id="map-right" aria-label="Turn the map right">⟳</button><button type="button" id="map-tilt" aria-label="Look from above or from the side">Tilt</button><button type="button" id="map-reset" aria-label="Back to the whole mountain">Reset</button><button type="button" id="map-full" aria-label="Fill the screen with the map" aria-pressed="false">Full</button></div>
+  <p id="map-caption" class="map-caption" hidden></p>
   <ul class="map-key" aria-label="Colours"><li class="map-green">Green</li><li class="map-blue">Blue</li><li class="map-red">Red</li><li class="map-black">Black</li><li class="map-lift">Lift</li></ul>
   <p id="map-fallback" class="map-fallback" hidden>The 3D view could not start on this device. The run list below still works.</p>
  </div>
@@ -21,8 +23,8 @@
  <template id="map-claim"><details class="map-claim"><summary>Think you own this spot?</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p>Send us your clip. If it beats this one, the spot is yours.</p><label>Your name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label><label>Your email<input name="email" type="email" required maxlength="120" autocomplete="email"></label><label>Link to your clip<input name="clip" type="url" required maxlength="300" placeholder="https://"></label><button class="exp-button">Send my clip</button></form></details></template>
  <h2 class="map-list-title">All runs</h2>
  <ul class="map-list">{% for run in runs %}<li><button type="button" data-run="{{ run.ref }}" aria-pressed="false"><span class="map-run-tag map-{{ run.colour }}">{{ run.ref }}</span><span class="map-list-name">{{ run.name }}</span><span class="map-list-note">{{ run.level }} · {{ run.km }} km</span></button></li>{% endfor %}</ul>
- <p class="map-note">This map is for finding your way around with friends. It is not for navigation or safety. Follow the resort's signs, markers and ski patrol. Your location stays on your phone unless you press share. {{ credit }} Forest, buildings and peaks are from OpenStreetMap too. Heights: Mapzen / AWS Terrain Tiles.</p>
+ <p class="map-note">This map is for finding your way around with friends. It is not for navigation or safety. Follow the resort's signs, markers and ski patrol. Your location stays on your phone unless you press share or send a ping. A ping shows the place you pinged to riders who joined the crew map, for 30 minutes. {{ credit }} Forest, buildings and peaks are from OpenStreetMap too. Heights: Mapzen / AWS Terrain Tiles.</p>
 </section>
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
-{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-3') }}"></script>{% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-4') }}"></script>{% endblock %}

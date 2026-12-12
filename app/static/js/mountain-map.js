@@ -61,7 +61,8 @@ function describe(lon, lat, who) {
 }
 
 // ---- the panel and the list work with or without 3D ------------------------
-let selected = null, view = null;
+let selected = null, view = null, closed = new Set(cfg.closed || []);
+const caption = $('map-caption'), say = text => { if (caption) { caption.textContent = text; caption.hidden = !text; } };
 function select(ref, fly = true) {
   const run = byRef[ref]; if (!run) return;
   selected = run;
@@ -70,7 +71,8 @@ function select(ref, fly = true) {
    <div><dt>Level</dt><dd>${WORD[run.colour]}${run.hardest !== run.colour ? `, with a ${run.hardest} part` : ''}</dd></div>
    <div><dt>Length</dt><dd>${(run.lengthM / 1000).toFixed(1)} km</dd></div>
    <div><dt>Drop</dt><dd>${run.topM - run.bottomM} m (${run.topM} m down to ${run.bottomM} m)</dd></div>
-   <div><dt>Lift to the top</dt><dd>${run.lift || 'Ride in from the run above'}</dd></div></dl>`;
+   <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>`;
+  say(`Run ${run.ref}, ${run.name}. ${WORD[run.colour]}.`);
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === ref)));
   document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   view?.highlight(run, fly);
@@ -81,7 +83,7 @@ const spots = cfg.spots || [], spotById = Object.fromEntries(spots.map(s => [Str
 function openSpot(id, fly = true, note = '') {
   const s = spotById[id]; if (!s) return;
   const [now, ...old] = s.clips, by = s.sponsor ? ` Brought to you by ${s.sponsorUrl ? `<a href="${esc(s.sponsorUrl)}" target="_blank" rel="noopener sponsored">${esc(s.sponsor)}</a>` : esc(s.sponsor)}.` : '';
-  selected = null; panel.hidden = false;
+  selected = null; panel.hidden = false; say(`${s.name}. Held by ${s.clips[0].rider}.`);
   panel.innerHTML = `<p class="map-run-tag map-spot-tag">Spot</p><h2>${esc(s.name)}</h2>${note ? `<p class="map-spot-note">${note}</p>` : ''}
    <p class="map-spot-holder">Held by <strong>${esc(now.rider)}</strong>${now.trick ? `: ${esc(now.trick)}` : ''}.${by}</p>
    <div class="map-clip"><iframe src="https://www.youtube-nocookie.com/embed/${esc(now.video)}" title="${esc(now.rider)} at ${esc(s.name)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
@@ -224,7 +226,8 @@ function build() {
   for (const link of runsData.links) { const mesh = new T.Mesh(ribbon(link.pts, .14, .04, 2), paint(HEX[link.colour], 0)); mesh.material.uniforms.alpha.value = .9; mesh.renderOrder = 1; scene.add(mesh); }
 
   // ---- lifts: a cable on towers, a hut at each end, cabins going round -------
-  const steel = new T.MeshLambertMaterial({color: 0x39414f}), amber = new T.MeshLambertMaterial({color: 0xf0a52c});
+  const steel = new T.MeshLambertMaterial({color: 0x39414f}), amber = new T.MeshLambertMaterial({color: 0xf0a52c}), shut = new T.MeshLambertMaterial({color: 0x8d94a0});
+  const liftBits = {};
   const towers = [], cabins = [], cables = [], labels = [];
   const hutGeo = new T.BoxGeometry(1, 1, 1), huts = [];
   for (const lift of runsData.lifts) {
@@ -235,7 +238,8 @@ function build() {
     const last = world(ends.at(-1)[0], ends.at(-1)[1], high); if (path.at(-1).distanceTo(last) > .3) path.push(last); else path[path.length - 1] = last;
     const lens = [0]; for (let i = 1; i < path.length; i++) lens.push(lens[i - 1] + path[i].distanceTo(path[i - 1]));
     const route = {path, lens, total: lens.at(-1), side: new T.Vector3(path.at(-1).z - path[0].z, 0, path[0].x - path.at(-1).x).normalize().multiplyScalar(.045), turn: Math.atan2(path.at(-1).x - path[0].x, path.at(-1).z - path[0].z)};
-    scene.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path, false, 'catmullrom', 0), path.length * 2, big ? .032 : .022, 5), amber));
+    const tube = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path, false, 'catmullrom', 0), path.length * 2, big ? .032 : .022, 5), amber); scene.add(tube);
+    const bits = liftBits[lift.name] = {tube, route, label: null, text: `${lift.name} ${lift.kind.toLowerCase()}`};
     for (const way of big ? [1, -1] : []) cables.push(...path.map(p => p.clone().addScaledVector(route.side, way)).flatMap((p, i, all) => i ? [all[i - 1], p] : []));
     if (big) for (const p of path.slice(1, -1)) towers.push(p);
     const size = lift.kind === 'Gondola' ? [.5, .26, .7] : big ? [.3, .2, .42] : [.1, .08, .14];
@@ -243,7 +247,7 @@ function build() {
     if (big) {
       const space = lift.kind === 'Gondola' ? 1.1 : .8, n = Math.max(2, Math.floor(route.total / space));
       for (let i = 0; i < n; i++) for (const way of [1, -1]) cabins.push({route, way, start: i / n * route.total + (way < 0 ? space / 2 : 0), gondola: lift.kind === 'Gondola'});
-      labels.push({text: `${lift.name} ${lift.kind.toLowerCase()}`, at: path[0].clone().setY(path[0].y + .35), rank: lift.kind === 'Gondola' ? 2 : 1, near: lift.kind === 'Gondola' ? 999 : 48, kind: 'lift'});
+      labels.push(bits.label = {text: bits.text, at: path[0].clone().setY(path[0].y + .35), rank: lift.kind === 'Gondola' ? 2 : 1, near: lift.kind === 'Gondola' ? 999 : 48, kind: 'lift'});
     }
   }
   scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(cables), new T.LineBasicMaterial({color: 0x2c3442})));
@@ -258,17 +262,25 @@ function build() {
   });
   const cabinMesh = new T.InstancedMesh(new T.BoxGeometry(.09, .09, .11), new T.MeshLambertMaterial({color: 0xffc04a}), cabins.length);
   scene.add(towerMesh, hutMesh, roofMesh, cabinMesh); count.towers = towers.length; count.cabins = cabins.length;
+  const none = new T.Vector3(0, 0, 0), chair = new T.Vector3(1.3, .5, .55);
   function ride(t) {
     cabins.forEach((c, i) => {
       const r = c.route; let d = (c.start + t * .16 * c.way) % r.total; if (d < 0) d += r.total;
       let k = 1; while (k < r.lens.length - 1 && r.lens[k] < d) k++;
       vec.lerpVectors(r.path[k - 1], r.path[k], (d - r.lens[k - 1]) / (r.lens[k] - r.lens[k - 1] || 1)).addScaledVector(r.side, c.way); vec.y -= c.gondola ? .05 : .035;
       quat.setFromAxisAngle(up, r.turn);
-      cabinMesh.setMatrixAt(i, m4.compose(vec, quat, c.gondola ? one : new T.Vector3(1.3, .5, .55)));
+      cabinMesh.setMatrixAt(i, m4.compose(vec, quat, r.off ? none : c.gondola ? one : chair));
     });
     cabinMesh.instanceMatrix.needsUpdate = true;
   }
   ride(0);
+  function shutLifts(names) {   // closed lifts go grey, their cabins stop showing, and the name says so
+    for (const [name, bits] of Object.entries(liftBits)) {
+      const off = names.has(name); bits.tube.material = off ? shut : amber; bits.route.off = off;
+      if (bits.label?.node) { bits.label.node.textContent = off ? `${bits.text} · closed` : bits.text; bits.label.node.classList.toggle('is-shut', off); bits.label.wide = bits.label.node.textContent.length * 6.4 + 18; }
+    }
+    ride(time.value); dirty = true;
+  }
 
   // ---- town and huts: every mapped building as a small snowy-roofed box -----
   const b = places.buildings || [];
@@ -350,12 +362,12 @@ function build() {
   const dotMeshes = {}, glow = new T.Mesh(new T.RingGeometry(.6, .95, 28), new T.MeshBasicMaterial({color: 0xff9d1c, transparent: true, side: T.DoubleSide, depthTest: false}));
   glow.rotation.x = -Math.PI / 2; glow.visible = false; glow.renderOrder = 4; scene.add(glow);
   let spotRun = null, dirty = true, visible = true, last = 0;
-  const near = d => Math.min(170, Math.max(5, d));
+  const near = d => Math.min(170, Math.max(3, d));
 
   let fixed = []; // where the buttons and the colour key sit, so names stay out from under them
   function size() {
     const w = stage.clientWidth, h = stage.clientHeight, s = stage.getBoundingClientRect(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
-    fixed = [...stage.querySelectorAll('.map-tools,.map-key')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
+    fixed = [...stage.querySelectorAll('.map-tools,.map-key,.map-caption:not([hidden])')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
   }
   new ResizeObserver(size).observe(stage); size();
   new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
@@ -368,32 +380,92 @@ function build() {
     for (let i = 0; i < 1400; i++) { p.add(step); if (Math.abs(p.x) < W / 2 && Math.abs(p.z) < H / 2 && p.y <= groundY(p.x, p.z)) return {point: p, ray}; }
     return {point: null, ray};
   }
-  // One finger sideways turns, pinch zooms, two quick taps fly in; up and down still scrolls the page.
-  const pointers = new Map(); let pinch = 0, moved = 0, tapped = 0;
-  const el = renderer.domElement; el.style.touchAction = 'pan-y';
-  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; el.setPointerCapture(e.pointerId); });
+  // Drag moves the map. Two fingers: pinch zooms, twist turns, slide up or down tilts. Two quick taps fly in.
+  // With a mouse: drag moves, right-drag (or Shift and drag) turns and tilts.
+  const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null;
+  const el = renderer.domElement; el.style.touchAction = 'none';
+  const tiltTo = p => Math.min(1.45, Math.max(.25, p));
+  function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
+    const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
+    cam.goal.x = Math.min(W / 2, Math.max(-W / 2, cam.goal.x - Math.cos(cam.az) * dx * k - Math.sin(cam.az) * dy * deep));
+    cam.goal.z = Math.min(H / 2, Math.max(-H / 2, cam.goal.z + Math.sin(cam.az) * dx * k - Math.cos(cam.az) * dy * deep));
+    cam.goal.y = groundY(cam.goal.x, cam.goal.z); cam.target.copy(cam.goal); dirty = true;
+  }
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => {
     const was = pointers.get(e.pointerId); if (!was) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pointers.size === 1) { cam.az -= (e.clientX - was[0]) * .006; if (e.pointerType === 'mouse') cam.pol = Math.min(1.45, Math.max(.3, cam.pol - (e.clientY - was[1]) * .005)); moved += Math.abs(e.clientX - was[0]) + Math.abs(e.clientY - was[1]); }
-    else { const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]); if (pinch) cam.goalDist = near(cam.goalDist * pinch / d); pinch = d; moved = 99; }
+    const dx = e.clientX - was[0], dy = e.clientY - was[1];
+    if (pointers.size === 1) {
+      if (e.buttons === 2 || e.shiftKey) { cam.az -= dx * .006; cam.pol = tiltTo(cam.pol - dy * .005); } else slide(dx, dy);
+      moved += Math.abs(dx) + Math.abs(dy);
+    } else {
+      const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
+      if (pinch) cam.goalDist = near(cam.goalDist * pinch / d);
+      if (twist !== null) { let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI; cam.az -= turn; }
+      cam.pol = tiltTo(cam.pol - dy * .0025);   // both fingers sliding the same way tilts; a pinch cancels itself out
+      pinch = d; twist = angle; moved = 99;
+    }
     dirty = true;
   });
   const lift = e => {
-    pointers.delete(e.pointerId); pinch = 0;
-    if (moved >= 7 || e.type !== 'pointerup') return;
+    pointers.delete(e.pointerId); pinch = 0; twist = null;
+    if (moved >= 7 || e.type !== 'pointerup' || e.button === 2) return;
     const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
     const twice = e.timeStamp - tapped < 340; tapped = e.timeStamp;
+    if (tapHook && point && !twice) { const use = tapHook; tapHook = null; return use(lonOf(point.x), latOf(point.z)); }
     if (cfg.pick && point && !twice) return picked(lonOf(point.x), latOf(point.z));
     if (twice && point) { cam.goal.copy(point); cam.goalDist = near(cam.goalDist * .5); dirty = true; }
     else if (hit && (!point || hit.distance < ray.ray.origin.distanceTo(point) + 1.5)) select(hit.object.userData.run.ref, false);
   };
   el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
-  el.addEventListener('wheel', e => { if (!e.ctrlKey && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = near(cam.goalDist * (1 + e.deltaY * .0012)); dirty = true; }, {passive: false});
+  const full = () => stage.classList.contains('is-full');
+  el.addEventListener('wheel', e => { if (!e.ctrlKey && !full() && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = near(cam.goalDist * (1 + e.deltaY * .0012)); dirty = true; }, {passive: false});
   const zoom = f => { cam.goalDist = near(cam.goalDist * f); dirty = true; };
+  const turn = by => { cam.az += by; dirty = true; };
   $('map-in').addEventListener('click', () => zoom(.62)); $('map-out').addEventListener('click', () => zoom(1.6));
+  $('map-left')?.addEventListener('click', () => turn(-.5)); $('map-right')?.addEventListener('click', () => turn(.5));
   $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; });
   $('map-reset').addEventListener('click', () => { Object.assign(cam, HOME); cam.goal.copy(centre); dirty = true; });
+  const fullBtn = $('map-full');
+  function setFull(on) { stage.classList.toggle('is-full', on); document.documentElement.classList.toggle('map-is-full', on); if (fullBtn) { fullBtn.textContent = on ? 'Close' : 'Full'; fullBtn.setAttribute('aria-pressed', String(on)); } size(); }
+  fullBtn?.addEventListener('click', () => setFull(!full()));
+  stage.addEventListener('keydown', e => {
+    const step = {ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60]}[e.key];
+    if (step) slide(...step); else if (e.key === '+' || e.key === '=') zoom(.62); else if (e.key === '-') zoom(1.6);
+    else if (e.key === 'q' || e.key === 'Q') turn(-.3); else if (e.key === 'e' || e.key === 'E') turn(.3); else if (e.key === 'Escape' && full()) setFull(false); else return;
+    e.preventDefault();
+  });
+
+  // ---- pings and the way to meet ----------------------------------------------
+  const marks = new Map(), routeBits = new T.Group(); scene.add(routeBits);
+  const gold = new T.MeshBasicMaterial({color: 0xffd21f});
+  function setMarks(list) {   // [{id, lon, lat, text, cls, label, click}]
+    const keep = new Set(list.map(m => String(m.id)));
+    for (const [id, m] of marks) if (!keep.has(id)) { m.node.remove(); marks.delete(id); }
+    for (const item of list) {
+      let m = marks.get(String(item.id));
+      if (!m) { const node = document.createElement('button'); node.type = 'button'; badges.append(node); m = {node}; marks.set(String(item.id), m); node.addEventListener('click', () => m.click?.()); }
+      m.node.className = `map-ping ${item.cls || ''}`; m.node.textContent = item.text; m.node.setAttribute('aria-label', item.label || item.text);
+      m.click = item.click; m.at = world(item.lon, item.lat, .7); m.wide = item.text.length * 7 + 30;
+    }
+    dirty = true;
+  }
+  function setRoute(legs) {   // [{pts: [[lon, lat]...], lift: true|false}] or null to clear
+    for (const child of routeBits.children.slice()) { child.geometry.dispose(); routeBits.remove(child); }
+    if (!legs?.length) { dirty = true; return; }
+    const box = new T.Box3();
+    for (const leg of legs) {
+      if (leg.pts.length < 2) continue;
+      let mesh;
+      if (leg.lift) { const up2 = leg.pts.map(p => world(p[0], p[1], .3)); mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(up2, false, 'catmullrom', 0), up2.length * 3, .06, 6), gold); }
+      else { mesh = new T.Mesh(ribbon(leg.pts, .17, .16, 2), paint(0xffd21f, .9)); mesh.renderOrder = 3; }
+      routeBits.add(mesh); leg.pts.forEach(p => box.expandByPoint(world(p[0], p[1])));
+    }
+    if (!box.isEmpty()) { box.getCenter(cam.goal); cam.goalDist = near(Math.max(14, box.getSize(vec).length() * 1.25)); }
+    dirty = true;
+  }
 
   const v = new T.Vector3(), start = performance.now();
   function frame(now) {
@@ -418,6 +490,7 @@ function build() {
     const taken = fixed.slice();
     for (const run of runs) { const at = put(run.badge, run.anchor); if (at) taken.push([at[0], at[1], 34, 34]); }
     for (const s of spots) { const at = put(s.pin, s.at); if (at) taken.push([at[0], at[1], s.wide, 28]); }
+    for (const m of marks.values()) { const at = put(m.node, m.at); if (at) taken.push([at[0], at[1], m.wide, 30]); }
     for (const label of labels) { // names give way to run numbers and to each other
       const at = cam.dist <= label.near ? put(label.node, label.at) : null;
       const clash = at && taken.some(t => Math.abs(t[0] - at[0]) < (t[2] + label.wide) / 2 && Math.abs(t[1] - at[1]) < (t[3] + 22) / 2);
@@ -440,30 +513,36 @@ function build() {
       if (fly) { cam.goal.copy(spot.at); cam.goalDist = Math.min(cam.goalDist, 20); }
       dirty = true;
     },
-    dot(who, lon, lat, on, fly = true) {
+    marks: setMarks, route: setRoute, closed: shutLifts, full: setFull,
+    tapOnce(fn) { tapHook = fn; },
+    look(lon, lat, dist = 26) { cam.goal.copy(world(lon, lat)); cam.goalDist = Math.min(cam.goalDist, dist); dirty = true; },
+    dot(who, lon, lat, on, fly = true, name = '') {
       let m = dotMeshes[who];
+      if (!m && !on) return;
       if (!m) {
         const colour = {me: 0xff9d1c, pick: 0xff2f7a}[who] || 0x12b5e8, mesh = new T.Mesh(new T.SphereGeometry(.3, 16, 12), new T.MeshBasicMaterial({color: colour, depthTest: false}));
         const ring = new T.Mesh(new T.RingGeometry(.45, .62, 24), new T.MeshBasicMaterial({color: colour, transparent: true, opacity: .75, side: T.DoubleSide, depthTest: false})); ring.rotation.x = -Math.PI / 2; mesh.add(ring);
         mesh.renderOrder = 5; ring.renderOrder = 5; scene.add(mesh);
-        const label = document.createElement('span'); label.className = `map-dot-label map-dot-${who}`; label.textContent = {me: 'You', pick: 'New spot'}[who] || 'Friend'; badges.append(label);
+        const label = document.createElement('span'); label.className = `map-dot-label map-dot-${who}`; label.textContent = name || {me: 'You', pick: 'New spot'}[who] || 'Friend'; badges.append(label);
         m = dotMeshes[who] = {mesh, ring, label};
       }
       m.mesh.visible = on; if (on) { m.mesh.position.copy(world(lon, lat, .5)); if (fly) { cam.goal.copy(m.mesh.position); cam.goalDist = Math.min(cam.goalDist, 26); } }
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
-    get state() { return {az: cam.az, dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
-try { view = build(); root.classList.add('has-3d'); }
+try { view = build(); root.classList.add('has-3d'); view.closed(closed); }
 catch (error) { root.classList.add('no-3d'); $('map-fallback').hidden = false; console.warn('3D map unavailable', error); }
+const setClosed = names => { closed = new Set(names); view?.closed(closed); if (selected) select(selected.ref, false); };
 
 if (cfg.spot && byRef[cfg.spot.ref]) { view?.spot(byRef[cfg.spot.ref]); select(cfg.spot.ref); }
 const asked = new URLSearchParams(location.search);
 if (spotById[asked.get('spot')]) openSpot(asked.get('spot'), true, {yes: 'Got it. We will watch your clip and get back to you.', no: 'That did not send. Check your name, email and the link, then try again.'}[asked.get('sent')] || '');
 const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
-window.__map = {ready: true, spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
+if (cfg.crew) import(cfg.crew.js).then(m => { window.__map.crew = m.start({cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $}); }).catch(error => console.warn('Crew pings unavailable', error));
+window.__map = {ready: true, liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
 root.dataset.ready = 'true';
