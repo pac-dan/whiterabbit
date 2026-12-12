@@ -220,7 +220,7 @@ def mountain_map():
     spot = CrewSpot.current()
     if spot and spot.run_ref not in data.run_refs():
         spot = None
-    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-4')
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-5')
     config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
               'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
               'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
@@ -233,7 +233,8 @@ def mountain_map():
         config['pick'] = url_for('admin.spots')
     from app.services import lift_status
     config['closed'] = lift_status.closed_names()
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-4'), 'state': url_for('main.crew_state'),
+    config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-5'), 'send': url_for('main.offer_clip')}
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-5'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT')}
     return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
                            spots=spots, credit=data.map_data()['credit'])
@@ -259,6 +260,33 @@ def claim_spot(spot_id):
                                message=f'{name} says they own {spot.name} (held by {holder}).\nTheir clip: {clip}'))
         db.session.commit()
     return redirect(url_for('main.mountain_map', spot=spot.id, sent='yes' if ok else 'no') + '#mountain-map')
+
+
+@main_bp.route('/map/clips', methods=['POST'])
+@limiter.limit('8 per hour')
+def offer_clip():
+    """A rider sends a clip and the place it happened. Staff decide if it goes on the map."""
+    from app.models.map_spot import SpotOffer
+    from app.services import mountain_map as data
+    from app.services.guest_films import youtube_id
+    sent = request.get_json(silent=True) or {}
+    text = lambda key, size: ' '.join(str(sent.get(key) or '').split())[:size]
+    try:
+        lat, lon = float(sent.get('lat')), float(sent.get('lon'))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Pick the place on the map first.'}), 400
+    if not data.on_the_map(lon, lat):
+        return jsonify({'error': 'That place is not on the mountain map.'}), 400
+    video, rider, email = youtube_id(text('video', 300)), text('rider', 80), text('email', 120).lower()
+    if not video:
+        return jsonify({'error': 'That needs a YouTube link (youtube.com or youtu.be). Upload the clip to YouTube as Unlisted and paste its link.'}), 400
+    if len(rider) < 2 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+        return jsonify({'error': 'Check your name and your email.'}), 400
+    found = sent.get('found') if sent.get('found') in ('gps', 'tap', 'file', 'mark') else None
+    db.session.add(SpotOffer(rider=rider, email=email, trick=text('trick', 120) or None, spot_name=text('spot', 80) or None,
+                             youtube_id=video, lat=lat, lon=lon, found_by=found))
+    db.session.commit()
+    return jsonify({'ok': True})
 
 
 @main_bp.route('/map/crew.json')

@@ -28,7 +28,7 @@
   {% if experience.showcase %}
   <section id="summit" class="flow-section flow-hero" data-chapter="0" aria-labelledby="summit-title">
    <div class="flow-copy"><h1 id="summit-title">{% for word in experience.hero.headline.split(' ') %}<span class="w" style="--i:{{ loop.index0 }}">{{ word }}</span>{{ ' ' if not loop.last }}{% endfor %}</h1><p class="exp-subline">{{ experience.hero.subline }}</p>
-    <div class="hero-actions">{% if not experience.showcase %}<a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a>{% endif %}<a class="flow-explore" href="#journey">Follow the day {{ arrow('down') }}</a></div>
+    <div class="hero-actions">{% if not experience.showcase %}<a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a><a class="exp-button exp-button-quiet hero-map" href="{{ url_for('main.mountain_map') }}">See the 3D mountain map</a>{% endif %}<a class="flow-explore" href="#journey">Follow the day {{ arrow('down') }}</a></div>
    </div>
   </section>
   {% else %}
@@ -45,7 +45,7 @@
     <div class="day-copy">
      <h1 id="summit-title">{% for word in experience.hero.headline.split(' ') %}<span class="w" style="--i:{{ loop.index0 }}">{{ word }}</span>{{ ' ' if not loop.last }}{% endfor %}</h1><p class="day-sub">{{ experience.hero.subline }}</p>
      <ol class="day-parts">{% for item in experience.crew['items'] %}<li data-day-part="{{ loop.index0 }}"{% if loop.first %} class="is-now"{% endif %}><span class="day-when">{{ item.when }}</span><h3>{{ item.name }}</h3><p>{{ item.line }}</p></li>{% endfor %}</ol>
-     <div class="hero-actions day-actions"><a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a></div>
+     <div class="hero-actions day-actions"><a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a id="hero-message" class="exp-button exp-button-quiet" href="{{ url_for('main.contact') }}">{{ experience.hero.message_button }}</a><a class="exp-button exp-button-quiet hero-map" href="{{ url_for('main.mountain_map') }}">See the 3D mountain map</a></div>
     </div>
     <p class="day-clock" aria-hidden="true"><span id="day-clock">07:30</span></p>
     <ul class="day-dots" aria-hidden="true">{% for item in experience.crew['items'] %}<li></li>{% endfor %}</ul>

@@ -37,6 +37,14 @@
  <button class="exp-button">Put it on the map</button>
 </form>
 {% else %}
+{% if offers %}<div class="workflow-panel"><h2>Clips riders sent in.</h2><p>Watch each one. Put it on the map as its own spot, give it to a spot that is already there, or say no. Nothing shows on the map until you choose.</p>
+ {% for row in offers %}{% set o = row.offer %}<div class="offer-row" style="border-top:1px solid #2c3a52;padding:16px 0">
+  <p><strong>{{ o.rider }}</strong>{% if o.trick %}: {{ o.trick }}{% endif %} ({{ o.email }}). <a class="ap-text-link" href="https://youtu.be/{{ o.youtube_id }}" target="_blank" rel="noopener">Watch the clip</a> · <a class="ap-text-link" href="{{ url_for('main.mountain_map', at='%.5f,%.5f'|format(o.lat, o.lon)) }}" target="_blank" rel="noopener">See the place on the map</a></p>
+  <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="offer_id" value="{{ o.id }}">
+   <label>Name on the map<input name="name" maxlength="80" value="{{ o.title() }}"></label>
+   <button class="exp-button" name="action" value="offer-new">Put it on the map</button>
+   <button class="workflow-small" name="action" value="offer-no">No</button></form>
+  {% for s in row.near %}<form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="offer_id" value="{{ o.id }}"><input type="hidden" name="to_spot" value="{{ s.id }}"><button class="workflow-small" name="action" value="offer-add">This is at {{ s.name }}: give them that spot</button></form>{% endfor %}</div>{% endfor %}</div>{% endif %}
 <div class="workflow-panel"><h2>Add a spot.</h2><p>1. Open the map and tap the exact place. 2. Press "Add a spot here". 3. Type the name, the rider and the YouTube link.</p><a class="exp-button" href="{{ url_for('main.mountain_map', pick=1) }}">Pick the place on the map</a></div>
 <div class="workflow-panel workflow-table"><h2>Spots on the map.</h2>{% if spots %}<table><thead><tr><th>Spot</th><th>Held by</th><th>Sponsor</th><th>On the map</th></tr></thead><tbody>
  {% for s in spots %}<tr><td><a href="{{ url_for('admin.spots', spot_id=s.id) }}">{{ s.name }}</a></td><td>{{ s.holder.rider if s.holder else 'No clip yet' }}{% if s.holder and s.holder.trick %}, {{ s.holder.trick }}{% endif %}</td><td>{{ s.sponsor_name or '' }}</td><td>{{ 'Yes' if s.is_live and s.holder else 'Hidden' }}</td></tr>{% endfor %}

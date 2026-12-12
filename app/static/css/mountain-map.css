@@ -35,6 +35,8 @@
 .map-label-peak{background:#050816a0;font-weight:600}
 .map-label-lift{background:#3a2a08d0;color:#ffd27a}
 .map-label-town{font-size:13px;font-weight:800}
+.map-label-run{border:1.5px solid #fff;font-weight:800}
+.map-clip-ways{display:flex;flex-wrap:wrap;gap:4px}
 .map-tools{position:absolute;right:12px;top:12px;display:grid;gap:8px;z-index:4}
 .map-tools button{min-width:48px;height:48px;border-radius:8px;border:1px solid #ffffff40;background:#050816d9;color:#fff;font:700 13px Montserrat,sans-serif;cursor:pointer}
 .map-tools #map-in,.map-tools #map-out{font-size:22px}

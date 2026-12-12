@@ -207,20 +207,21 @@ function build() {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform vec3 colour; uniform float alpha, flow, time; varying vec2 vUv;
       void main(){
-        float a = abs(vUv.y), rim = smoothstep(.6, .74, a);
-        vec3 c = mix(colour * (1.08 - .2 * a), vec3(1.), rim);                 // colour, with a white edge
+        float a = abs(vUv.y), rim = smoothstep(.56, .64, a);
+        vec3 c = mix(colour * (1.1 - .12 * a), vec3(1.), rim);                 // colour, a white band,
+        c = mix(c, vec3(.04, .07, .13), smoothstep(.8, .86, a));               // then a dark edge that shows on snow
         float f = fract((vUv.x + a * .3) * 1.5 - time * .45);
         float arrow = smoothstep(0., .1, f) * (1. - smoothstep(.26, .38, f)) * (1. - rim);
         arrow *= 1. - smoothstep(.12, .4, fwidth(vUv.x) * 1.5);                // too small to read from far off
         c = mix(c, vec3(1.), arrow * flow);                                    // arrows point down the run
-        gl_FragColor = vec4(c, alpha * (1. - smoothstep(.9, 1., a))); }`});
-  const hidden = new T.MeshBasicMaterial({visible: false}), pickable = [];
+        gl_FragColor = vec4(c, alpha * (1. - smoothstep(.95, 1., a))); }`});
+  const hidden = new T.MeshBasicMaterial({visible: false}), pickable = [], thin = [], wide = [];
   runs.forEach((run, i) => {
     run.paint = [];
     for (const part of run.parts) {
-      const m = paint(HEX[part.colour], .28), mesh = new T.Mesh(ribbon(part.raw, .3, .05 + i * .002), m);
-      mesh.renderOrder = 2; scene.add(mesh); run.paint.push(m);
-      const wide = new T.Mesh(ribbon(part.raw, .6, .08, 2), hidden); wide.userData.run = run; pickable.push(wide);
+      const m = paint(HEX[part.colour], .28), mesh = new T.Mesh(ribbon(part.raw, .34, .05 + i * .002), m), fat = new T.Mesh(ribbon(part.raw, .8, .09 + i * .002), m);
+      mesh.renderOrder = fat.renderOrder = 2; fat.visible = false; scene.add(mesh, fat); run.paint.push(m); thin.push(mesh); wide.push(fat);
+      const touch = new T.Mesh(ribbon(part.raw, .7, .08, 2), hidden); touch.userData.run = run; pickable.push(touch);
     }
   });
   for (const link of runsData.links) { const mesh = new T.Mesh(ribbon(link.pts, .14, .04, 2), paint(HEX[link.colour], 0)); mesh.material.uniforms.alpha.value = .9; mesh.renderOrder = 1; scene.add(mesh); }
@@ -339,6 +340,8 @@ function build() {
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = `map-badge map-${run.colour}`; btn.textContent = run.ref;
     btn.setAttribute('aria-label', `Run ${run.ref}, ${run.name}`); btn.addEventListener('click', () => select(run.ref)); badges.append(btn);
     run.badge = btn; run.anchor = world(run.mid[0], run.mid[1], .55);
+    const long = run.parts.slice().sort((a, b2) => b2.pts.length - a.pts.length)[0].pts, p = long[Math.floor(long.length * .25)];
+    labels.push({text: `${run.ref} · ${run.name}`, at: world(p[0], p[1], .45), rank: 0, near: 38, kind: `run map-${run.colour}`});
   }
   for (const peak of (places.peaks || []).filter(p => p.m >= 2000 || p.name === 'Shiligarnika')) labels.push({text: `${peak.name} · ${peak.m.toLocaleString('en')} m`, at: world(peak.at[0], peak.at[1], .5), rank: peak.m > 2700 ? 3 : 1, near: peak.m > 2700 ? 999 : 80, kind: 'peak'});
   for (const town of places.towns || []) labels.push({text: town.name, at: world(town.at[0], town.at[1], .9), rank: 4, near: 999, kind: 'town'});
@@ -480,6 +483,7 @@ function build() {
     camera.position.set(cam.target.x + cam.dist * Math.sin(cam.pol) * Math.sin(cam.az), cam.target.y + cam.dist * Math.cos(cam.pol), cam.target.z + cam.dist * Math.sin(cam.pol) * Math.cos(cam.az));
     if (Math.abs(camera.position.x) < W / 2 && Math.abs(camera.position.z) < H / 2) camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + .8); // never under the snow
     camera.lookAt(cam.target);
+    const far = cam.dist > 42; if (far !== wide[0]?.visible) { wide.forEach(m => { m.visible = far; }); thin.forEach(m => { m.visible = !far; }); }
     if (!still) ride(time.value);
     const beat = 1 + .35 * Math.sin(now / 320);
     if (glow.visible) { glow.scale.setScalar(beat * 1.6); glow.material.opacity = .9 - .4 * Math.sin(now / 320); }
@@ -543,6 +547,7 @@ const asked = new URLSearchParams(location.search);
 if (spotById[asked.get('spot')]) openSpot(asked.get('spot'), true, {yes: 'Got it. We will watch your clip and get back to you.', no: 'That did not send. Check your name, email and the link, then try again.'}[asked.get('sent')] || '');
 const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
+if (cfg.clips) import(cfg.clips.js).then(m => { window.__map.clips = m.start({cfg, view: () => view, dots, describe, inBox, esc, say, status, stage, $}); }).catch(error => console.warn('Add a clip unavailable', error));
 if (cfg.crew) import(cfg.crew.js).then(m => { window.__map.crew = m.start({cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $}); }).catch(error => console.warn('Crew pings unavailable', error));
 window.__map = {ready: true, liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
 root.dataset.ready = 'true';

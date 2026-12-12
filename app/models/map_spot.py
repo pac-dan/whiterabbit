@@ -47,3 +47,25 @@ class SpotClip(db.Model):
     trick = db.Column(db.String(120), nullable=True)
     youtube_id = db.Column(db.String(11), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+
+class SpotOffer(db.Model):
+    """A clip a rider sent in for the map, with the place it happened. Staff put it on the map or say no."""
+
+    __tablename__ = 'spot_offers'
+
+    id = db.Column(db.Integer, primary_key=True)
+    rider = db.Column(db.String(80), nullable=False)
+    email = db.Column(db.String(120), nullable=False)
+    trick = db.Column(db.String(120), nullable=True)
+    spot_name = db.Column(db.String(80), nullable=True)
+    youtube_id = db.Column(db.String(11), nullable=False)
+    lat = db.Column(db.Float, nullable=False)
+    lon = db.Column(db.Float, nullable=False)
+    found_by = db.Column(db.String(10), nullable=True)      # how the place was found: gps, tap, file or mark
+    status = db.Column(db.String(6), nullable=False, default='new')   # new, live, no
+    created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+
+    def title(self):
+        """The spot's name if the rider gave one, else 'Kev's backflip'."""
+        return self.spot_name or f"{self.rider}'s {self.trick.lower() if self.trick else 'clip'}"
