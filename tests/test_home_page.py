@@ -60,11 +60,17 @@ def test_day_words_match_the_crew_list(html):
            [(i['name'], i['line']) for i in EXPERIENCE['crew']['items']]
 
 
-def test_proof_band_sits_between_the_film_and_the_films(html):
-    band = between(html, '<section id="proof"', '<section id="ring"')
-    assert 'class="home-proof"' in band
-    assert len(re.findall(r'<li><strong>[^<]+</strong><span>[^<]+</span></li>', band)) == 4
-    assert html.index('id="journey"') < html.index('id="proof"') < html.index('id="ring"')
+def test_facts_band_is_gone_and_the_films_follow_the_film_scroll(html):
+    # Dan, 12 Dec 2026: the four facts said nothing, and the white band jarred against the navy.
+    assert 'id="proof"' not in html and 'home-proof' not in html and 'look-proof' not in html
+    gap = between(html, 'id="stop-music"', 'id="ring"')
+    assert '<section id=' not in gap
+
+
+def test_opening_has_a_scroll_cue_and_the_headline_stays_in_the_page(html):
+    hero = between(html, 'id="summit"', 'id="journey-map"')
+    assert '<p class="home-cue" aria-hidden="true">Scroll</p>' in hero
+    assert '<h1 id="summit-title">' in hero and 'id="hero-book"' in hero
 
 
 def test_partners_are_tipsy_bar_and_sky_bansko_in_rows(html):
@@ -87,7 +93,7 @@ def test_coffee_is_said_once_at_most(html):
 
 
 def test_section_order_is_one_piece_of_every_page(html):
-    ids = ['id="summit"', 'id="journey"', 'id="proof"', 'id="ring"', 'id="mountain"', 'id="locals"', 'id="note"', 'id="bansko"', 'id="ride"']
+    ids = ['id="summit"', 'id="journey"', 'id="ring"', 'id="mountain"', 'id="locals"', 'id="note"', 'id="bansko"', 'id="ride"']
     places = [html.index(i) for i in ids]
     assert places == sorted(places), list(zip(ids, places))
     assert html.count('id="ride"') == 1 and '<section id="ride"' not in html

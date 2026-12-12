@@ -39,13 +39,6 @@
 .flow-still .stop-card,.flow-site[data-media-status=error] .stop-card,.flow-site[data-media-status=poster] .stop-card{position:absolute;left:6vw;right:6vw;width:auto}
 .flow-still .stop-poster,.flow-site[data-media-status=error] .stop-poster,.flow-site[data-media-status=poster] .stop-poster{filter:brightness(.78)}
 
-/* 3. Proof: the four facts, large, in a pale band. */
-.home-proof{position:relative;z-index:1;background:#e9effa;color:#050816;padding:clamp(64px,9svh,96px) 6vw}
-.home-proof .look-proof{margin:0;max-width:1320px;margin-inline:auto}
-.home-proof .look-proof ul{grid-template-columns:repeat(4,minmax(0,1fr));gap:0 clamp(20px,3vw,48px);justify-content:stretch}
-.home-proof .look-proof li{gap:14px;padding:6px 0 6px clamp(16px,2vw,28px);border-left:2px solid #05081626}
-.home-proof .look-proof strong{font:900 clamp(2.2rem,4.6vw,4.6rem)/.95 Montserrat,sans-serif;letter-spacing:-.055em;color:#050816;text-wrap:balance}
-.home-proof .look-proof span{font-size:clamp(.95rem,1.15vw,1.1rem);line-height:1.35;color:#2a3850}
 
 
 /* 5. Films: flat and large. No tilt, no glow. */
@@ -127,7 +120,6 @@ body:has(.flow-site) footer .text-xs{font-size:.8rem}
  .flow-site .look-mountain-copy{display:block;margin-bottom:30px}
  .flow-site .look-mountain-copy>.look-line{margin-top:20px}
  .flow-site .flow-locals{grid-template-columns:1fr}
- .home-proof .look-proof ul{grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 20px}
 }
 @media(max-width:767px){
  .flow-site .exp-button{font-size:.9rem;padding:16px 24px}
@@ -143,9 +135,6 @@ body:has(.flow-site) footer .text-xs{font-size:.8rem}
  .flow-site .stop-card h2{font-size:clamp(4.2rem,23vw,6.2rem);margin-bottom:10px}
  .flow-site .stop-line{font-size:1rem;padding-right:60px}
  .flow-still .stop-card,.flow-site[data-media-status=error] .stop-card,.flow-site[data-media-status=poster] .stop-card{left:20px;right:20px;bottom:44px}
- .home-proof{padding:64px 20px}
- .home-proof .look-proof strong{font-size:clamp(1.9rem,9vw,2.6rem)}
- .home-proof .look-proof span{font-size:.92rem}
  .flow-site .film-stage{height:400px}
  .flow-site .floating-film{width:250px;margin-left:-125px;transform:translateX(calc(var(--card-x,0px)*1.24))}
  .flow-site .film-select{height:375px}
@@ -195,3 +184,28 @@ body:has(.flow-site) footer .text-xs{font-size:.8rem}
 @media(max-width:900px){.flow-site .join-grid{grid-template-columns:1fr}}
 @media(max-width:767px){.flow-site .join-ways strong{font-size:1.3rem}}
 @media(prefers-reduced-motion:reduce){.flow-site .film-select img,.flow-site .join-ways a{transition:none}}
+
+/* Round 3 (Dan, 12 Dec 2026). The opening is the film alone. The headline waits until a second
+   or two of the film has scrolled by, holds, then steps out of the way of the first word.
+   The film script sets data-opening; without it, or in Still View, the headline is simply there. */
+.home-cue{display:none}
+body:not(.flow-still) .flow-site[data-opening] .home-hero{min-height:210svh}
+body:not(.flow-still) .flow-site[data-opening] .home-hero .flow-copy{position:sticky;bottom:clamp(56px,9svh,96px);opacity:0;visibility:hidden;transform:translateY(28px);transition:opacity .4s ease,transform .5s ease,visibility 0s linear .4s}
+body:not(.flow-still) .flow-site[data-opening=words] .home-hero .flow-copy{opacity:1;visibility:visible;transform:none;transition:opacity .5s ease,transform .9s cubic-bezier(.16,1,.3,1),visibility 0s}
+body:not(.flow-still) .flow-site[data-opening=clean] .home-hero h1 .w,body:not(.flow-still) .flow-site[data-opening=clean] .home-hero .exp-subline,body:not(.flow-still) .flow-site[data-opening=clean] .home-hero .hero-actions{animation:none}
+body:not(.flow-still) .flow-site[data-opening=clean] .flow-shade{opacity:0}
+body:not(.flow-still) .flow-site[data-opening=clean] .flow-shade,body:not(.flow-still) .flow-site[data-opening=words] .flow-shade{transition:opacity .7s ease}
+body:not(.flow-still) .flow-site[data-opening] .home-cue{display:flex;flex-direction:column;align-items:center;gap:12px;position:absolute;left:50%;top:calc(100svh - 104px);margin:0;transform:translateX(-50%);font:800 .8rem/1 Montserrat,sans-serif;letter-spacing:.2em;text-indent:.2em;text-transform:uppercase;color:#fff;text-shadow:0 1px 14px #050816;opacity:0;transition:opacity .4s ease;pointer-events:none}
+body:not(.flow-still) .flow-site[data-opening] .home-cue::after{content:"";width:1px;height:38px;background:linear-gradient(#fff,#fff0);animation:home-cue 1.8s cubic-bezier(.6,0,.3,1) infinite;transform-origin:top}
+body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
+@keyframes home-cue{0%{transform:scaleY(0)}55%{transform:scaleY(1)}100%{transform:scaleY(1);opacity:0}}
+@media(max-width:767px){
+ body:not(.flow-still) .flow-site[data-opening] .home-hero .flow-copy{bottom:44px}
+ /* On a phone the film fills the first screen, then draws back to its frame as the words come up. */
+ body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:top .8s cubic-bezier(.16,1,.3,1),height .8s cubic-bezier(.16,1,.3,1)}
+ body:not(.flow-still) .flow-site[data-opening=clean] .flow-picture{top:0;height:100svh}
+}
+@media(prefers-reduced-motion:reduce){
+ body:not(.flow-still) .flow-site[data-opening] .home-hero .flow-copy,body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:none}
+ body:not(.flow-still) .flow-site[data-opening] .home-cue::after{animation:none}
+}

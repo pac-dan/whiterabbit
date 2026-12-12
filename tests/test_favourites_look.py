@@ -108,17 +108,10 @@ def test_closing_heading_is_the_invitation(home):
     assert closing == EXPERIENCE['finale']['headline'] and 'coffee' not in closing.lower(), closing
 
 
-def test_proof_row_has_four_facts_and_the_coordinates(home):
+def test_coordinates_sit_over_the_hero_headline(home):
     html = home['html']
-    block = html[html.index('id="look-proof"'):html.index('id="ring"')]
-    facts = re.findall(r'<li><strong>([^<]+)</strong><span>([^<]+)</span></li>', block)
-    assert len(facts) == 4, facts
-    assert all(big.strip() and small.strip() for big, small in facts)
-    # The coordinates are the small label over the hero headline.
     hero = html[html.index('id="summit"'):html.index('id="journey"')]
     assert re.search(r'41\S* 50\S* N, 23\S* 29\S* E', unescape(hero)), hero
-    # The facts have their own band, straight after the film and before the films.
-    assert html.index('id="journey"') < html.index('id="look-proof"') < html.index('id="ring"')
 
 
 def test_section_pattern_label_headline_two_sentences(home):

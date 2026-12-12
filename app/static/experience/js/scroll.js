@@ -27,8 +27,9 @@ let tops=[],range=1,anchors=[],cardTops=[];
 const measure=()=>{tops=sections.map(el=>el.getBoundingClientRect().top+scrollY);range=Math.max(1,track.offsetHeight-innerHeight);
  if(stops.length){const half=innerHeight*.5,box=stops.map(el=>el.getBoundingClientRect());
   cardTops=box.map(r=>Math.max(0,r.top+scrollY-half));
-  // A tall opening scene above the film: the film waits until the first stop is about to come in.
-  const lead=box[0].top+scrollY-innerHeight;anchors=box.map((r,i)=>i?r.top+scrollY-half:lead>innerHeight?lead:0);anchors.push(Math.max(anchors.at(-1)+1,box.at(-1).bottom+scrollY-half));}};
+  // A very tall opening scene above the film: the film waits until the first stop is about to come in.
+  // The homepage opening is two screens of the film itself, so there the film runs from the top.
+  const lead=box[0].top+scrollY-innerHeight;anchors=box.map((r,i)=>i?r.top+scrollY-half:lead>innerHeight*1.6?lead:0);anchors.push(Math.max(anchors.at(-1)+1,box.at(-1).bottom+scrollY-half));}};
 const observer=new ResizeObserver(measure);observer.observe(track);addEventListener('resize',measure);measure();
 const go=i=>{const y=tops[i];if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});};
 const stopAt=()=>{let i=0;for(let n=1;n<stops.length;n++)if(scrollY>=anchors[n])i=n;return i;};

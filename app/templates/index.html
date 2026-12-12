@@ -35,7 +35,7 @@
    </div>
   </section>
   {% else %}
-  {# One screen over the real film. The day itself is the five stops below. #}
+  {# The film alone first (Dan, 12 Dec 2026). The words come up after a second or two of scroll; without scripts they are simply there. #}
   <section id="summit" class="flow-section flow-hero home-hero" data-chapter="0" aria-labelledby="summit-title">
    <div class="flow-copy">
     <p class="look-place">{{ experience.labels.location }} <span>{{ experience.hero.coordinates }}</span></p>
@@ -43,6 +43,7 @@
     <p class="exp-subline">{{ experience.hero.subline }}</p>
     <div class="hero-actions"><a id="hero-book" class="exp-button" href="{{ experience.hero.button_href or url_for('main.packages') }}">{{ experience.hero.button }}</a><a class="flow-explore" href="#journey">{{ experience.hero.scroll }} {{ arrow('down') }}</a></div>
    </div>
+   <p class="home-cue" aria-hidden="true">{{ experience.hero.cue }}</p>
   </section>
   {% endif %}
   {# Our own drawing of the day (GAPS.md G-06): one line from town up to the top
@@ -73,10 +74,6 @@
    </article>
    {% endfor %}
    </section>
-   {% if not experience.showcase %}
-   {# The four facts, in their own pale band: the first change of light on the page. #}
-   <section id="proof" class="home-proof" aria-label="The crew in four facts"><div class="look-proof" id="look-proof"><ul>{% for fact in experience.hero.proof %}<li><strong>{{ fact.big }}</strong><span>{{ fact.small }}</span></li>{% endfor %}</ul></div></section>
-   {% endif %}
    <section id="ring" class="flow-section flow-films{% if experience.films.cards and experience.films.cards[0].concept %} is-concept{% endif %}" data-chapter="3" data-look-section aria-labelledby="ring-title">
    <div class="flow-section-head"><div><p class="look-label">{{ experience.films.label }}</p><h2 id="ring-title" data-look-split>{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
    <div class="floating-gallery" id="floating-gallery" role="region" aria-roledescription="carousel" aria-label="Film selection">

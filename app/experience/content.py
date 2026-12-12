@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-8'
+VERSION = 'crew-9'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -64,7 +64,7 @@ EXPERIENCE = {
         'headline': 'Join the crew.',
         # The same headline as it is set on the page: one line each.
         'headline_lines': ['Join the crew.'],
-        'scroll': 'See what we do',
+        'scroll': 'See what we do', 'cue': 'Scroll',
         'subline': 'A snowboard crew in Bansko. Ride with us, film with us, meet up after.',
         'button': 'Ride with us', 'button_href': '#ride',
         'message_button': 'Message us',
