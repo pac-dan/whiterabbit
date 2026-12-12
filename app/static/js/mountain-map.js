@@ -61,7 +61,7 @@ function describe(lon, lat, who) {
 }
 
 // ---- the panel and the list work with or without 3D ------------------------
-let selected = null, view = null, closed = new Set(cfg.closed || []);
+let selected = null, view = null, closed = new Set(cfg.closed || []), closedRuns = new Set(cfg.closedRuns || []);
 const caption = $('map-caption'), say = text => { if (caption) { caption.textContent = text; caption.hidden = !text; } };
 function select(ref, fly = true) {
   const run = byRef[ref]; if (!run) return;
@@ -71,8 +71,9 @@ function select(ref, fly = true) {
    <div><dt>Level</dt><dd>${WORD[run.colour]}${run.hardest !== run.colour ? `, with a ${run.hardest} part` : ''}</dd></div>
    <div><dt>Length</dt><dd>${(run.lengthM / 1000).toFixed(1)} km</dd></div>
    <div><dt>Drop</dt><dd>${run.topM - run.bottomM} m (${run.topM} m down to ${run.bottomM} m)</dd></div>
+   ${cfg.resortRead ? `<div><dt>Today</dt><dd>${closedRuns.has(run.ref) ? 'Closed right now' : 'Open'}, says the resort</dd></div>` : ''}
    <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>`;
-  say(`Run ${run.ref}, ${run.name}. ${WORD[run.colour]}.`);
+  say(`Run ${run.ref}, ${run.name}. ${WORD[run.colour]}.${closedRuns.has(run.ref) ? ' Closed right now.' : ''}`);
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === ref)));
   document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   view?.highlight(run, fly);
@@ -220,7 +221,7 @@ function build() {
     run.paint = [];
     for (const part of run.parts) {
       const m = paint(HEX[part.colour], .28), mesh = new T.Mesh(ribbon(part.raw, .34, .05 + i * .002), m), fat = new T.Mesh(ribbon(part.raw, .8, .09 + i * .002), m);
-      mesh.renderOrder = fat.renderOrder = 2; fat.visible = false; scene.add(mesh, fat); run.paint.push(m); thin.push(mesh); wide.push(fat);
+      mesh.renderOrder = fat.renderOrder = 2; fat.visible = false; scene.add(mesh, fat); m.userData.hex = HEX[part.colour]; run.paint.push(m); thin.push(mesh); wide.push(fat);
       const touch = new T.Mesh(ribbon(part.raw, .7, .08, 2), hidden); touch.userData.run = run; pickable.push(touch);
     }
   });
@@ -275,6 +276,15 @@ function build() {
     cabinMesh.instanceMatrix.needsUpdate = true;
   }
   ride(0);
+  function shutRuns(refs) {    // closed runs go grey, lose their arrows, and the name says so
+    for (const run of runs) {
+      const off = refs.has(run.ref); run.shut = off;
+      for (const m of run.paint) { m.uniforms.colour.value.set(off ? 0x8d94a0 : m.userData.hex); m.uniforms.flow.value = off ? 0 : .28; }
+      run.badge?.classList.toggle('is-shut', off); run.badge?.setAttribute('aria-label', `Run ${run.ref}, ${run.name}${off ? ', closed right now' : ''}`);
+      if (run.label?.node) { run.label.node.textContent = off ? `${run.label.text} · closed` : run.label.text; run.label.node.classList.toggle('is-shut', off); run.label.wide = run.label.node.textContent.length * 6.4 + 18; }
+    }
+    dirty = true;
+  }
   function shutLifts(names) {   // closed lifts go grey, their cabins stop showing, and the name says so
     for (const [name, bits] of Object.entries(liftBits)) {
       const off = names.has(name); bits.tube.material = off ? shut : amber; bits.route.off = off;
@@ -341,7 +351,7 @@ function build() {
     btn.setAttribute('aria-label', `Run ${run.ref}, ${run.name}`); btn.addEventListener('click', () => select(run.ref)); badges.append(btn);
     run.badge = btn; run.anchor = world(run.mid[0], run.mid[1], .55);
     const long = run.parts.slice().sort((a, b2) => b2.pts.length - a.pts.length)[0].pts, p = long[Math.floor(long.length * .25)];
-    labels.push({text: `${run.ref} · ${run.name}`, at: world(p[0], p[1], .45), rank: 0, near: 38, kind: `run map-${run.colour}`});
+    labels.push(run.label = {text: `${run.ref} · ${run.name}`, at: world(p[0], p[1], .45), rank: 0, near: 38, kind: `run map-${run.colour}`});
   }
   for (const peak of (places.peaks || []).filter(p => p.m >= 2000 || p.name === 'Shiligarnika')) labels.push({text: `${peak.name} · ${peak.m.toLocaleString('en')} m`, at: world(peak.at[0], peak.at[1], .5), rank: peak.m > 2700 ? 3 : 1, near: peak.m > 2700 ? 999 : 80, kind: 'peak'});
   for (const town of places.towns || []) labels.push({text: town.name, at: world(town.at[0], town.at[1], .9), rank: 4, near: 999, kind: 'town'});
@@ -361,7 +371,7 @@ function build() {
   // ---- camera ---------------------------------------------------------------
   const centre = new T.Vector3(); runs.forEach(r => centre.add(r.anchor)); centre.divideScalar(runs.length);
   const HOME = {az: -2.25, pol: 1.08, goalDist: 62 * Math.max(1, .95 * stage.clientHeight / stage.clientWidth)}; // tall screens stand further back
-  const cam = {...HOME, dist: HOME.goalDist * 1.5, target: centre.clone(), goal: centre.clone()};
+  const cam = {...HOME, azNow: HOME.az, polNow: HOME.pol, dist: HOME.goalDist * 1.5, target: centre.clone(), goal: centre.clone()}; // az, pol, goal, goalDist are where we are heading; the rest eases there
   const dotMeshes = {}, glow = new T.Mesh(new T.RingGeometry(.6, .95, 28), new T.MeshBasicMaterial({color: 0xff9d1c, transparent: true, side: T.DoubleSide, depthTest: false}));
   glow.rotation.x = -Math.PI / 2; glow.visible = false; glow.renderOrder = 4; scene.add(glow);
   let spotRun = null, dirty = true, visible = true, last = 0;
@@ -385,34 +395,49 @@ function build() {
   }
   // Grab and drag: sideways turns the map, up and down moves you up and down the mountain. Two fingers: drag moves the map, pinch zooms,
   // twist turns. Two quick taps fly in. With a mouse: right-drag (or Shift and drag) moves the map.
-  const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null;
+  const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null, speed = null, glide = null;
+  const drag = (dx, dy, free) => { if (free) slide(dx, dy); else { cam.az -= dx * .006; slide(0, dy); } };
   const el = renderer.domElement; el.style.touchAction = 'none';
   function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
     const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
     cam.goal.x = Math.min(W / 2, Math.max(-W / 2, cam.goal.x - Math.cos(cam.az) * dx * k - Math.sin(cam.az) * dy * deep));
     cam.goal.z = Math.min(H / 2, Math.max(-H / 2, cam.goal.z + Math.sin(cam.az) * dx * k - Math.cos(cam.az) * dy * deep));
-    cam.goal.y = groundY(cam.goal.x, cam.goal.z); cam.target.copy(cam.goal); dirty = true;
+    cam.goal.y = groundY(cam.goal.x, cam.goal.z); dirty = true;
   }
   el.addEventListener('contextmenu', e => e.preventDefault());
-  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; el.setPointerCapture(e.pointerId); });
+  // A drag that starts on a run number, a name or a pin still moves the map; a plain tap on it still opens it.
+  let held = null;
+  badges.addEventListener('pointerdown', e => { held = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
+  badges.addEventListener('pointermove', e => {
+    if (held?.id !== e.pointerId || Math.hypot(e.clientX - held.x, e.clientY - held.y) < 8) return;
+    held = null; pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 8; pinch = 0; twist = null; speed = glide = null;
+    try { el.setPointerCapture(e.pointerId); } catch { pointers.delete(e.pointerId); }
+  });
+  for (const kind of ['pointerup', 'pointercancel']) badges.addEventListener(kind, () => { held = null; });
+  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; speed = glide = null; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => {
     const was = pointers.get(e.pointerId); if (!was) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
-      if (e.buttons === 2 || e.shiftKey) slide(dx, dy); else { cam.az -= dx * .006; slide(0, dy); }
+      const free = e.buttons === 2 || e.shiftKey, ms = Math.max(4, e.timeStamp - (speed?.t ?? e.timeStamp - 16));
+      drag(dx, dy, free);
+      speed = {x: (speed?.x || 0) * .5 + dx / ms * .5, y: (speed?.y || 0) * .5 + dy / ms * .5, t: e.timeStamp, free};
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
       const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
       if (pinch) cam.goalDist = near(cam.goalDist * pinch / d);
       if (twist !== null) { let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI; cam.az -= turn; }
       slide(dx / 2, dy / 2);                    // both fingers dragging the same way moves the map; a pinch cancels itself out
-      pinch = d; twist = angle; moved = 99;
+      pinch = d; twist = angle; moved = 99; speed = null;
     }
     dirty = true;
   });
   const lift = e => {
     pointers.delete(e.pointerId); pinch = 0; twist = null;
+    // Let go while moving and the map glides on a little, then settles.
+    if (!still && !pointers.size && speed && moved >= 7 && e.timeStamp - speed.t < 80 && Math.hypot(speed.x, speed.y) > .12) glide = {x: Math.max(-2, Math.min(2, speed.x * .7)), y: Math.max(-2, Math.min(2, speed.y * .7)), free: speed.free};
+    speed = null;
     if (moved >= 7 || e.type !== 'pointerup' || e.button === 2) return;
     const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
     const twice = e.timeStamp - tapped < 340; tapped = e.timeStamp;
@@ -429,7 +454,7 @@ function build() {
   $('map-in').addEventListener('click', () => zoom(.62)); $('map-out').addEventListener('click', () => zoom(1.6));
   $('map-left')?.addEventListener('click', () => turn(-.5)); $('map-right')?.addEventListener('click', () => turn(.5));
   $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; });
-  $('map-reset').addEventListener('click', () => { Object.assign(cam, HOME); cam.goal.copy(centre); dirty = true; });
+  $('map-reset').addEventListener('click', () => { glide = null; Object.assign(cam, HOME); cam.azNow = HOME.az + Math.atan2(Math.sin(cam.azNow - HOME.az), Math.cos(cam.azNow - HOME.az)); cam.goal.copy(centre); dirty = true; }); // turn back the short way
   const fullBtn = $('map-full');
   function setFull(on) { stage.classList.toggle('is-full', on); document.documentElement.classList.toggle('map-is-full', on); if (fullBtn) { fullBtn.textContent = on ? 'Close' : 'Full'; fullBtn.setAttribute('aria-pressed', String(on)); } size(); }
   fullBtn?.addEventListener('click', () => setFull(!full()));
@@ -473,13 +498,16 @@ function build() {
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible) return;
-    const moving = cam.target.distanceTo(cam.goal) > .02 || Math.abs(cam.dist - cam.goalDist) > .05;
+    const moving = Boolean(glide) || cam.target.distanceTo(cam.goal) > .02 || Math.abs(cam.dist - cam.goalDist) > .05 || Math.abs(cam.az - cam.azNow) > .002 || Math.abs(cam.pol - cam.polNow) > .002;
     if (still && !dirty && !moving) return;
-    if (!still && now - last < 30) return; // about 30 pictures a second is plenty and easy on batteries
+    if (!still && now - last < (moving || pointers.size ? 12 : 30)) return; // every picture while the map moves; about 30 a second at rest, easy on batteries
+    const dt = Math.min(.06, Math.max(.001, (now - last) / 1000));
     last = now; dirty = false;
     time.value = still ? 0 : (now - start) / 1000;
-    cam.target.lerp(cam.goal, .1); cam.dist += (cam.goalDist - cam.dist) * .1;
-    camera.position.set(cam.target.x + cam.dist * Math.sin(cam.pol) * Math.sin(cam.az), cam.target.y + cam.dist * Math.cos(cam.pol), cam.target.z + cam.dist * Math.sin(cam.pol) * Math.cos(cam.az));
+    if (glide) { drag(glide.x * dt * 1000, glide.y * dt * 1000, glide.free); const fade = Math.exp(-dt * 6.5); glide.x *= fade; glide.y *= fade; if (Math.hypot(glide.x, glide.y) < .02) glide = null; }
+    const ease = still ? 1 : 1 - Math.exp(-dt * (pointers.size || glide ? 20 : 5.5));   // tight under your finger, soft when it flies on its own
+    cam.target.lerp(cam.goal, ease); cam.dist += (cam.goalDist - cam.dist) * ease; cam.azNow += (cam.az - cam.azNow) * ease; cam.polNow += (cam.pol - cam.polNow) * ease;
+    camera.position.set(cam.target.x + cam.dist * Math.sin(cam.polNow) * Math.sin(cam.azNow), cam.target.y + cam.dist * Math.cos(cam.polNow), cam.target.z + cam.dist * Math.sin(cam.polNow) * Math.cos(cam.azNow));
     if (Math.abs(camera.position.x) < W / 2 && Math.abs(camera.position.z) < H / 2) camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + .8); // never under the snow
     camera.lookAt(cam.target);
     const far = cam.dist > 42; if (far !== wide[0]?.visible) { wide.forEach(m => { m.visible = far; }); thin.forEach(m => { m.visible = !far; }); }
@@ -516,7 +544,7 @@ function build() {
       if (fly) { cam.goal.copy(spot.at); cam.goalDist = Math.min(cam.goalDist, 20); }
       dirty = true;
     },
-    marks: setMarks, route: setRoute, closed: shutLifts, full: setFull,
+    marks: setMarks, route: setRoute, closed: shutLifts, closedRuns: shutRuns, full: setFull,
     tapOnce(fn) { tapHook = fn; },
     look(lon, lat, dist = 26) { cam.goal.copy(world(lon, lat)); cam.goalDist = Math.min(cam.goalDist, dist); dirty = true; },
     dot(who, lon, lat, on, fly = true, name = '') {
@@ -533,13 +561,14 @@ function build() {
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
-    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), gliding: Boolean(glide), dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
-try { view = build(); root.classList.add('has-3d'); view.closed(closed); }
+try { view = build(); root.classList.add('has-3d'); view.closed(closed); view.closedRuns(closedRuns); }
 catch (error) { root.classList.add('no-3d'); $('map-fallback').hidden = false; console.warn('3D map unavailable', error); }
-const setClosed = names => { closed = new Set(names); view?.closed(closed); if (selected) select(selected.ref, false); };
+const listShut = () => document.querySelectorAll('[data-run]').forEach(b => { const tag = b.querySelector('.map-list-shut'); if (tag) tag.hidden = !closedRuns.has(b.dataset.run); });
+const setClosed = (names, refs) => { closed = new Set(names); view?.closed(closed); if (refs) { closedRuns = new Set(refs); view?.closedRuns(closedRuns); listShut(); } if (selected) select(selected.ref, false); };
 
 if (cfg.spot && byRef[cfg.spot.ref]) { view?.spot(byRef[cfg.spot.ref]); select(cfg.spot.ref); }
 const asked = new URLSearchParams(location.search);
