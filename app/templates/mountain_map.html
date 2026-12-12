@@ -10,7 +10,7 @@
  <div id="map-crew" class="map-crew" hidden></div>
  <div id="map-clip-box" class="map-crew map-clip-box" hidden></div>
  <p id="map-where" class="map-where" role="status" aria-live="polite" hidden></p>
- <div id="map-stage" class="map-stage" tabindex="0" aria-label="3D map. Drag to move around, pinch to zoom, twist two fingers to turn, tap twice to fly in.">
+ <div id="map-stage" class="map-stage" tabindex="0" aria-label="3D map. Drag to turn it, drag with two fingers to move it, pinch to zoom, tap twice to fly in.">
   <div id="map-badges" class="map-badges"></div>
   <div class="map-tools"><button type="button" id="map-in" aria-label="Zoom in">+</button><button type="button" id="map-out" aria-label="Zoom out">−</button><button type="button" id="map-left" aria-label="Turn the map left">⟲</button><button type="button" id="map-right" aria-label="Turn the map right">⟳</button><button type="button" id="map-tilt" aria-label="Look from above or from the side">Tilt</button><button type="button" id="map-reset" aria-label="Back to the whole mountain">Reset</button><button type="button" id="map-full" aria-label="Fill the screen with the map" aria-pressed="false">Full</button></div>
   <p id="map-caption" class="map-caption" hidden></p>
@@ -28,4 +28,4 @@
 </section>
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
-{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-5') }}"></script>{% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-6') }}"></script>{% endblock %}

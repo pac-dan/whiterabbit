@@ -383,8 +383,8 @@ function build() {
     for (let i = 0; i < 1400; i++) { p.add(step); if (Math.abs(p.x) < W / 2 && Math.abs(p.z) < H / 2 && p.y <= groundY(p.x, p.z)) return {point: p, ray}; }
     return {point: null, ray};
   }
-  // Drag moves the map. Two fingers: pinch zooms, twist turns, slide up or down tilts. Two quick taps fly in.
-  // With a mouse: drag moves, right-drag (or Shift and drag) turns and tilts.
+  // Grab and drag turns the map (sideways) and tilts it (up and down). Two fingers: drag moves the map, pinch zooms,
+  // twist turns. Two quick taps fly in. With a mouse: right-drag (or Shift and drag) moves the map.
   const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null;
   const el = renderer.domElement; el.style.touchAction = 'none';
   const tiltTo = p => Math.min(1.45, Math.max(.25, p));
@@ -401,13 +401,13 @@ function build() {
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
-      if (e.buttons === 2 || e.shiftKey) { cam.az -= dx * .006; cam.pol = tiltTo(cam.pol - dy * .005); } else slide(dx, dy);
+      if (e.buttons === 2 || e.shiftKey) slide(dx, dy); else { cam.az -= dx * .006; cam.pol = tiltTo(cam.pol - dy * .004); dirty = true; }
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
       const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
       if (pinch) cam.goalDist = near(cam.goalDist * pinch / d);
       if (twist !== null) { let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI; cam.az -= turn; }
-      cam.pol = tiltTo(cam.pol - dy * .0025);   // both fingers sliding the same way tilts; a pinch cancels itself out
+      slide(dx / 2, dy / 2);                    // both fingers dragging the same way moves the map; a pinch cancels itself out
       pinch = d; twist = angle; moved = 99;
     }
     dirty = true;
