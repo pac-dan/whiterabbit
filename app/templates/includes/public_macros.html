@@ -15,4 +15,9 @@
 {# Every page ends the way the homepage does: the question, and the one button. #}
 {% macro closing() %}
 <section class="ap-closing" data-look-closing><div><p class="look-label">{{ experience_content.finale.label }}</p><h2>{{ experience_content.finale.headline }}</h2><p>{{ experience_content.finale.subline }}</p></div><a class="exp-button" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }}</a></section>
+<p class="pg-wordmark" aria-hidden="true">{{ experience_content.wordmark }}</p>
 {% endmacro %}
+{# The stepped edge where a picture meets the next colour (pages.css). #}
+{% macro steps() %}<div class="pg-steps" aria-hidden="true">{% for h in [1,2,0,3,1,2,3,1,0,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>{% endmacro %}
+{# A headline set in two halves: each half is a list of lines. #}
+{% macro sides(halves) %}{% for half in halves %}<span class="pg-side">{% for part in half %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}{% endmacro %}

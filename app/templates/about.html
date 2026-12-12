@@ -1,10 +1,38 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow, closing with context %}
-{% block page_title %}About Us: Your Own Film Crew in Bansko | Momentum Crew{% endblock %}
-{% block meta_description %}Who Momentum Crew are: an independent film crew in Bansko who film snowboarders and skiers on the mountain and edit the day into a film.{% endblock %}
+{% from 'includes/public_macros.html' import closing, steps, sides with context %}
+{% block page_title %}About Us: A Snowboard Crew in Bansko | Momentum Crew{% endblock %}
+{% block meta_description %}Momentum Crew is a snowboard crew in Bansko run by Dan and Kevin. In Bansko with nobody to ride with? Ride with us. It is free with your own lift pass.{% endblock %}
+{% block main_class %} pg-page{% endblock %}
+{# The About page (12 Dec 2026), built from the homepage's system: a full-screen picture with the words at its
+   edges, the day as giant rows, the two of us either side of the film, and the places we meet. DRAFT wording. #}
 {% block page_content %}
-<header class="ap-intro"><div>{{ eyebrow('04','Who we are') }}<h1>Two riders.<br>One crew.</h1></div><p>We are Dan and Kevin. Coffee in the morning, the mountain all day, music at night.</p></header>
-<section class="story-grid"><figure class="story-image" data-look-wipe><img src="{{ url_for('static',filename='experience/media/crew-stop-4.webp', v=experience_version) }}" alt="Riders at the top of the lift in Bansko, with the Pirin mountains behind them"><figcaption>{{ experience_content.labels.location }} <span>{{ experience_content.hero.coordinates }}</span></figcaption></figure><div class="story-copy"><p class="look-label">Our home mountain</p><h2>Bansko<br>is home.</h2><p>Momentum Crew is the two of us and whoever is riding that day. Most mornings we are at Sky Bansko with a coffee before the first lift.</p><p>From there we take the gondola up together. Riding with the crew is free; you bring your own lift pass and ride at your own pace.</p><p>Some days we film. Most evenings end at Tipsy Bar, and some nights there is live music and an open mic.</p><a class="ap-text-link" href="{{ url_for('main.mountain_map') }}">See the mountain in 3D ↗</a></div></section>
-<section class="ap-section"><div class="ap-section-head"><div><p class="look-label">How a day goes</p><h2>Come for one part.<br>Or all of it.</h2></div></div><div class="ap-grid"><article class="ap-value">{{ eyebrow('01','Morning') }}<h3>Coffee first.</h3><p>Meet us at Sky Bansko. Meet whoever else is riding.</p></article><article class="ap-value">{{ eyebrow('02','Day') }}<h3>Ride at your pace.</h3><p>Up the gondola together. First-timers, seasoned riders, solo trips and groups.</p></article><article class="ap-value">{{ eyebrow('03','Night') }}<h3>Stay for the music.</h3><p>Last run, then Tipsy Bar. Live music and an open mic some nights.</p></article></div></section>
+{% set about = experience_content.about %}
+<header class="pg-wide" aria-labelledby="about-title">
+ <figure class="pg-wide-pic"><img src="{{ url_for('static', filename=about.image, v=experience_version) }}" alt="{{ about.image_alt }}"></figure>
+ <div class="pg-wide-top" data-look-rise><p class="look-label">{{ about.label }}</p><h1 id="about-title" class="pg-wide-title">{{ sides(about.title_sides) }}</h1></div>
+ <div class="pg-wide-foot">
+  <div><p class="pg-mono">{{ experience_content.hero.coordinates }} / {{ experience_content.labels.range }}</p><p class="pg-wide-line">{{ about.line }}</p></div>
+  <p class="pg-wide-facts pg-mono">{% for fact in about.facts %}<span>{{ fact }}</span>{% endfor %}</p>
+ </div>
+</header>
+<section class="pg-sec" id="about-for" aria-labelledby="about-for-title">{{ steps() }}
+ <div class="pg-in"><p class="look-label">{{ about.who.label }}</p><h2 id="about-for-title" class="pg-title" data-look-split>{{ about.who.title }}</h2><p class="pg-state">{{ about.who.line }}</p></div>
+</section>
+<section class="pg-sec" id="about-day" aria-labelledby="about-day-title">
+ <div class="pg-in"><p class="look-label">{{ about.day.label }}</p><h2 id="about-day-title" class="pg-title" data-look-split>{{ about.day.title }}</h2><p class="pg-state">{{ about.day.line }}</p>
+  <ul class="pg-rows pg-rows-told" aria-label="{{ about.day.label }}">{% for part in about.day.parts %}<li><div class="pg-row"><strong>{{ part.name }}</strong><span><em>{{ part.when }}</em>{{ part.line }}</span></div></li>{% endfor %}</ul>
+ </div>
+</section>
+<section class="pg-sec" id="about-us" aria-labelledby="about-us-title">
+ <div class="pg-in pg-split" data-look-rise><p class="look-label">{{ about.us.label }}</p><h2 id="about-us-title" class="pg-split-title">{{ sides(about.us.title_sides) }}</h2>
+  <figure class="pg-split-window"><video muted loop playsinline preload="none" poster="{{ url_for('static', filename=about.us.poster, v=experience_version) }}" data-loop-src="{{ experience_content.journey.mobile_src }}" aria-hidden="true"></video></figure>
+  <p class="pg-body">{{ about.us.line }}</p>
+ </div>
+</section>
+<section class="pg-sec" id="about-where" aria-labelledby="about-where-title">
+ <div class="pg-in"><p class="look-label">{{ experience_content.meet.label }}</p><h2 id="about-where-title" class="pg-title" data-look-split>{{ about.where.title }}</h2><p class="pg-state">{{ experience_content.meet.line }}</p>
+  <ul class="pg-rows" aria-label="{{ experience_content.meet.label }}">{% for place in experience_content.meet.places %}<li><div class="pg-row"><strong>{{ place.name }}</strong><span>{% for fact in place.facts %}<em>{{ fact }}</em>{% endfor %}</span></div></li>{% endfor %}<li><a class="pg-row" href="{{ url_for('main.mountain_map') }}"><strong>{{ about.where.mountain.name }}</strong><span>{% for fact in about.where.mountain.facts %}<em>{{ fact }}</em>{% endfor %}</span></a></li></ul>
+ </div>
+</section>
 {{ closing() }}
 {% endblock %}

@@ -68,6 +68,11 @@ function filmWindow(moving){
  if(!moving)return;
  new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){if(!video.getAttribute('src'))video.src=video.dataset.src;video.play().catch(()=>{});}else video.pause();}},{threshold:.2}).observe(win);
 }
-if(!calm.matches){reveals();snow();}
+// Any other film that loops in a window (the inner pages): it loads and plays only while it is on screen.
+function loops(){
+ const io=new IntersectionObserver(es=>{for(const e of es){const v=e.target;if(e.isIntersecting){if(!v.getAttribute('src'))v.src=v.dataset.loopSrc;v.play().catch(()=>{});}else v.pause();}},{threshold:.2});
+ document.querySelectorAll('.pg-page video[data-loop-src]').forEach(v=>io.observe(v));
+}
+if(!calm.matches){reveals();snow();loops();}
 filmWindow(!calm.matches);
 window.__look={ready:true,calm:calm.matches};

@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-10'
+VERSION = 'crew-11'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -156,6 +156,30 @@ EXPERIENCE = {
              'places': [{'name': 'Tipsy Bar', 'facts': ['Drinks after the last run', 'Live music']},
                         {'name': 'Sky Bansko', 'facts': ['Where the morning starts', 'Food and live music']}]},
     'wordmark': 'Momentum Crew',
+    # The About page. DRAFT wording (12 Dec 2026) built from what Dan said the crew is for; he and Kevin approve it.
+    # The day parts repeat the homepage's five words (tests keep them the same). Bios and a photo of the two of
+    # them are not here yet: nothing about them is invented.
+    'about': {
+        'label': 'Who we are', 'title': 'Meet the crew.', 'title_sides': [['Meet'], ['the crew.']],
+        'line': 'A snowboard crew in Bansko. Anyone who rides is welcome.',
+        'facts': ['Free to ride with us', 'Bring your own lift pass', 'Ride at your own pace'],
+        'image': 'experience/media/crew-stop-4.webp',
+        'image_alt': 'Riders at the top of the lift in Bansko, with the Pirin mountains behind them',
+        'who': {'label': 'Who it is for', 'title': 'Nobody to ride with?',
+                'line': 'That is who the crew is for. Come on your own or bring a group, whatever your level.'},
+        'day': {'label': 'How a day goes', 'title': 'Come for one part.', 'line': 'Or stay for all of it.',
+                'parts': [
+                    {'name': 'Ride', 'when': 'Morning', 'line': 'We head up together. Free, with your own lift pass.'},
+                    {'name': 'Film', 'when': 'Day', 'line': 'On a film day we follow your runs with the camera.'},
+                    {'name': 'Meet up', 'when': 'Evening', 'line': 'Last run, then drinks with the crew at Tipsy Bar.'},
+                    {'name': 'Music', 'when': 'Night', 'line': 'Live music and an open mic at Sky Bansko and Tipsy Bar.'},
+                ]},
+        'us': {'label': 'The two of us', 'title': 'Dan and Kevin', 'title_sides': [['Dan'], ['and', 'Kevin']],
+               'poster': 'experience/media/moments/crew-moment-3.webp',
+               'line': 'Most mornings we are at Sky Bansko before the first lift. Come and say hello.'},
+        'where': {'title': 'Find us.',
+                  'mountain': {'name': 'The mountain', 'facts': ['Ping the crew on the map', "Today's crew spot"]}},
+    },
     # DRAFT wording, built from what Dan said the crew is for (12 Dec 2026). He and Kevin approve it before it goes live.
     'note': {'label': 'Who we are', 'title': 'From the two of us.',
              'lines': ['Some people get to Bansko with nobody to ride with. That is who the crew is for.',
