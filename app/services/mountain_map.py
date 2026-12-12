@@ -17,5 +17,10 @@ def runs():
              'km': round(r['lengthM'] / 1000, 1), 'lift': r['lift']} for r in map_data()['runs']]
 
 
+def on_the_map(lon, lat):
+    west, south, east, north = map_data()['bbox']
+    return west <= lon <= east and south <= lat <= north
+
+
 def run_refs():
     return {r['ref'] for r in map_data()['runs']}

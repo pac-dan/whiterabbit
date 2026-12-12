@@ -219,16 +219,133 @@ def ride_with_us():
 def mountain_map():
     """The 3D mountain map: runs by number, lifts, Where am I, and today's crew spot."""
     from app.models.crew_spot import CrewSpot
+    from app.models.map_spot import MapSpot
     from app.services import mountain_map as data
     spot = CrewSpot.current()
     if spot and spot.run_ref not in data.run_refs():
         spot = None
-    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-1')
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-5')
     config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
-              'heights': static('bansko-height-256.bin'),
+              'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
+              'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
+              'forest': static('bansko-forest.png'), 'places': static('bansko-places.json'),
               'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
+    spots = [s.public() for s in MapSpot.live()]
+    config['spots'] = spots
+    config['claim'] = url_for('main.claim_spot', spot_id=0)
+    if request.args.get('pick'):
+        config['pick'] = url_for('admin.spots')
+    from app.services import lift_status
+    config['closed'] = lift_status.closed_names()
+    config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-5'), 'send': url_for('main.offer_clip')}
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-5'), 'state': url_for('main.crew_state'),
+                      'do': url_for('main.crew_do', what='WHAT')}
     return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
-                           credit=data.map_data()['credit'])
+                           spots=spots, credit=data.map_data()['credit'])
+
+
+@main_bp.route('/map/spots/<int:spot_id>/claim', methods=['POST'])
+@limiter.limit('5 per hour')
+def claim_spot(spot_id):
+    """A rider says they have a better clip for a spot. Saved as an enquiry; staff decide."""
+    from app.models.inquiry import Inquiry
+    from app.models.map_spot import MapSpot
+    spot = db.session.get(MapSpot, spot_id)
+    if not spot or not spot.is_live:
+        abort(404)
+    name = request.form.get('name', '').strip()
+    email = request.form.get('email', '').strip().lower()
+    clip = request.form.get('clip', '').strip()
+    ok = bool(2 <= len(name) <= 100 and len(email) <= 120 and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)
+              and len(clip) <= 300 and clip.startswith(('https://', 'http://')))
+    if ok:
+        holder = spot.holder.rider if spot.holder else 'nobody'
+        db.session.add(Inquiry(name=name, email=email, subject=f'Spot challenge: {spot.name}'[:200],
+                               message=f'{name} says they own {spot.name} (held by {holder}).\nTheir clip: {clip}'))
+        db.session.commit()
+    return redirect(url_for('main.mountain_map', spot=spot.id, sent='yes' if ok else 'no') + '#mountain-map')
+
+
+@main_bp.route('/map/clips', methods=['POST'])
+@limiter.limit('8 per hour')
+def offer_clip():
+    """A rider sends a clip and the place it happened. Staff decide if it goes on the map."""
+    from app.models.map_spot import SpotOffer
+    from app.services import mountain_map as data
+    from app.services.guest_films import youtube_id
+    sent = request.get_json(silent=True) or {}
+    text = lambda key, size: ' '.join(str(sent.get(key) or '').split())[:size]
+    try:
+        lat, lon = float(sent.get('lat')), float(sent.get('lon'))
+    except (TypeError, ValueError):
+        return jsonify({'error': 'Pick the place on the map first.'}), 400
+    if not data.on_the_map(lon, lat):
+        return jsonify({'error': 'That place is not on the mountain map.'}), 400
+    video, rider, email = youtube_id(text('video', 300)), text('rider', 80), text('email', 120).lower()
+    if not video:
+        return jsonify({'error': 'That needs a YouTube link (youtube.com or youtu.be). Upload the clip to YouTube as Unlisted and paste its link.'}), 400
+    if len(rider) < 2 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email):
+        return jsonify({'error': 'Check your name and your email.'}), 400
+    found = sent.get('found') if sent.get('found') in ('gps', 'tap', 'file', 'mark') else None
+    db.session.add(SpotOffer(rider=rider, email=email, trick=text('trick', 120) or None, spot_name=text('spot', 80) or None,
+                             youtube_id=video, lat=lat, lon=lon, found_by=found))
+    db.session.commit()
+    return jsonify({'ok': True})
+
+
+@main_bp.route('/map/crew.json')
+@limiter.limit('400 per hour')
+def crew_state():
+    """What a rider sees on the map right now: pings, asks to link up, their party, closed lifts."""
+    from app.services import crew
+    response = jsonify(crew.state(crew.current_rider()))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/map/crew/<what>', methods=['POST'])
+@limiter.limit('300 per hour')
+def crew_do(what):
+    """Join the crew map, ping, stop a ping, ask to link up, answer, share a place, leave a party."""
+    from app.services import crew
+    data = request.get_json(silent=True) or {}
+    rider = crew.current_rider()
+    fresh = None
+    if what == 'join':
+        if not rider:
+            rider, why = crew.join(data.get('name'), data.get('code'))
+            if not rider:
+                return jsonify({'error': why}), 400
+            fresh = rider
+    elif not rider:
+        return jsonify({'error': 'Join the crew map first.'}), 403
+    elif what == 'ping':
+        place = crew.place_from(data)
+        if not place:
+            return jsonify({'error': 'That place is not on the mountain map.'}), 400
+        crew.ping(rider, place, data.get('kind'), data.get('note'))
+    elif what == 'stop':
+        crew.stop_ping(rider)
+    elif what == 'link':
+        if not crew.ask(rider, data.get('ping') if isinstance(data.get('ping'), int) else 0):
+            return jsonify({'error': 'That ping has gone.'}), 404
+    elif what == 'answer':
+        if not crew.answer(rider, data.get('ask') if isinstance(data.get('ask'), int) else 0, data.get('yes') is True):
+            return jsonify({'error': 'That ask has gone.'}), 404
+    elif what == 'here':
+        place = crew.place_from(data)
+        if place and (crew.in_party(rider) or crew.my_ping(rider)):
+            crew.here(rider, place)
+    elif what == 'leave':
+        crew.leave(rider)
+    else:
+        abort(404)
+    response = jsonify(crew.state(rider))
+    response.headers['Cache-Control'] = 'no-store'
+    if fresh:
+        response.set_cookie(crew.COOKIE, crew.cookie_value(fresh), max_age=crew.COOKIE_AGE, httponly=True,
+                            secure=request.is_secure, samesite='Lax')
+    return response
 
 
 @main_bp.route('/my-films', methods=['GET', 'POST'])

@@ -1,17 +1,22 @@
 // The mountain map: Bansko's runs and lifts on real terrain, with "Where am I?".
-// Runs and lifts (c) OpenStreetMap contributors. Not for navigation or safety.
+// Runs, lifts, land cover (c) OpenStreetMap contributors. Not for navigation or safety.
 import * as T from '../vendor/three.module.min.js';
 
 const root = document.getElementById('mountain-map');
 const cfg = JSON.parse(document.getElementById('mountain-map-data').textContent);
 const $ = id => document.getElementById(id);
 const stage = $('map-stage'), panel = $('map-panel'), status = $('map-where'), badges = $('map-badges');
-const HEX = {green: 0x35c46a, blue: 0x3aa0ff, red: 0xff4d4d, black: 0x1b1f27};
+const HEX = {green: 0x1fa653, blue: 0x1f86ea, red: 0xe8343a, black: 0x14171d};
 const WORD = {green: 'Green (easiest)', blue: 'Blue (easy)', red: 'Red (medium)', black: 'Black (hard)'};
 const EXAG = 1.3, UNIT = 100; // 1 unit = 100 m
+// Small screens get fewer trees; devices short on memory also get a smaller picture of the ground.
+const small = innerWidth < 760, lite = (navigator.deviceMemory || 8) <= 4;
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-const [runsData, meta, bin] = await Promise.all([
-  fetch(cfg.runs).then(r => r.json()), fetch(cfg.meta).then(r => r.json()), fetch(cfg.heights).then(r => r.arrayBuffer())]);
+const [runsData, meta, bin, places] = await Promise.all([
+  fetch(cfg.runs).then(r => r.json()), fetch(cfg.meta).then(r => r.json()),
+  fetch(lite || !cfg.heightsBig ? cfg.heights : cfg.heightsBig).then(r => r.arrayBuffer()),
+  cfg.places ? fetch(cfg.places).then(r => r.json()).catch(() => ({})) : {}]);
 const grid = new Uint16Array(bin), N = Math.round(Math.sqrt(grid.length));
 const [west, south, east, north] = meta.bbox;
 const midLat = (south + north) / 2, KX = 111320 * Math.cos(midLat * Math.PI / 180), KY = 110540;
@@ -24,8 +29,10 @@ function heightM(lon, lat) {
   const top = grid[b * N + a] * (1 - (u - a)) + grid[b * N + c] * (u - a), low = grid[d * N + a] * (1 - (u - a)) + grid[d * N + c] * (u - a);
   return top * (1 - (v - b)) + low * (v - b);
 }
+const lonOf = x => west + (x + W / 2) * UNIT / KX, latOf = z => north - (z + H / 2) * UNIT / KY;
+const groundY = (x, z) => (heightM(lonOf(x), latOf(z)) - meta.minM) * EXAG / UNIT;
 const world = (lon, lat, lift = 0) => new T.Vector3((lon - west) * KX / UNIT - W / 2, (heightM(lon, lat) - meta.minM) * EXAG / UNIT + lift, (north - lat) * KY / UNIT - H / 2);
-// A point every 25 m or so, so lines hug the ground and "nearest run" is accurate.
+// A point every 25 m or so, so "nearest run" is accurate.
 function dense(pts) {
   const out = [pts[0]];
   for (let i = 1; i < pts.length; i++) {
@@ -34,7 +41,7 @@ function dense(pts) {
   }
   return out;
 }
-const runs = runsData.runs.map(run => ({...run, parts: run.parts.map(p => ({...p, pts: dense(p.pts)}))}));
+const runs = runsData.runs.map(run => ({...run, parts: run.parts.map(p => ({...p, raw: p.pts, pts: dense(p.pts)}))}));
 runs.forEach(run => { const all = run.parts.flatMap(p => p.pts); run.mid = run.parts.slice().sort((a, b) => b.pts.length - a.pts.length)[0].pts; run.mid = run.mid[Math.floor(run.mid.length / 2)]; run.all = all; });
 const byRef = Object.fromEntries(runs.map(r => [r.ref, r]));
 
@@ -54,7 +61,8 @@ function describe(lon, lat, who) {
 }
 
 // ---- the panel and the list work with or without 3D ------------------------
-let selected = null, view = null;
+let selected = null, view = null, closed = new Set(cfg.closed || []);
+const caption = $('map-caption'), say = text => { if (caption) { caption.textContent = text; caption.hidden = !text; } };
 function select(ref, fly = true) {
   const run = byRef[ref]; if (!run) return;
   selected = run;
@@ -63,10 +71,39 @@ function select(ref, fly = true) {
    <div><dt>Level</dt><dd>${WORD[run.colour]}${run.hardest !== run.colour ? `, with a ${run.hardest} part` : ''}</dd></div>
    <div><dt>Length</dt><dd>${(run.lengthM / 1000).toFixed(1)} km</dd></div>
    <div><dt>Drop</dt><dd>${run.topM - run.bottomM} m (${run.topM} m down to ${run.bottomM} m)</dd></div>
-   <div><dt>Lift to the top</dt><dd>${run.lift || 'Ride in from the run above'}</dd></div></dl>`;
+   <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>`;
+  say(`Run ${run.ref}, ${run.name}. ${WORD[run.colour]}.`);
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === ref)));
+  document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   view?.highlight(run, fly);
 }
+// ---- spots: a named place with a rider's clip; the newest clip holds the spot ----
+const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const spots = cfg.spots || [], spotById = Object.fromEntries(spots.map(s => [String(s.id), s]));
+function openSpot(id, fly = true, note = '') {
+  const s = spotById[id]; if (!s) return;
+  const [now, ...old] = s.clips, by = s.sponsor ? ` Brought to you by ${s.sponsorUrl ? `<a href="${esc(s.sponsorUrl)}" target="_blank" rel="noopener sponsored">${esc(s.sponsor)}</a>` : esc(s.sponsor)}.` : '';
+  selected = null; panel.hidden = false; say(`${s.name}. Held by ${s.clips[0].rider}.`);
+  panel.innerHTML = `<p class="map-run-tag map-spot-tag">Spot</p><h2>${esc(s.name)}</h2>${note ? `<p class="map-spot-note">${note}</p>` : ''}
+   <p class="map-spot-holder">Held by <strong>${esc(now.rider)}</strong>${now.trick ? `: ${esc(now.trick)}` : ''}.${by}</p>
+   <div class="map-clip"><iframe src="https://www.youtube-nocookie.com/embed/${esc(now.video)}" title="${esc(now.rider)} at ${esc(s.name)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+   ${old.length ? `<h3>Who held it before</h3><ul class="map-spot-past">${old.map(c => `<li><a href="https://youtu.be/${esc(c.video)}" target="_blank" rel="noopener">${esc(c.rider)}${c.trick ? `, ${esc(c.trick)}` : ''}</a></li>`).join('')}</ul>` : ''}`;
+  const claim = $('map-claim')?.content.cloneNode(true);
+  if (claim) { claim.querySelector('form').action = cfg.claim.replace('/0/', `/${s.id}/`); panel.append(claim); }
+  document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+  document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spot === String(id))));
+  view?.showSpot(s, fly);
+}
+document.querySelectorAll('[data-spot]').forEach(b => b.addEventListener('click', () => { openSpot(b.dataset.spot); stage.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }));
+// Staff picking the place for a new spot (the link is in admin).
+function picked(lon, lat) {
+  const where = describe(lon, lat, 'me').text.replace(/^You are /, '');
+  view?.dot('pick', lon, lat, true, false);
+  status.hidden = false;
+  status.innerHTML = `New spot here: ${esc(where)} <a class="map-pick-go" href="${cfg.pick}?lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&near=${encodeURIComponent(where)}">Add a spot here</a>`;
+}
+if (cfg.pick) { status.hidden = false; status.textContent = 'Tap the exact place on the map for the new spot.'; }
+
 document.querySelectorAll('[data-run]').forEach(b => b.addEventListener('click', () => { select(b.dataset.run); stage.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }));
 
 const dots = {};
@@ -101,136 +138,415 @@ shareBtn.addEventListener('click', async () => {
 
 // ---- the 3D view -----------------------------------------------------------
 function build() {
+  T.ColorManagement.enabled = false; // colours go to the screen exactly as painted
   const renderer = new T.WebGLRenderer({antialias: true, alpha: true, powerPreference: 'high-performance'});
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputColorSpace = T.LinearSRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.75 : 2));
   stage.prepend(renderer.domElement);
-  const scene = new T.Scene(); scene.fog = new T.Fog(0x050816, 90, 260);
-  const camera = new T.PerspectiveCamera(42, 1, .5, 600);
-  scene.add(new T.HemisphereLight(0xdfeeff, 0x0a1224, 1.15));
-  const sun = new T.DirectionalLight(0xfff1dd, 1.6); sun.position.set(60, 90, -40); scene.add(sun);
+  const scene = new T.Scene(), camera = new T.PerspectiveCamera(40, 1, .2, 700);
+  const [sunAz, sunEl] = (places.sun || [62, 34]).map(d => d * Math.PI / 180);
+  const sunDir = new T.Vector3(Math.sin(sunAz) * Math.cos(sunEl), Math.sin(sunEl), -Math.cos(sunAz) * Math.cos(sunEl));
+  scene.add(new T.HemisphereLight(0xeaf2ff, 0x6a7896, 2.1));
+  const sun = new T.DirectionalLight(0xfff0d8, 2.4); sun.position.copy(sunDir).multiplyScalar(100); scene.add(sun);
+  const time = {value: 0}, HAZE = new T.Color(0xc4dcf0);
+  const count = {trees: 0, buildings: 0, cabins: 0, towers: 0, labels: 0};
 
-  // Terrain: real heights, snow up high, forest blue down low.
-  const seg = Math.min(N - 1, 255), geo = new T.PlaneGeometry(W, H, seg, seg); geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position, colours = new Float32Array(pos.count * 3), low = new T.Color(0x14283f), mid = new T.Color(0x35557a), high = new T.Color(0xf2f7fb), c = new T.Color();
-  for (let i = 0; i < pos.count; i++) {
-    const lon = west + (pos.getX(i) + W / 2) * UNIT / KX, lat = north - (pos.getZ(i) + H / 2) * UNIT / KY, m = heightM(lon, lat);
-    pos.setY(i, (m - meta.minM) * EXAG / UNIT);
-    const t = Math.min(Math.max((m - 1000) / 1500, 0), 1);
-    (t < .45 ? c.copy(low).lerp(mid, t / .45) : c.copy(mid).lerp(high, (t - .45) / .55)).toArray(colours, i * 3);
+  // The ground: real heights, wearing the painted surface (snow, rock, forest, town, shadows).
+  const seg = N - 1, geo = new T.PlaneGeometry(W, H, seg, seg); geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) pos.setY(i, groundY(pos.getX(i), pos.getZ(i)));
+  geo.computeBoundingSphere();
+  const ground = new T.ShaderMaterial({
+    transparent: true,
+    uniforms: {map: {value: null}, ready: {value: 0}, haze: {value: HAZE}},
+    vertexShader: 'varying vec2 vUv; varying vec3 vAt; void main(){ vUv = uv; vAt = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform sampler2D map; uniform float ready; uniform vec3 haze; varying vec2 vUv; varying vec3 vAt;
+      float grain(vec2 p){ return fract(sin(dot(floor(p), vec2(127.1, 311.7))) * 43758.5453); }
+      void main(){
+        vec3 c = mix(vec3(.86, .9, .95), texture2D(map, vUv).rgb, ready);
+        float far = distance(vAt, cameraPosition);
+        c += (grain(vAt.xz * 55.) - .5) * .05 * (1. - smoothstep(6., 30., far));   // snow grain up close
+        c = mix(c, haze, smoothstep(45., 190., far) * .62);                        // air between you and far ridges
+        float edge = min(min(vUv.x, 1. - vUv.x), min(vUv.y, 1. - vUv.y));
+        gl_FragColor = vec4(c, smoothstep(0., .07, edge)); }`});
+  scene.add(new T.Mesh(geo, ground));
+  new T.TextureLoader().load(lite ? cfg.surfaceSmall : cfg.surface, tex => {
+    tex.anisotropy = renderer.capabilities.getMaxAnisotropy(); tex.generateMipmaps = true; tex.minFilter = T.LinearMipmapLinearFilter;
+    ground.uniforms.map.value = tex; ground.uniforms.ready.value = 1; dirty = true; root.dataset.surface = 'true';
+  });
+
+  // How brightly the sun hits a spot (trees and houses match the painted ground).
+  function sunlight(x, z) {
+    const e = .3, gx = (groundY(x + e, z) - groundY(x - e, z)) / (2 * e), gz = (groundY(x, z + e) - groundY(x, z - e)) / (2 * e);
+    return Math.max(0, (-gx * sunDir.x + sunDir.y - gz * sunDir.z) / Math.hypot(gx, 1, gz));
   }
-  geo.setAttribute('color', new T.BufferAttribute(colours, 3)); geo.computeVertexNormals();
-  scene.add(new T.Mesh(geo, new T.MeshLambertMaterial({vertexColors: true})));
 
-  const tube = (pts, radius, material, lift) => new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => world(p[0], p[1], lift))), Math.max(8, pts.length * 2), radius, 6), material);
-  const pickable = [];
-  for (const run of runs) {
-    run.meshes = [];
+  // ---- runs: wide ribbons lying on the snow, arrows drifting downhill -------
+  function ribbon(lonlat, half, lift, across = 4) {
+    const pts = lonlat.map(p => world(p[0], p[1]));
+    if (pts[0].y < pts.at(-1).y) pts.reverse();
+    const curve = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p.x, 0, p.z)), false, 'centripetal');
+    const n = Math.max(2, Math.ceil(curve.getLength() / .12)), line = curve.getSpacedPoints(n), at = [], uv = [], index = [];
+    let along = 0;
+    for (let i = 0; i <= n; i++) {
+      const a = line[Math.max(i - 1, 0)], b = line[Math.min(i + 1, n)], len = Math.hypot(b.x - a.x, b.z - a.z) || 1, tx = (b.x - a.x) / len, tz = (b.z - a.z) / len;
+      if (i) along += line[i].distanceTo(line[i - 1]);
+      for (let j = 0; j <= across; j++) {
+        const s = j / across * 2 - 1, x = line[i].x - tz * half * s, z = line[i].z + tx * half * s;
+        at.push(x, groundY(x, z) + lift, z); uv.push(along, s);
+      }
+      if (i < n) for (let j = 0; j < across; j++) { const p = i * (across + 1) + j, q = p + across + 1; index.push(p, q, p + 1, p + 1, q, q + 1); }
+    }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(index);
+    return g;
+  }
+  const paint = (colour, flow) => new T.ShaderMaterial({
+    transparent: true, side: T.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
+    uniforms: {colour: {value: new T.Color(colour)}, alpha: {value: 1}, flow: {value: flow}, time},
+    vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+    fragmentShader: `uniform vec3 colour; uniform float alpha, flow, time; varying vec2 vUv;
+      void main(){
+        float a = abs(vUv.y), rim = smoothstep(.56, .64, a);
+        vec3 c = mix(colour * (1.1 - .12 * a), vec3(1.), rim);                 // colour, a white band,
+        c = mix(c, vec3(.04, .07, .13), smoothstep(.8, .86, a));               // then a dark edge that shows on snow
+        float f = fract((vUv.x + a * .3) * 1.5 - time * .45);
+        float arrow = smoothstep(0., .1, f) * (1. - smoothstep(.26, .38, f)) * (1. - rim);
+        arrow *= 1. - smoothstep(.12, .4, fwidth(vUv.x) * 1.5);                // too small to read from far off
+        c = mix(c, vec3(1.), arrow * flow);                                    // arrows point down the run
+        gl_FragColor = vec4(c, alpha * (1. - smoothstep(.95, 1., a))); }`});
+  const hidden = new T.MeshBasicMaterial({visible: false}), pickable = [], thin = [], wide = [];
+  runs.forEach((run, i) => {
+    run.paint = [];
     for (const part of run.parts) {
-      const line = tube(part.pts, .2, new T.MeshBasicMaterial({color: HEX[part.colour], transparent: true}), .22);
-      const edge = tube(part.pts, .34, new T.MeshBasicMaterial({color: 0xffffff, side: T.BackSide, transparent: true, opacity: .9}), .22);
-      edge.userData.run = line.userData.run = run; scene.add(edge, line); run.meshes.push(line, edge); pickable.push(edge);
+      const m = paint(HEX[part.colour], .28), mesh = new T.Mesh(ribbon(part.raw, .34, .05 + i * .002), m), fat = new T.Mesh(ribbon(part.raw, .8, .09 + i * .002), m);
+      mesh.renderOrder = fat.renderOrder = 2; fat.visible = false; scene.add(mesh, fat); run.paint.push(m); thin.push(mesh); wide.push(fat);
+      const touch = new T.Mesh(ribbon(part.raw, .7, .08, 2), hidden); touch.userData.run = run; pickable.push(touch);
+    }
+  });
+  for (const link of runsData.links) { const mesh = new T.Mesh(ribbon(link.pts, .14, .04, 2), paint(HEX[link.colour], 0)); mesh.material.uniforms.alpha.value = .9; mesh.renderOrder = 1; scene.add(mesh); }
+
+  // ---- lifts: a cable on towers, a hut at each end, cabins going round -------
+  const steel = new T.MeshLambertMaterial({color: 0x39414f}), amber = new T.MeshLambertMaterial({color: 0xf0a52c}), shut = new T.MeshLambertMaterial({color: 0x8d94a0});
+  const liftBits = {};
+  const towers = [], cabins = [], cables = [], labels = [];
+  const hutGeo = new T.BoxGeometry(1, 1, 1), huts = [];
+  for (const lift of runsData.lifts) {
+    const big = lift.kind === 'Gondola' || lift.kind === 'Chairlift', high = big ? .17 : .05;
+    const ends = dense(lift.pts.at(0)[1] === lift.bottom[1] && lift.pts.at(0)[0] === lift.bottom[0] ? lift.pts : lift.pts.slice().reverse());
+    const path = [], gap = big ? 5 : 3; // a tower every 125 m or so
+    for (let i = 0; i < ends.length; i += gap) path.push(world(ends[i][0], ends[i][1], high));
+    const last = world(ends.at(-1)[0], ends.at(-1)[1], high); if (path.at(-1).distanceTo(last) > .3) path.push(last); else path[path.length - 1] = last;
+    const lens = [0]; for (let i = 1; i < path.length; i++) lens.push(lens[i - 1] + path[i].distanceTo(path[i - 1]));
+    const route = {path, lens, total: lens.at(-1), side: new T.Vector3(path.at(-1).z - path[0].z, 0, path[0].x - path.at(-1).x).normalize().multiplyScalar(.045), turn: Math.atan2(path.at(-1).x - path[0].x, path.at(-1).z - path[0].z)};
+    const tube = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(path, false, 'catmullrom', 0), path.length * 2, big ? .032 : .022, 5), amber); scene.add(tube);
+    const bits = liftBits[lift.name] = {tube, route, label: null, text: `${lift.name} ${lift.kind.toLowerCase()}`};
+    for (const way of big ? [1, -1] : []) cables.push(...path.map(p => p.clone().addScaledVector(route.side, way)).flatMap((p, i, all) => i ? [all[i - 1], p] : []));
+    if (big) for (const p of path.slice(1, -1)) towers.push(p);
+    const size = lift.kind === 'Gondola' ? [.5, .26, .7] : big ? [.3, .2, .42] : [.1, .08, .14];
+    for (const end of [path[0], path.at(-1)]) huts.push({at: end.clone().setY(end.y - high + size[1] / 2), size, turn: route.turn});
+    if (big) {
+      const space = lift.kind === 'Gondola' ? 1.1 : .8, n = Math.max(2, Math.floor(route.total / space));
+      for (let i = 0; i < n; i++) for (const way of [1, -1]) cabins.push({route, way, start: i / n * route.total + (way < 0 ? space / 2 : 0), gondola: lift.kind === 'Gondola'});
+      labels.push(bits.label = {text: bits.text, at: path[0].clone().setY(path[0].y + .35), rank: lift.kind === 'Gondola' ? 2 : 1, near: lift.kind === 'Gondola' ? 999 : 48, kind: 'lift'});
     }
   }
-  for (const link of runsData.links) scene.add(tube(dense(link.pts), .11, new T.MeshBasicMaterial({color: HEX[link.colour], transparent: true, opacity: .75}), .18));
-  for (const lift of runsData.lifts) {
-    const pts = lift.pts.map(p => world(p[0], p[1], .55));
-    scene.add(new T.Line(new T.BufferGeometry().setFromPoints(pts), new T.LineBasicMaterial({color: 0xffd27a})));
-    for (const end of [pts[0], pts.at(-1)]) { const s = new T.Mesh(new T.SphereGeometry(.22, 10, 8), new T.MeshBasicMaterial({color: 0xffd27a})); s.position.copy(end); scene.add(s); }
+  scene.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(cables), new T.LineBasicMaterial({color: 0x2c3442})));
+  const m4 = new T.Matrix4(), quat = new T.Quaternion(), up = new T.Vector3(0, 1, 0), vec = new T.Vector3(), one = new T.Vector3(1, 1, 1);
+  const towerMesh = new T.InstancedMesh(new T.CylinderGeometry(.018, .028, 1, 5), steel, towers.length);
+  towers.forEach((p, i) => { const h = p.y - groundY(p.x, p.z) + .03; towerMesh.setMatrixAt(i, m4.compose(vec.set(p.x, p.y - h / 2 + .015, p.z), quat.identity(), new T.Vector3(1, h, 1))); });
+  const hutMesh = new T.InstancedMesh(hutGeo, new T.MeshLambertMaterial({color: 0x4a4f5c}), huts.length), roofMesh = new T.InstancedMesh(hutGeo, new T.MeshLambertMaterial({color: 0xf6f8fb}), huts.length);
+  huts.forEach((h, i) => {
+    quat.setFromAxisAngle(up, h.turn);
+    hutMesh.setMatrixAt(i, m4.compose(h.at, quat, new T.Vector3(...h.size)));
+    roofMesh.setMatrixAt(i, m4.compose(vec.copy(h.at).setY(h.at.y + h.size[1] / 2 + .012), quat, new T.Vector3(h.size[0] * 1.12, .03, h.size[2] * 1.12)));
+  });
+  const cabinMesh = new T.InstancedMesh(new T.BoxGeometry(.09, .09, .11), new T.MeshLambertMaterial({color: 0xffc04a}), cabins.length);
+  scene.add(towerMesh, hutMesh, roofMesh, cabinMesh); count.towers = towers.length; count.cabins = cabins.length;
+  const none = new T.Vector3(0, 0, 0), chair = new T.Vector3(1.3, .5, .55);
+  function ride(t) {
+    cabins.forEach((c, i) => {
+      const r = c.route; let d = (c.start + t * .16 * c.way) % r.total; if (d < 0) d += r.total;
+      let k = 1; while (k < r.lens.length - 1 && r.lens[k] < d) k++;
+      vec.lerpVectors(r.path[k - 1], r.path[k], (d - r.lens[k - 1]) / (r.lens[k] - r.lens[k - 1] || 1)).addScaledVector(r.side, c.way); vec.y -= c.gondola ? .05 : .035;
+      quat.setFromAxisAngle(up, r.turn);
+      cabinMesh.setMatrixAt(i, m4.compose(vec, quat, r.off ? none : c.gondola ? one : chair));
+    });
+    cabinMesh.instanceMatrix.needsUpdate = true;
+  }
+  ride(0);
+  function shutLifts(names) {   // closed lifts go grey, their cabins stop showing, and the name says so
+    for (const [name, bits] of Object.entries(liftBits)) {
+      const off = names.has(name); bits.tube.material = off ? shut : amber; bits.route.off = off;
+      if (bits.label?.node) { bits.label.node.textContent = off ? `${bits.text} · closed` : bits.text; bits.label.node.classList.toggle('is-shut', off); bits.label.wide = bits.label.node.textContent.length * 6.4 + 18; }
+    }
+    ride(time.value); dirty = true;
   }
 
-  // Number badges ride on top as real buttons.
+  // ---- town and huts: every mapped building as a small snowy-roofed box -----
+  const b = places.buildings || [];
+  if (b.length) {
+    const box = new T.BoxGeometry(1, 1, 1), tint = [];
+    for (let i = 0; i < box.attributes.position.count; i++) { const top = box.attributes.normal.getY(i) > .5; tint.push(...(top ? [1, 1, 1] : [.78, .66, .56])); }
+    box.setAttribute('color', new T.Float32BufferAttribute(tint, 3));
+    const mesh = new T.InstancedMesh(box, new T.MeshLambertMaterial({vertexColors: true}), b.length / 6), c = new T.Color();
+    for (let i = 0; i < b.length; i += 6) {
+      const at = world(b[i], b[i + 1]), tall = b[i + 5] * EXAG * 1.5 / UNIT;
+      quat.setFromAxisAngle(up, b[i + 4] * Math.PI / 180);
+      mesh.setMatrixAt(i / 6, m4.compose(at.setY(at.y + tall / 2 - .01), quat, new T.Vector3(b[i + 2] / UNIT, tall, b[i + 3] / UNIT)));
+      mesh.setColorAt(i / 6, c.setScalar(.82 + ((i * 37) % 23) / 100));
+    }
+    scene.add(mesh); count.buildings = b.length / 6;
+  }
+
+  // ---- forest: trees stand where the map says woods are, never on a run -----
+  if (cfg.forest) {
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 512;
+      const g = cv.getContext('2d', {willReadFrequently: true}); g.drawImage(img, 0, 0, 512, 512);
+      const mask = g.getImageData(0, 0, 512, 512).data, want = lite ? 22000 : small ? 42000 : 85000;
+      let seed = 20261211; const rnd = () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+      // Most trees go around the ski area, where people zoom in; the painted ground carries the far forest.
+      const us = runs.flatMap(r => r.all).map(p => [(p[0] - west) / (east - west), (north - p[1]) / (north - south)]);
+      const box = [Math.min(...us.map(p => p[0])) - .07, Math.min(...us.map(p => p[1])) - .07, Math.max(...us.map(p => p[0])) + .07, Math.max(...us.map(p => p[1])) + .07];
+      const cone = new T.ConeGeometry(.5, 1, 6, 1, true), shade = [];
+      for (let i = 0; i < cone.attributes.position.count; i++) { const k = cone.attributes.position.getY(i) + .5; shade.push(.1 + .62 * k * k * k, .3 + .5 * k * k * k, .17 + .6 * k * k * k); } // snow on the tips
+      cone.setAttribute('color', new T.Float32BufferAttribute(shade, 3));
+      const mesh = new T.InstancedMesh(cone, new T.MeshLambertMaterial({vertexColors: true}), want), c = new T.Color();
+      // Nothing grows on a run or under a lift.
+      const cells = new Map(), mark = (pts, clear) => { for (const p of dense(pts)) { const at = world(p[0], p[1]), key = `${Math.floor(at.x * 2)},${Math.floor(at.z * 2)}`; (cells.get(key) || cells.set(key, []).get(key)).push([at.x, at.z, clear]); } };
+      runs.forEach(r => r.parts.forEach(part => mark(part.raw, .42))); runsData.links.forEach(l => mark(l.pts, .24)); runsData.lifts.forEach(l => mark(l.pts, .16));
+      const open = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c2 of cells.get(`${Math.floor(x * 2) + i},${Math.floor(z * 2) + j}`) || []) if (Math.hypot(c2[0] - x, c2[1] - z) < c2[2]) return true; return false; };
+      let made = 0;
+      for (let tries = 0; made < want && tries < want * 14; tries++) {
+        const local = rnd() < .72, u = local ? box[0] + rnd() * (box[2] - box[0]) : .05 + rnd() * .9, v = local ? box[1] + rnd() * (box[3] - box[1]) : .05 + rnd() * .9;
+        if (u < .05 || u > .95 || v < .05 || v > .95) continue;
+        const cover = mask[(Math.floor(v * 512) * 512 + Math.floor(u * 512)) * 4];
+        if (rnd() * 255 > cover) continue;
+        const x = u * W - W / 2, z = v * H - H / 2; if (open(x, z)) continue;
+        const bush = cover < 140, tall = bush ? .05 + rnd() * .05 : .2 + rnd() * .17, wide = bush ? tall * 1.5 : tall * (.36 + rnd() * .14);
+        mesh.setMatrixAt(made, m4.compose(vec.set(x, groundY(x, z) + tall / 2 - .01, z), quat.setFromAxisAngle(up, rnd() * 6.3), new T.Vector3(wide, tall, wide)));
+        mesh.setColorAt(made++, c.setScalar((.55 + .6 * sunlight(x, z)) * (.82 + rnd() * .36)));
+      }
+      mesh.count = made; mesh.instanceMatrix.needsUpdate = true; if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.frustumCulled = false; scene.add(mesh); count.trees = made; dirty = true; root.dataset.trees = String(made);
+    };
+    img.src = cfg.forest;
+  }
+
+  // ---- names: run numbers as real buttons, then peaks, lifts and the town ---
   for (const run of runs) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = `map-badge map-${run.colour}`; b.textContent = run.ref;
-    b.setAttribute('aria-label', `Run ${run.ref}, ${run.name}`); b.addEventListener('click', () => select(run.ref)); badges.append(b);
-    run.badge = b; run.anchor = world(run.mid[0], run.mid[1], .9);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = `map-badge map-${run.colour}`; btn.textContent = run.ref;
+    btn.setAttribute('aria-label', `Run ${run.ref}, ${run.name}`); btn.addEventListener('click', () => select(run.ref)); badges.append(btn);
+    run.badge = btn; run.anchor = world(run.mid[0], run.mid[1], .55);
+    const long = run.parts.slice().sort((a, b2) => b2.pts.length - a.pts.length)[0].pts, p = long[Math.floor(long.length * .25)];
+    labels.push({text: `${run.ref} · ${run.name}`, at: world(p[0], p[1], .45), rank: 0, near: 38, kind: `run map-${run.colour}`});
   }
+  for (const peak of (places.peaks || []).filter(p => p.m >= 2000 || p.name === 'Shiligarnika')) labels.push({text: `${peak.name} · ${peak.m.toLocaleString('en')} m`, at: world(peak.at[0], peak.at[1], .5), rank: peak.m > 2700 ? 3 : 1, near: peak.m > 2700 ? 999 : 80, kind: 'peak'});
+  for (const town of places.towns || []) labels.push({text: town.name, at: world(town.at[0], town.at[1], .9), rank: 4, near: 999, kind: 'town'});
+  labels.sort((a, b2) => b2.rank - a.rank);
+  for (const label of labels) { label.node = document.createElement('span'); label.node.className = `map-label map-label-${label.kind}`; label.node.textContent = label.text; label.wide = label.text.length * 6.4 + 18; badges.append(label.node); }
+  count.labels = labels.length;
+  // Spots: a pink flag on a pole, with the spot's name as a button.
+  const flagpole = new T.MeshBasicMaterial({color: 0xff2f7a});
+  for (const s of spots) {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'map-pin'; btn.textContent = s.name;
+    btn.setAttribute('aria-label', `Spot: ${s.name}, held by ${s.clips[0].rider}`); btn.addEventListener('click', () => openSpot(String(s.id))); badges.append(btn);
+    s.pin = btn; s.at = world(s.lon, s.lat, .8); s.wide = s.name.length * 7 + 40;
+    const pole = new T.Mesh(new T.CylinderGeometry(.02, .02, .8, 5), flagpole); pole.position.copy(world(s.lon, s.lat, .4)); scene.add(pole);
+  }
+  count.spots = spots.length;
 
-  // Camera: looking up the mountain from the town side.
+  // ---- camera ---------------------------------------------------------------
   const centre = new T.Vector3(); runs.forEach(r => centre.add(r.anchor)); centre.divideScalar(runs.length);
-  const cam = {az: -2.2, pol: 1.02, dist: 66, target: centre.clone(), goal: centre.clone(), goalDist: 66};
-  const dotMeshes = {}, glow = new T.Mesh(new T.RingGeometry(.6, .95, 28), new T.MeshBasicMaterial({color: 0xffc46b, transparent: true, side: T.DoubleSide, depthTest: false}));
-  glow.rotation.x = -Math.PI / 2; glow.visible = false; scene.add(glow);
+  const HOME = {az: -2.25, pol: 1.08, goalDist: 62 * Math.max(1, .95 * stage.clientHeight / stage.clientWidth)}; // tall screens stand further back
+  const cam = {...HOME, dist: HOME.goalDist * 1.5, target: centre.clone(), goal: centre.clone()};
+  const dotMeshes = {}, glow = new T.Mesh(new T.RingGeometry(.6, .95, 28), new T.MeshBasicMaterial({color: 0xff9d1c, transparent: true, side: T.DoubleSide, depthTest: false}));
+  glow.rotation.x = -Math.PI / 2; glow.visible = false; glow.renderOrder = 4; scene.add(glow);
   let spotRun = null, dirty = true, visible = true, last = 0;
+  const near = d => Math.min(170, Math.max(3, d));
 
-  function size() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true; }
+  let fixed = []; // where the buttons and the colour key sit, so names stay out from under them
+  function size() {
+    const w = stage.clientWidth, h = stage.clientHeight, s = stage.getBoundingClientRect(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
+    fixed = [...stage.querySelectorAll('.map-tools,.map-key,.map-caption:not([hidden])')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
+  }
   new ResizeObserver(size).observe(stage); size();
   new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
 
-  // One finger sideways turns, pinch zooms; up and down still scrolls the page.
-  const pointers = new Map(); let pinch = 0, moved = 0;
-  const el = renderer.domElement; el.style.touchAction = 'pan-y';
-  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; el.setPointerCapture(e.pointerId); });
+  // Where a tap lands on the ground (walk the ray down to the terrain).
+  function groundAt(clientX, clientY) {
+    const r = el.getBoundingClientRect(), ray = new T.Raycaster();
+    ray.setFromCamera(new T.Vector2((clientX - r.left) / r.width * 2 - 1, -(clientY - r.top) / r.height * 2 + 1), camera);
+    const p = ray.ray.origin.clone(), step = ray.ray.direction.clone().multiplyScalar(.25);
+    for (let i = 0; i < 1400; i++) { p.add(step); if (Math.abs(p.x) < W / 2 && Math.abs(p.z) < H / 2 && p.y <= groundY(p.x, p.z)) return {point: p, ray}; }
+    return {point: null, ray};
+  }
+  // Grab and drag: sideways turns the map, up and down moves you up and down the mountain. Two fingers: drag moves the map, pinch zooms,
+  // twist turns. Two quick taps fly in. With a mouse: right-drag (or Shift and drag) moves the map.
+  const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null;
+  const el = renderer.domElement; el.style.touchAction = 'none';
+  function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
+    const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
+    cam.goal.x = Math.min(W / 2, Math.max(-W / 2, cam.goal.x - Math.cos(cam.az) * dx * k - Math.sin(cam.az) * dy * deep));
+    cam.goal.z = Math.min(H / 2, Math.max(-H / 2, cam.goal.z + Math.sin(cam.az) * dx * k - Math.cos(cam.az) * dy * deep));
+    cam.goal.y = groundY(cam.goal.x, cam.goal.z); cam.target.copy(cam.goal); dirty = true;
+  }
+  el.addEventListener('contextmenu', e => e.preventDefault());
+  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => {
     const was = pointers.get(e.pointerId); if (!was) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
-    if (pointers.size === 1) { cam.az -= (e.clientX - was[0]) * .006; if (e.pointerType === 'mouse') cam.pol = Math.min(1.45, Math.max(.35, cam.pol - (e.clientY - was[1]) * .005)); moved += Math.abs(e.clientX - was[0]) + Math.abs(e.clientY - was[1]); }
-    else { const [a, b] = [...pointers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) cam.goalDist = Math.min(150, Math.max(14, cam.goalDist * pinch / d)); pinch = d; moved = 99; }
+    const dx = e.clientX - was[0], dy = e.clientY - was[1];
+    if (pointers.size === 1) {
+      if (e.buttons === 2 || e.shiftKey) slide(dx, dy); else { cam.az -= dx * .006; slide(0, dy); }
+      moved += Math.abs(dx) + Math.abs(dy);
+    } else {
+      const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
+      if (pinch) cam.goalDist = near(cam.goalDist * pinch / d);
+      if (twist !== null) { let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI; cam.az -= turn; }
+      slide(dx / 2, dy / 2);                    // both fingers dragging the same way moves the map; a pinch cancels itself out
+      pinch = d; twist = angle; moved = 99;
+    }
     dirty = true;
   });
-  const up = e => {
-    pointers.delete(e.pointerId); pinch = 0;
-    if (moved < 7 && e.type === 'pointerup') {
-      const r = el.getBoundingClientRect(), ray = new T.Raycaster();
-      ray.setFromCamera(new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), camera);
-      const hit = ray.intersectObjects(pickable)[0]; if (hit) select(hit.object.userData.run.ref, false);
-    }
+  const lift = e => {
+    pointers.delete(e.pointerId); pinch = 0; twist = null;
+    if (moved >= 7 || e.type !== 'pointerup' || e.button === 2) return;
+    const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
+    const twice = e.timeStamp - tapped < 340; tapped = e.timeStamp;
+    if (tapHook && point && !twice) { const use = tapHook; tapHook = null; return use(lonOf(point.x), latOf(point.z)); }
+    if (cfg.pick && point && !twice) return picked(lonOf(point.x), latOf(point.z));
+    if (twice && point) { cam.goal.copy(point); cam.goalDist = near(cam.goalDist * .5); dirty = true; }
+    else if (hit && (!point || hit.distance < ray.ray.origin.distanceTo(point) + 1.5)) select(hit.object.userData.run.ref, false);
   };
-  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
-  el.addEventListener('wheel', e => { if (!e.ctrlKey && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = Math.min(150, Math.max(14, cam.goalDist * (1 + e.deltaY * .0012))); dirty = true; }, {passive: false});
-  const zoom = f => { cam.goalDist = Math.min(150, Math.max(14, cam.goalDist * f)); dirty = true; };
-  $('map-in').addEventListener('click', () => zoom(.7)); $('map-out').addEventListener('click', () => zoom(1.4));
-  $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .4 : 1.02; dirty = true; });
-  $('map-reset').addEventListener('click', () => { Object.assign(cam, {az: -2.2, pol: 1.02, goalDist: 66}); cam.goal.copy(centre); dirty = true; });
+  el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
+  const full = () => stage.classList.contains('is-full');
+  el.addEventListener('wheel', e => { if (!e.ctrlKey && !full() && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = near(cam.goalDist * (1 + e.deltaY * .0012)); dirty = true; }, {passive: false});
+  const zoom = f => { cam.goalDist = near(cam.goalDist * f); dirty = true; };
+  const turn = by => { cam.az += by; dirty = true; };
+  $('map-in').addEventListener('click', () => zoom(.62)); $('map-out').addEventListener('click', () => zoom(1.6));
+  $('map-left')?.addEventListener('click', () => turn(-.5)); $('map-right')?.addEventListener('click', () => turn(.5));
+  $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; });
+  $('map-reset').addEventListener('click', () => { Object.assign(cam, HOME); cam.goal.copy(centre); dirty = true; });
+  const fullBtn = $('map-full');
+  function setFull(on) { stage.classList.toggle('is-full', on); document.documentElement.classList.toggle('map-is-full', on); if (fullBtn) { fullBtn.textContent = on ? 'Close' : 'Full'; fullBtn.setAttribute('aria-pressed', String(on)); } size(); }
+  fullBtn?.addEventListener('click', () => setFull(!full()));
+  stage.addEventListener('keydown', e => {
+    const step = {ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60]}[e.key];
+    if (step) slide(...step); else if (e.key === '+' || e.key === '=') zoom(.62); else if (e.key === '-') zoom(1.6);
+    else if (e.key === 'q' || e.key === 'Q') turn(-.3); else if (e.key === 'e' || e.key === 'E') turn(.3); else if (e.key === 'Escape' && full()) setFull(false); else return;
+    e.preventDefault();
+  });
 
-  const v = new T.Vector3();
+  // ---- pings and the way to meet ----------------------------------------------
+  const marks = new Map(), routeBits = new T.Group(); scene.add(routeBits);
+  const gold = new T.MeshBasicMaterial({color: 0xffd21f});
+  function setMarks(list) {   // [{id, lon, lat, text, cls, label, click}]
+    const keep = new Set(list.map(m => String(m.id)));
+    for (const [id, m] of marks) if (!keep.has(id)) { m.node.remove(); marks.delete(id); }
+    for (const item of list) {
+      let m = marks.get(String(item.id));
+      if (!m) { const node = document.createElement('button'); node.type = 'button'; badges.append(node); m = {node}; marks.set(String(item.id), m); node.addEventListener('click', () => m.click?.()); }
+      m.node.className = `map-ping ${item.cls || ''}`; m.node.textContent = item.text; m.node.setAttribute('aria-label', item.label || item.text);
+      m.click = item.click; m.at = world(item.lon, item.lat, .7); m.wide = item.text.length * 7 + 30;
+    }
+    dirty = true;
+  }
+  function setRoute(legs) {   // [{pts: [[lon, lat]...], lift: true|false}] or null to clear
+    for (const child of routeBits.children.slice()) { child.geometry.dispose(); routeBits.remove(child); }
+    if (!legs?.length) { dirty = true; return; }
+    const box = new T.Box3();
+    for (const leg of legs) {
+      if (leg.pts.length < 2) continue;
+      let mesh;
+      if (leg.lift) { const up2 = leg.pts.map(p => world(p[0], p[1], .3)); mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(up2, false, 'catmullrom', 0), up2.length * 3, .06, 6), gold); }
+      else { mesh = new T.Mesh(ribbon(leg.pts, .17, .16, 2), paint(0xffd21f, .9)); mesh.renderOrder = 3; }
+      routeBits.add(mesh); leg.pts.forEach(p => box.expandByPoint(world(p[0], p[1])));
+    }
+    if (!box.isEmpty()) { box.getCenter(cam.goal); cam.goalDist = near(Math.max(14, box.getSize(vec).length() * 1.25)); }
+    dirty = true;
+  }
+
+  const v = new T.Vector3(), start = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible) return;
-    const moving = cam.target.distanceTo(cam.goal) > .02 || Math.abs(cam.dist - cam.goalDist) > .05, pulsing = glow.visible || Object.keys(dotMeshes).length;
-    if (!dirty && !moving && !(pulsing && now - last > 50)) return;
+    const moving = cam.target.distanceTo(cam.goal) > .02 || Math.abs(cam.dist - cam.goalDist) > .05;
+    if (still && !dirty && !moving) return;
+    if (!still && now - last < 30) return; // about 30 pictures a second is plenty and easy on batteries
     last = now; dirty = false;
-    cam.target.lerp(cam.goal, .12); cam.dist += (cam.goalDist - cam.dist) * .12;
+    time.value = still ? 0 : (now - start) / 1000;
+    cam.target.lerp(cam.goal, .1); cam.dist += (cam.goalDist - cam.dist) * .1;
     camera.position.set(cam.target.x + cam.dist * Math.sin(cam.pol) * Math.sin(cam.az), cam.target.y + cam.dist * Math.cos(cam.pol), cam.target.z + cam.dist * Math.sin(cam.pol) * Math.cos(cam.az));
+    if (Math.abs(camera.position.x) < W / 2 && Math.abs(camera.position.z) < H / 2) camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + .8); // never under the snow
     camera.lookAt(cam.target);
+    const far = cam.dist > 42; if (far !== wide[0]?.visible) { wide.forEach(m => { m.visible = far; }); thin.forEach(m => { m.visible = !far; }); }
+    if (!still) ride(time.value);
     const beat = 1 + .35 * Math.sin(now / 320);
     if (glow.visible) { glow.scale.setScalar(beat * 1.6); glow.material.opacity = .9 - .4 * Math.sin(now / 320); }
     for (const m of Object.values(dotMeshes)) m.ring.scale.setScalar(beat);
     renderer.render(scene, camera);
     const w = stage.clientWidth, h = stage.clientHeight;
-    const put = (node, at) => { v.copy(at).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; node.style.display = on ? '' : 'none'; if (on) node.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; };
-    for (const run of runs) put(run.badge, run.anchor);
+    const put = (node, at) => { v.copy(at).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; node.style.display = on ? '' : 'none'; if (on) node.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; return on ? [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h] : null; };
+    const taken = fixed.slice();
+    for (const run of runs) { const at = put(run.badge, run.anchor); if (at) taken.push([at[0], at[1], 34, 34]); }
+    for (const s of spots) { const at = put(s.pin, s.at); if (at) taken.push([at[0], at[1], s.wide, 28]); }
+    for (const m of marks.values()) { const at = put(m.node, m.at); if (at) taken.push([at[0], at[1], m.wide, 30]); }
+    for (const label of labels) { // names give way to run numbers and to each other
+      const at = cam.dist <= label.near ? put(label.node, label.at) : null;
+      const clash = at && taken.some(t => Math.abs(t[0] - at[0]) < (t[2] + label.wide) / 2 && Math.abs(t[1] - at[1]) < (t[3] + 22) / 2);
+      if (!at || clash || at[0] < label.wide / 2 || at[0] > w - label.wide / 2) label.node.style.display = 'none'; else taken.push([at[0], at[1], label.wide, 22]);
+    }
     for (const m of Object.values(dotMeshes)) if (m.mesh.visible) put(m.label, m.mesh.position); else m.label.style.display = 'none';
   }
   requestAnimationFrame(frame);
 
   return {
     highlight(run, fly) {
-      for (const r of runs) { const on = r === run; r.meshes.forEach((m, i) => { m.material.opacity = on ? 1 : (i % 2 ? .25 : .4); m.scale.setScalar(1); }); r.badge.classList.toggle('is-on', on); }
-      if (fly) { cam.goal.copy(run.anchor); cam.goalDist = Math.min(cam.goalDist, 42); }
+      spots.forEach(s => s.pin.classList.remove('is-on'));
+      for (const r of runs) { const on = r === run; r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : .62; m.uniforms.flow.value = on ? .85 : 0; }); r.badge.classList.toggle('is-on', on); }
+      if (fly) { cam.goal.copy(run.anchor); cam.goalDist = Math.min(cam.goalDist, 34); }
       dirty = true;
     },
-    dot(who, lon, lat, on) {
+    showSpot(spot, fly) {
+      for (const r of runs) { r.paint.forEach(m => { m.uniforms.alpha.value = 1; m.uniforms.flow.value = .28; }); r.badge.classList.remove('is-on'); }
+      spots.forEach(s => s.pin.classList.toggle('is-on', s === spot));
+      if (fly) { cam.goal.copy(spot.at); cam.goalDist = Math.min(cam.goalDist, 20); }
+      dirty = true;
+    },
+    marks: setMarks, route: setRoute, closed: shutLifts, full: setFull,
+    tapOnce(fn) { tapHook = fn; },
+    look(lon, lat, dist = 26) { cam.goal.copy(world(lon, lat)); cam.goalDist = Math.min(cam.goalDist, dist); dirty = true; },
+    dot(who, lon, lat, on, fly = true, name = '') {
       let m = dotMeshes[who];
+      if (!m && !on) return;
       if (!m) {
-        const colour = who === 'me' ? 0xffc46b : 0x7be0ff, mesh = new T.Mesh(new T.SphereGeometry(.42, 16, 12), new T.MeshBasicMaterial({color: colour, depthTest: false}));
-        const ring = new T.Mesh(new T.RingGeometry(.6, .8, 24), new T.MeshBasicMaterial({color: colour, transparent: true, opacity: .7, side: T.DoubleSide, depthTest: false})); ring.rotation.x = -Math.PI / 2; mesh.add(ring);
-        mesh.renderOrder = 5; scene.add(mesh);
-        const label = document.createElement('span'); label.className = `map-dot-label map-dot-${who}`; label.textContent = who === 'me' ? 'You' : 'Friend'; badges.append(label);
+        const colour = {me: 0xff9d1c, pick: 0xff2f7a}[who] || 0x12b5e8, mesh = new T.Mesh(new T.SphereGeometry(.3, 16, 12), new T.MeshBasicMaterial({color: colour, depthTest: false}));
+        const ring = new T.Mesh(new T.RingGeometry(.45, .62, 24), new T.MeshBasicMaterial({color: colour, transparent: true, opacity: .75, side: T.DoubleSide, depthTest: false})); ring.rotation.x = -Math.PI / 2; mesh.add(ring);
+        mesh.renderOrder = 5; ring.renderOrder = 5; scene.add(mesh);
+        const label = document.createElement('span'); label.className = `map-dot-label map-dot-${who}`; label.textContent = name || {me: 'You', pick: 'New spot'}[who] || 'Friend'; badges.append(label);
         m = dotMeshes[who] = {mesh, ring, label};
       }
-      m.mesh.visible = on; if (on) { m.mesh.position.copy(world(lon, lat, .7)); cam.goal.copy(m.mesh.position); cam.goalDist = Math.min(cam.goalDist, 36); }
+      m.mesh.visible = on; if (on) { m.mesh.position.copy(world(lon, lat, .5)); if (fly) { cam.goal.copy(m.mesh.position); cam.goalDist = Math.min(cam.goalDist, 26); } }
       dirty = true;
     },
-    spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y += .1; dirty = true; },
-    get state() { return {az: cam.az, dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes)}; },
+    spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
-try { view = build(); root.classList.add('has-3d'); }
+try { view = build(); root.classList.add('has-3d'); view.closed(closed); }
 catch (error) { root.classList.add('no-3d'); $('map-fallback').hidden = false; console.warn('3D map unavailable', error); }
+const setClosed = names => { closed = new Set(names); view?.closed(closed); if (selected) select(selected.ref, false); };
 
 if (cfg.spot && byRef[cfg.spot.ref]) { view?.spot(byRef[cfg.spot.ref]); select(cfg.spot.ref); }
-const at = new URLSearchParams(location.search).get('at')?.split(',').map(Number);
+const asked = new URLSearchParams(location.search);
+if (spotById[asked.get('spot')]) openSpot(asked.get('spot'), true, {yes: 'Got it. We will watch your clip and get back to you.', no: 'That did not send. Check your name, email and the link, then try again.'}[asked.get('sent')] || '');
+const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
-window.__map = {ready: true, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
+if (cfg.clips) import(cfg.clips.js).then(m => { window.__map.clips = m.start({cfg, view: () => view, dots, describe, inBox, esc, say, status, stage, $}); }).catch(error => console.warn('Add a clip unavailable', error));
+if (cfg.crew) import(cfg.crew.js).then(m => { window.__map.crew = m.start({cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $}); }).catch(error => console.warn('Crew pings unavailable', error));
+window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
 root.dataset.ready = 'true';

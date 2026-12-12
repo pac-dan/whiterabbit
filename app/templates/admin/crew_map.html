@@ -1,0 +1,20 @@
+{% extends 'admin/base.html' %}
+{% block admin_content %}<h1>Pings and lifts.</h1>
+<div class="workflow-panel workflow-table"><h2>Lifts.</h2>
+ <p>The <a class="ap-text-link" href="{{ url_for('main.mountain_map') }}">mountain map</a> sends riders around closed lifts. It reads open and closed from the resort's website every ten minutes.
+ {% if board.checked %}Last read {{ board.checked.strftime('%d %b, %H:%M') }} UTC{% if board.failed %}, and that read did not work, so the marks below are from the read before{% endif %}.{% else %}It has not read the resort's website yet.{% endif %}
+ If the resort's site is wrong, set the lift yourself. Your choice wins until you set it back.</p>
+ <table><thead><tr><th>Lift</th><th>Resort says</th><th>The map uses</th><th></th></tr></thead><tbody>
+ {% for lift in board.lifts %}<tr><td>{{ lift.name }}</td><td>{{ lift.resort or 'Not listed' }}</td><td>{% if lift.staff %}<strong>{{ lift.staff }}</strong> (set by you){% else %}{{ lift.resort or 'open' }}{% endif %}</td>
+  <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lift"><input type="hidden" name="name" value="{{ lift.name }}">
+   <select name="staff" aria-label="Set {{ lift.name }}"><option value=""{% if not lift.staff %} selected{% endif %}>Follow the resort</option><option value="open"{% if lift.staff == 'open' %} selected{% endif %}>Open</option><option value="closed"{% if lift.staff == 'closed' %} selected{% endif %}>Closed</option></select>
+   <button class="workflow-small">Save</button></form></td></tr>{% endfor %}
+ </tbody></table></div>
+<div class="workflow-panel workflow-table"><h2>Pings on the map now.</h2>
+ <p>A ping fades by itself after half an hour. Remove one here if it should not be there.
+ {% if code %}Riders need the crew code <strong>{{ code }}</strong> to join.{% else %}Anyone can join the crew map with a name. To ask for a code, set CREW_CODE in the site's settings.{% endif %}</p>
+ {% if pings %}<table><thead><tr><th>Rider</th><th>Ping</th><th>Note</th><th>Ends (UTC)</th><th></th></tr></thead><tbody>
+ {% for ping in pings %}<tr><td>{{ ping.rider.name }}</td><td>{{ kinds[ping.kind] }}</td><td>{{ ping.note or '' }}</td><td>{{ ping.expires_at.strftime('%H:%M') }}</td>
+  <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="end-ping"><input type="hidden" name="ping_id" value="{{ ping.id }}"><button class="workflow-small">Remove</button></form></td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>No pings right now.</p>{% endif %}</div>
+{% endblock %}
