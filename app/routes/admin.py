@@ -208,6 +208,28 @@ def crew_spot():
     return render_template('admin/crew_spot.html', spot=row, runs=data.runs())
 
 
+@admin_bp.route('/crew-map', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def crew_map():
+    """Lifts open or closed (the resort's word, or ours), and the pings live on the map."""
+    from app.services import crew, lift_status
+    if request.method == 'POST':
+        action = request.form.get('action')
+        if action == 'lift' and lift_status.overrule(request.form.get('name', ''), request.form.get('staff', '')):
+            flash('Lift saved.', 'success')
+        elif action == 'end-ping':
+            ping = db.session.get(crew.CrewPing, request.form.get('ping_id', type=int) or 0)
+            if ping:
+                ping.expires_at = utc_now()
+                db.session.commit()
+                flash('Ping removed.', 'success')
+        return redirect(url_for('admin.crew_map'))
+    lift_status.refresh_if_old()
+    return render_template('admin/crew_map.html', board=lift_status.board(), pings=crew.live_pings(),
+                           kinds=crew.KINDS, code=crew.crew_code())
+
+
 @admin_bp.route('/spots', methods=['GET', 'POST'])
 @admin_bp.route('/spots/<int:spot_id>', methods=['GET', 'POST'])
 @login_required
