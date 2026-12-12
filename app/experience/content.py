@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-11'
+VERSION = 'crew-12'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -156,6 +156,19 @@ EXPERIENCE = {
              'places': [{'name': 'Tipsy Bar', 'facts': ['Drinks after the last run', 'Live music']},
                         {'name': 'Sky Bansko', 'facts': ['Where the morning starts', 'Food and live music']}]},
     'wordmark': 'Momentum Crew',
+    # The words round the map on /map. DRAFT wording. Each line says what the map already does (PRs 22 to 32).
+    'map_page': {
+        'label': 'The map', 'title': 'Find the crew on the mountain.',
+        'facts': ['Every run by its number', 'Tap a run to see how hard it is', 'Drag to turn, pinch to zoom'],
+        'runs_label': 'Run by run',
+        'does': {'label': 'What it does', 'title': 'Meet up out there.',
+                 'line': 'See where you are, find each other, and pin a clip where it happened.',
+                 'rows': [
+                     {'name': 'Where am I', 'when': 'On the mountain', 'line': 'Tap it and the map shows where you are. You can send your spot to a friend.'},
+                     {'name': 'Crew pings', 'when': 'Find each other', 'line': 'Ping your place. Riders on the crew map see it for 30 minutes and get the way to meet you.'},
+                     {'name': 'Add a clip', 'when': 'Later, off the mountain', 'line': 'Landed a trick? Add the clip at the place it happened.'},
+                 ]},
+    },
     # The About page. DRAFT wording (12 Dec 2026) built from what Dan said the crew is for; he and Kevin approve it.
     # The day parts repeat the homepage's five words (tests keep them the same). Bios and a photo of the two of
     # them are not here yet: nothing about them is invented.

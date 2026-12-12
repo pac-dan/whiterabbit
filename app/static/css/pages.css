@@ -79,6 +79,21 @@ body.alpine-page .pg-rows-told .pg-row em{font:500 .8rem/1.55 var(--mono);letter
 }
 body.alpine-page .pg-rows a.pg-row:focus-visible strong{color:#ffc46b}
 
+/* The map page: a short opening so the map itself is on the first screen. The map's own sheet is mountain-map.css. */
+body.alpine-page .pg-map .pg-map-head{padding-top:118px;padding-bottom:22px}
+body.alpine-page .pg-map-top{display:flex;justify-content:space-between;align-items:flex-end;gap:32px}
+body.alpine-page .pg-map .pg-map-top .look-label{margin-bottom:12px}
+body.alpine-page .pg-map .pg-map-top h1.pg-state{margin:0;max-width:none}
+body.alpine-page .pg-map .mountain-map{max-width:none;margin:0;padding:0 6vw clamp(60px,9svh,100px);background:#050816}
+body.alpine-page .pg-map .map-stage{height:max(420px,calc(100svh - 330px));max-height:none}
+body.alpine-page .pg-map .pg-map-label{margin:clamp(60px,10svh,110px) 0 clamp(16px,2.6svh,24px)}
+body.alpine-page .pg-map .map-list-title.pg-title{margin:0 0 clamp(28px,5svh,48px)}
+/* The snow button would sit on the corner of the map, so this one page goes without it. */
+body.alpine-page .pg-map~.look-snow-toggle{display:none}
+/* Two of the map's own labels were 11px; nothing a rider reads on a phone on the mountain goes under 12. */
+body.alpine-page .pg-map .map-label,body.alpine-page .pg-map .map-key li{font-size:12px}
+@media(max-width:600px){body.alpine-page .pg-map .mountain-map .map-badge{font-size:12px}}
+
 /* The close of every page: the homepage's last heading, the one button, then the name (F1). */
 body.alpine-page .pg-page .ap-closing{display:flex;justify-content:space-between;align-items:flex-end;gap:40px;padding:clamp(80px,13svh,130px) 6vw clamp(40px,7svh,70px);border-top:1px solid #93b4cb26;background:#050816}
 body.alpine-page .pg-page .ap-closing h2{max-width:none;margin:0 0 clamp(18px,3svh,28px);font:900 var(--t-display)/.86 Montserrat,sans-serif;letter-spacing:-.065em}
@@ -107,6 +122,10 @@ body:has(.pg-page) footer .text-xs{font-size:.8rem}
  body.alpine-page .alpine-main.pg-page{--t-display:clamp(3rem,15vw,4.4rem);--t-row:clamp(2.5rem,12.4vw,3.6rem);--t-state:1.45rem;padding:0}
  body.alpine-page .pg-sec{padding-inline:20px}
  body.alpine-page .pg-sec.pg-first{padding-top:128px}
+ body.alpine-page .pg-map .pg-map-head{padding-top:104px;padding-bottom:16px}
+ body.alpine-page .pg-map .pg-map-top .pg-wide-facts{display:none}
+ body.alpine-page .pg-map .mountain-map{padding-inline:20px}
+ body.alpine-page .pg-map .map-stage{height:64svh;min-height:380px}
  body.alpine-page .pg-wide{padding:112px 20px calc(var(--step)*3 + 40px)}
  body.alpine-page .pg-wide-pic::after{background:linear-gradient(180deg,#050816d6,#05081638 24%,#05081638 42%,#050816e6 62%,#050816)}
  body.alpine-page .pg-wide-foot{flex-direction:column;align-items:flex-start;gap:20px}
