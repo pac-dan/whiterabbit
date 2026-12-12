@@ -73,10 +73,44 @@ def test_opening_has_a_scroll_cue_and_the_headline_stays_in_the_page(html):
     assert '<h1 id="summit-title">' in hero and 'id="hero-book"' in hero
 
 
-def test_partners_are_tipsy_bar_and_sky_bansko_in_rows(html):
+def test_places_are_tipsy_bar_and_sky_bansko_as_giant_rows(html):
+    # Round 4: the section talks to riders (where we meet); businesses get one line at its foot.
+    places = between(html, 'id="locals"', 'id="note"')
+    assert '<p class="look-label">Where we meet</p>' in places
     rows = between(html, 'class="locals-rows"', 'id="note"')
-    assert re.findall(r'<li><strong>([^<]+)</strong><span>[^<]+</span></li>', rows) == ['Tipsy Bar', 'Sky Bansko']
-    assert '<p class="look-label">Where you will find us</p>' in rows
+    assert re.findall(r'<li><strong>([^<]+)</strong><span class="home-mono">(?:<em>[^<]+</em>)+</span></li>', rows) == ['Tipsy Bar', 'Sky Bansko']
+    assert 'class="locals-biz home-mono"' in places and EXPERIENCE['locals']['title'] in places
+
+
+def test_films_headline_sits_either_side_of_a_film_window(html):
+    head = between(html, 'id="ring"', 'id="floating-gallery"')
+    assert head.count('class="home-side"') == 2
+    assert text(head[head.index('<h2'):head.index('</h2>')]) == 'Watch a day with us.'
+    window = head[head.index('id="film-window"'):head.index('</button>')]
+    assert '<video muted loop playsinline preload="none"' in window and 'data-src="' in window
+    assert 'class="flow-section-head home-split" data-look-rise' in head
+
+
+def test_map_is_a_full_screen_picture_with_the_words_at_its_edges(html):
+    mountain = between(html, 'id="mountain"', 'id="locals"')
+    assert 'home-wide' in mountain and 'home-wide-pic' in mountain
+    title = mountain[mountain.index('<h2'):mountain.index('</h2>')]
+    assert title.count('class="home-side"') == 2 and text(title) == 'Find us up there.'
+    assert EXPERIENCE['hero']['coordinates'] in mountain
+
+
+def test_stepped_edges_lead_into_the_films_and_the_places(html):
+    for start, end in (('id="ring"', 'id="floating-gallery"'), ('id="locals"', 'class="locals-copy"')):
+        steps = between(html, start, end)
+        assert 'class="home-steps" aria-hidden="true"' in steps and steps.count('<i style="--h:') == 12
+
+
+def test_reach_us_is_a_giant_list_and_the_page_ends_on_the_name(html):
+    ways = html[html.index('class="join-ways"'):]
+    ways = ways[:ways.index('</ul>')]
+    assert re.findall(r'<strong>([^<]+)</strong>', ways) == ['WhatsApp', 'Call', 'Email']
+    tail = html[html.index('id="ride"'):]
+    assert '<p class="home-wordmark" aria-hidden="true">Momentum Crew</p>' in tail
 
 
 def test_home_stylesheet_loads_last(html):

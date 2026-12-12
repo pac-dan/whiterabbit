@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-9'
+VERSION = 'crew-10'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -65,7 +65,7 @@ EXPERIENCE = {
         # The same headline as it is set on the page: one line each.
         'headline_lines': ['Join the crew.'],
         'scroll': 'See what we do', 'cue': 'Scroll',
-        'subline': 'A snowboard crew in Bansko. Ride with us, film with us, meet up after.',
+        'subline': 'In Bansko with nobody to ride with? Ride with us.',
         'button': 'Ride with us', 'button_href': '#ride',
         'message_button': 'Message us',
         'background_video': {'type': 'video', 'src': None, 'poster': None},
@@ -79,10 +79,10 @@ EXPERIENCE = {
     },
     # The morning meetup: the way in to everything else. 'status' is shown under
     # the line; clear it ('') once the meetup runs every day.
-    'coffee': {'label': 'Put your name down', 'title': 'Ride with us.', 'place': 'Sky Bansko, every morning',
+    'coffee': {'label': 'Put your name down', 'title': 'Ride with us.', 'place': 'Mornings at Sky Bansko. Tipsy Bar after.',
                'line': 'Meet us at Sky Bansko, then take the gondola up together. Riding with the crew is free; bring your own lift pass.',
                'talk_label': 'Or talk to us', 'talk_link': 'All the ways to reach us',
-               'status': 'Some days we are filming, so the crew heads up without us. Tell us when you are in Bansko and we will send you the first morning.',
+               'status': 'Leave your name and we will message you where and when the next meet is.',
                'button': 'Ride with us', 'subject': 'Ride with us',
                'news': 'Send me crew news: meetups, music nights and new films.',
                'image': 'experience/media/crew-stop-3.webp'},
@@ -126,8 +126,10 @@ EXPERIENCE = {
                'partners_label': 'Where you will find us',
                'partners': [{'name': 'Tipsy Bar', 'kind': 'Drinks after the last run, live music'},
                             {'name': 'Sky Bansko', 'kind': 'Morning coffee, food and live music'}]},
-    'films': {'label': 'The films', 'title': 'Watch a day with us.', 'subline': 'Real days on the mountain in Bansko.',
-              'note': 'Moments from our own crew film. Client films join the collection as they are made.',
+    'films': {'label': 'The films', 'title': 'Watch a day with us.', 'subline': 'Filmed on the mountain in Bansko.',
+              # The headline as it is set: two words each side of the film window.
+              'title_sides': [['Watch', 'a day'], ['with', 'us.']], 'window': 'Play the film', 'more': 'See all the films',
+              'note': 'Five moments from our film. More films are coming.',
               'concept': {'title': 'A day with the crew', 'label': 'Momentum Crew film',
                           'poster': 'experience/media/crew-stop-1.webp',
                           'src': FILM},
@@ -140,14 +142,23 @@ EXPERIENCE = {
               ],
               'missing_poster_label': 'Film preview unavailable'},
     # The 3D map of the runs and lifts (the /map page), shown as a way in from the homepage.
-    'mountain': {'label': 'The mountain', 'title': 'Bansko, in 3D.',
-                 'line': 'Every run and lift on a map you can turn with your thumb. Tap Where am I to find yourself up there.',
-                 'button': 'Open the map', 'free': 'Free. No account. Runs in your browser.',
+    'mountain': {'label': 'The map', 'title': 'Find us up there.',
+                 # The headline as it is set: pinned to the two edges of the picture.
+                 'title_sides': [['Find', 'us'], ['up', 'there.']],
+                 'line': 'Every run and lift in 3D. We pin where the crew is riding, and Where am I puts you on the map too.',
+                 'button': 'Open the map', 'free': 'Free. No account.',
                  'limit': 'Our own drawing from open map data. It is for finding your friends, not for safety.',
                  'image': 'experience/media/bansko-map.webp'},
-    # DRAFT wording: Dan and Kevin rewrite this in their own words before it goes live.
-    'note': {'label': 'A note', 'title': 'From the two of us.',
-             'lines': ['We are Dan and Kevin, and Momentum Crew is the two of us. No office and no sales team.',
+    # Where the crew meets, said to riders (Dan, 12 Dec 2026). 'locals' above stays the wording for businesses.
+    'meet': {'label': 'Where we meet', 'title': 'Meet up after.',
+             'line': 'Mostly at Tipsy Bar and Sky Bansko. Some days it is up on the mountain, so ask us where.',
+             'link': 'Ask where today',
+             'places': [{'name': 'Tipsy Bar', 'facts': ['Drinks after the last run', 'Live music']},
+                        {'name': 'Sky Bansko', 'facts': ['Where the morning starts', 'Food and live music']}]},
+    'wordmark': 'Momentum Crew',
+    # DRAFT wording, built from what Dan said the crew is for (12 Dec 2026). He and Kevin approve it before it goes live.
+    'note': {'label': 'Who we are', 'title': 'From the two of us.',
+             'lines': ['Some people get to Bansko with nobody to ride with. That is who the crew is for.',
                        'Most mornings we are at Sky Bansko before the first lift. Come and say hello.'],
              'signed': 'Dan and Kevin', 'more': 'More about us'},
     # The loading box and the snow button. Both are skipped for visitors who ask for less motion.

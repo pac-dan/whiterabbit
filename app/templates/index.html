@@ -75,7 +75,14 @@
    {% endfor %}
    </section>
    <section id="ring" class="flow-section flow-films{% if experience.films.cards and experience.films.cards[0].concept %} is-concept{% endif %}" data-chapter="3" data-look-section aria-labelledby="ring-title">
-   <div class="flow-section-head"><div><p class="look-label">{{ experience.films.label }}</p><h2 id="ring-title" data-look-split>{{ experience.films.title }}</h2></div><p>{{ experience.films.subline }}</p></div>
+   {# Crepel's "RAISED BY / THE WAVES": the headline sits either side of a moving picture. #}
+   <div class="home-steps" aria-hidden="true">{% for h in [1,2,0,3,1,2,3,1,0,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>
+   <div class="flow-section-head home-split" data-look-rise>
+    <p class="look-label">{{ experience.films.label }}</p>
+    <h2 id="ring-title" class="home-split-title">{% for side in experience.films.title_sides %}<span class="home-side">{% for part in side %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}</h2>
+    {% if not experience.showcase %}<button type="button" class="home-split-window" id="film-window" aria-label="{{ experience.films.window }}"><video muted loop playsinline preload="none" poster="{{ media_url(experience.films.moments[2].poster) }}" data-src="{{ experience.journey.mobile_src }}" tabindex="-1" aria-hidden="true"></video></button>{% endif %}
+    <p>{{ experience.films.subline }}</p>
+   </div>
    <div class="floating-gallery" id="floating-gallery" role="region" aria-roledescription="carousel" aria-label="Film selection">
     <div class="film-stage" id="film-stage">
      {% for card in experience.films.cards %}
@@ -93,19 +100,24 @@
     <div class="film-selected-info"><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div><button type="button" id="play-selected-film" class="film-watch">Watch film</button></div>
    </div>
    <p class="film-provenance">{{ experience.films.note }}</p>
-   <a class="flow-text-link" href="{{ url_for('main.gallery') }}">Explore the collection {{ arrow() }}</a>
+   <a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>
   </section>
   {% if not experience.showcase %}
-  <section id="mountain" class="flow-section look-mountain" data-chapter="4" data-look-section aria-labelledby="mountain-title">
-   <div class="look-mountain-copy"><p class="look-label">{{ experience.mountain.label }}</p><h2 id="mountain-title" data-look-split>{{ experience.mountain.title }}</h2><p class="look-line">{{ experience.mountain.line }}</p><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><p class="look-free">{{ experience.mountain.free }}</p></div>
-   <figure class="look-mountain-map" data-look-wipe><a href="{{ url_for('main.mountain_map') }}" aria-label="{{ experience.mountain.button }}"><img src="{{ media_url(experience.mountain.image) }}" alt="A 3D model of the Bansko mountain with every run drawn in its colour and marked with its number" loading="lazy" decoding="async" width="1600" height="936"></a><figcaption>{{ experience.mountain.limit }}</figcaption></figure>
+  {# Crepel's "NO PLACE / LIKE HOME": the words are pinned to the two edges of a full-screen picture. #}
+  <section id="mountain" class="flow-section look-mountain home-wide" data-chapter="4" data-look-section aria-labelledby="mountain-title">
+   <figure class="look-mountain-map home-wide-pic"><a href="{{ url_for('main.mountain_map') }}" aria-label="{{ experience.mountain.button }}"><img src="{{ media_url(experience.mountain.image) }}" alt="A 3D model of the Bansko mountain with every run drawn in its colour and marked with its number" loading="lazy" decoding="async" width="1600" height="936"></a><figcaption>{{ experience.mountain.limit }}</figcaption></figure>
+   <div class="home-wide-top" data-look-rise><p class="look-label">{{ experience.mountain.label }}</p><h2 id="mountain-title" class="home-wide-title">{% for side in experience.mountain.title_sides %}<span class="home-side">{% for part in side %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}</h2></div>
+   <div class="home-wide-foot"><div><p class="home-mono">{{ experience.hero.coordinates }} / {{ experience.labels.range }}</p><p class="look-line">{{ experience.mountain.line }}</p></div><div class="home-wide-go"><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><p class="look-free">{{ experience.mountain.free }}</p></div></div>
   </section>
-   <section id="locals" class="flow-section flow-locals" data-look-section aria-labelledby="locals-title">
-    <div class="locals-copy"><p class="look-label">{{ experience.locals.label }}</p><h2 id="locals-title" data-look-split>{{ experience.locals.title }}</h2><p>{{ experience.locals.line }}</p><a class="exp-button exp-button-quiet" href="{{ url_for('main.partners') }}">{{ experience.locals.button }}</a></div>
-    {% if experience.locals.partners %}<div class="locals-rows"><p class="look-label">{{ experience.locals.partners_label }}</p><ul class="locals-list" aria-label="Bansko businesses we work with">{% for partner in experience.locals.partners %}<li><strong>{{ partner.name }}</strong><span>{{ partner.kind }}</span></li>{% endfor %}</ul></div>{% endif %}
+   {# Where the crew meets, said to riders. Businesses get one line at the foot. #}
+   <section id="locals" class="flow-section flow-locals home-places" data-look-section aria-labelledby="locals-title">
+    <div class="home-steps" aria-hidden="true">{% for h in [1,2,0,3,1,2,3,1,0,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>
+    <div class="locals-copy"><p class="look-label">{{ experience.meet.label }}</p><h2 id="locals-title" data-look-split>{{ experience.meet.title }}</h2><p>{{ experience.meet.line }}</p><a class="flow-text-link" href="#ride">{{ experience.meet.link }} {{ arrow() }}</a></div>
+    <div class="locals-rows"><ul class="locals-list" aria-label="Where the crew meets">{% for place in experience.meet.places %}<li><strong>{{ place.name }}</strong><span class="home-mono">{% for fact in place.facts %}<em>{{ fact }}</em>{% endfor %}</span></li>{% endfor %}</ul></div>
+    <p class="locals-biz home-mono">{{ experience.locals.title }} <a href="{{ url_for('main.partners') }}">{{ experience.locals.button }} {{ arrow() }}</a></p>
    </section>
-   <section id="note" class="flow-section look-note" data-look-section aria-labelledby="note-title">
+   <section id="note" class="flow-section look-note home-note" data-look-section aria-labelledby="note-title">
     <div class="look-note-copy"><p class="look-label">{{ experience.note.label }}</p><h2 id="note-title" data-look-split>{{ experience.note.title }}</h2></div>
     <div class="look-note-body">{% for line in experience.note.lines %}<p>{{ line }}</p>{% endfor %}<p class="look-signed">{{ experience.note.signed }}</p><a class="flow-text-link" href="{{ url_for('main.about') }}">{{ experience.note.more }} {{ arrow() }}</a></div>
    </section>
@@ -134,15 +146,16 @@
     <div class="join-talk">
      <p class="look-label">{{ experience.coffee.talk_label }}</p>
      <ul class="join-ways">
-      <li><a id="join-whatsapp" href="https://wa.me/{{ experience.contact.phone|replace('+', '') }}" rel="noopener"><span>WhatsApp</span><strong>Message us</strong></a></li>
-      <li><a id="join-call" href="tel:{{ experience.contact.phone }}"><span>Call</span><strong>{{ experience.contact.phone_shown }}</strong></a></li>
-      <li><a id="join-email" href="mailto:{{ support_email }}"><span>Email</span><strong>{{ support_email }}</strong></a></li>
+      <li><a id="join-whatsapp" href="https://wa.me/{{ experience.contact.phone|replace('+', '') }}" rel="noopener"><strong>WhatsApp</strong><span class="home-mono">Message us</span></a></li>
+      <li><a id="join-call" href="tel:{{ experience.contact.phone }}"><strong>Call</strong><span class="home-mono">{{ experience.contact.phone_shown }}</span></a></li>
+      <li><a id="join-email" href="mailto:{{ support_email }}"><strong>Email</strong><span class="home-mono">{{ support_email }}</span></a></li>
      </ul>
      <a class="flow-text-link" href="{{ url_for('main.contact') }}">{{ experience.coffee.talk_link }} {{ arrow() }}</a>
     </div>
     </div>
    {% if testimonials %}<figure class="flow-review"><blockquote>“{{ testimonials[0].testimonial_text }}”</blockquote><figcaption>{{ testimonials[0].client_name }} / {{ testimonials[0].rating }} out of 5</figcaption></figure>{% endif %}
   </section>
+  <p class="home-wordmark" aria-hidden="true">{{ experience.wordmark }}</p>
   {% endif %}
  </div>
  <nav class="flow-progress" aria-label="Journey chapters">{% for chapter in experience.chapters %}<button type="button" data-go-chapter="{{ loop.index0 }}" aria-label="Go to {{ chapter }}"><span>{{ '%02d'|format(loop.index) }}</span></button>{% endfor %}</nav>

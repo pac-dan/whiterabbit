@@ -142,7 +142,8 @@ def test_map_section_links_to_the_map_then_businesses_follow(home):
     mountain = html[start:locals_at]
     assert mountain.count('href="/map"') == 2, 'the button and the picture both open the map'
     assert 'bansko-map.webp' in mountain
-    assert 'For Bansko businesses' in html[locals_at:html.index('id="note"')]
+    places = html[locals_at:html.index('id="note"')]
+    assert 'Where we meet' in places and 'href="/partners"' in places
 
 
 def test_map_page_still_opens(client):

@@ -29,7 +29,7 @@ const EVERY_PAGE='.alpine-main h1,.alpine-main .ap-section-head h2,.alpine-main 
 
 function reveals(){
  document.querySelectorAll(EVERY_PAGE).forEach(h=>h.setAttribute('data-look-split',''));
- const headings=[...document.querySelectorAll('[data-look-split]')].filter(h=>split(h)||(h.removeAttribute('data-look-split'),false)),wipes=[...document.querySelectorAll('[data-look-wipe]')];
+ const headings=[...document.querySelectorAll('[data-look-split]')].filter(h=>split(h)||(h.removeAttribute('data-look-split'),false)),wipes=[...document.querySelectorAll('[data-look-wipe],[data-look-rise]')];
  root.classList.add('look-js');
  // Shown when it comes on screen. A jump (a link to #ride, the End key) can carry the page
  // straight past something without it ever being on screen, so anything left above is shown too.
@@ -61,5 +61,13 @@ function snow(){
  if(aside.length){const io=new IntersectionObserver(es=>{es.forEach(e=>e.isIntersecting?seen.add(e.target):seen.delete(e.target));button.classList.toggle('is-tucked',seen.size>0&&!on);},{threshold:.05});aside.forEach(el=>io.observe(el));}
 }
 
+// The film window in the films headline: it plays while it is on screen, and a press opens the film.
+function filmWindow(moving){
+ const win=document.getElementById('film-window'),video=win?.querySelector('video');if(!video)return;
+ win.addEventListener('click',()=>document.getElementById('play-selected-film')?.click());
+ if(!moving)return;
+ new IntersectionObserver(es=>{for(const e of es){if(e.isIntersecting){if(!video.getAttribute('src'))video.src=video.dataset.src;video.play().catch(()=>{});}else video.pause();}},{threshold:.2}).observe(win);
+}
 if(!calm.matches){reveals();snow();}
+filmWindow(!calm.matches);
 window.__look={ready:true,calm:calm.matches};
