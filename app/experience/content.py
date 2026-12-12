@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-12'
+VERSION = 'crew-13'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
@@ -156,6 +156,19 @@ EXPERIENCE = {
              'places': [{'name': 'Tipsy Bar', 'facts': ['Drinks after the last run', 'Live music']},
                         {'name': 'Sky Bansko', 'facts': ['Where the morning starts', 'Food and live music']}]},
     'wordmark': 'Momentum Crew',
+    # The FAQ page. The questions and answers themselves live in app/utils/faq.py. DRAFT wording.
+    'faq_page': {
+        'label': 'Before you come', 'title': 'Ask us anything.',
+        'line': 'Short answers about riding with the crew, film days and paying.',
+        'search_label': 'Find an answer', 'search_hint': 'Try lift pass or weather',
+        'groups': [
+            {'key': 'crew', 'label': 'The crew', 'title': 'Ride with us.'},
+            {'key': 'film', 'label': 'Film days', 'title': 'Get filmed.'},
+            {'key': 'money', 'label': 'Money and dates', 'title': 'Pay or move a day.'},
+        ],
+        'empty_title': 'No matching answers.', 'empty_line': 'Try a different word, or ask us.',
+        'more_label': 'Not here?', 'more_line': 'Ask us and one of us will answer.', 'more_link': 'Ask us directly',
+    },
     # The words round the map on /map. DRAFT wording. Each line says what the map already does (PRs 22 to 32).
     'map_page': {
         'label': 'The map', 'title': 'Find the crew on the mountain.',

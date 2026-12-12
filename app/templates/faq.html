@@ -1,9 +1,27 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow, closing with context %}
-{% block page_title %}FAQ: Snowboard Filming in Bansko | Momentum Crew{% endblock %}
-{% block meta_description %}Answers to common questions about snowboard filming in Bansko: booking, paying, what to bring, bad-weather dates and getting your film.{% endblock %}
+{% from 'includes/public_macros.html' import closing with context %}
+{% block page_title %}FAQ: Riding With the Crew in Bansko | Momentum Crew{% endblock %}
+{% block meta_description %}Short answers about riding with Momentum Crew in Bansko: who can come, where we meet, finding the crew on the mountain, film days, paying and bad-weather days.{% endblock %}
+{% block main_class %} pg-page pg-faq{% endblock %}
+{# The FAQ (12 Dec 2026): the crew's questions first, each group under one big title, every question a large
+   row that opens in place. The answers come from app/utils/faq.py word for word (the JSON-LD matches them). #}
 {% block page_content %}
-<header class="ap-intro"><div>{{ eyebrow('05','Before you come') }}<h1>Good<br>questions.</h1></div><p>Riding with the crew, film days and what to bring. Short answers before your time on the mountain.</p></header>
-<div class="faq-layout"><aside class="faq-aside"><label for="faq-search">Find an answer</label><input id="faq-search" type="search" placeholder="Try ‘booking’ or ‘weather’" autocomplete="off"><p id="faq-results" role="status"></p><p>Still wondering about something?</p><a class="ap-text-link" href="{{ url_for('main.contact') }}">Ask us directly ↗</a></aside><div class="faq-list">{% include 'includes/faq_items.html' %}<div class="ap-empty" id="faq-empty" hidden><h2>No matching answers.</h2><p>Try a different word, or get in touch.</p></div></div></div>
+{% set words = experience_content.faq_page %}
+<header class="pg-sec pg-first"><div class="pg-in">
+ <p class="look-label">{{ words.label }}</p><h1 class="pg-title">{{ words.title }}</h1><p class="pg-state">{{ words.line }}</p>
+ <div class="pg-search"><label class="pg-mono" for="faq-search">{{ words.search_label }}</label><input id="faq-search" type="search" placeholder="{{ words.search_hint }}" autocomplete="off"><p class="pg-mono" id="faq-results" role="status"></p></div>
+</div></header>
+{% for group in words.groups %}
+<section class="pg-sec pg-faq-group" id="faq-{{ group.key }}" aria-labelledby="faq-{{ group.key }}-title">
+ <div class="pg-in"><p class="look-label">{{ group.label }}</p><h2 id="faq-{{ group.key }}-title" class="pg-title" data-look-split>{{ group.title }}</h2>
+  <div class="pg-qa">{% for entry in faq_entries if entry.group == group.key %}<details data-faq{% if entry.id %} id="{{ entry.id }}"{% endif %}><summary>{{ entry.question }}</summary><div><p>{{ entry.answer }}{% if entry.link_endpoint %} <a class="ap-text-link" href="{{ url_for(entry.link_endpoint) }}">{{ entry.link_text }}</a>{% endif %}</p></div></details>
+  {% endfor %}</div>
+ </div>
+</section>
+{% endfor %}
+<section class="pg-sec pg-faq-more"><div class="pg-in">
+ <div class="ap-empty" id="faq-empty" hidden><h2>{{ words.empty_title }}</h2><p>{{ words.empty_line }}</p></div>
+ <p class="look-label">{{ words.more_label }}</p><p class="pg-state">{{ words.more_line }}</p><a class="pg-link" href="{{ url_for('main.contact') }}">{{ words.more_link }} &#8599;</a>
+</div></section>
 {{ closing() }}
 {% endblock %}
