@@ -91,3 +91,57 @@ def test_pick_mode_is_only_a_link_into_admin(client):
     html = client.get('/map?pick=1').get_data(as_text=True)
     assert '"pick": "/admin/spots"' in html
     assert '"pick"' not in client.get('/map').get_data(as_text=True)
+
+
+# ---- clips riders send in, with the place they happened ----
+SENT = {'lat': 41.7700, 'lon': 23.4440, 'found': 'mark', 'video': 'https://youtube.com/shorts/aqz-KE-bpKQ',
+        'rider': 'Kev', 'trick': 'Backflip', 'spot': '', 'email': 'kev@example.com'}
+
+
+def test_a_rider_sends_a_clip_and_nothing_shows_until_staff_say_yes(client, admin_user):
+    from app.models.map_spot import SpotOffer
+    assert client.post('/map/clips', json=SENT).get_json() == {'ok': True}
+    offer = SpotOffer.query.one()
+    assert offer.status == 'new' and offer.youtube_id == 'aqz-KE-bpKQ' and offer.found_by == 'mark' and offer.title() == "Kev's backflip"
+    assert MapSpot.query.count() == 0 and 'data-spot=' not in client.get('/map').get_data(as_text=True)
+    assert client.post('/admin/spots', data={'action': 'offer-new', 'offer_id': offer.id}).status_code in (302, 401, 403)
+    assert MapSpot.query.count() == 0                                   # only staff can put it on the map
+    staff(client, admin_user)
+    page = client.get('/admin/spots').get_data(as_text=True)
+    assert 'Clips riders sent in.' in page and 'Kev&#39;s backflip' in page and 'youtu.be/aqz-KE-bpKQ' in page
+    client.post('/admin/spots', data={'action': 'offer-new', 'offer_id': offer.id, 'name': 'The Kev Gap'})
+    spot = MapSpot.query.one()
+    assert spot.name == 'The Kev Gap' and spot.holder.rider == 'Kev' and spot.lat == 41.77 and SpotOffer.query.one().status == 'live'
+    assert 'The Kev Gap' in client.get('/map').get_data(as_text=True)
+    assert 'Clips riders sent in.' not in client.get('/admin/spots').get_data(as_text=True)
+
+
+def test_staff_can_give_a_sent_clip_to_a_spot_nearby_or_say_no(client, admin_user):
+    from app.models.map_spot import SpotOffer
+    staff(client, admin_user)
+    client.post('/admin/spots', data={**NEW, 'lat': '41.7702', 'lon': '23.4441'})
+    spot = MapSpot.query.one()
+    client.post('/map/clips', json=SENT)
+    client.post('/map/clips', json={**SENT, 'rider': 'Mia'})
+    first, second = SpotOffer.query.order_by(SpotOffer.id).all()
+    assert 'give them that spot' in client.get('/admin/spots').get_data(as_text=True)
+    client.post('/admin/spots', data={'action': 'offer-add', 'offer_id': first.id, 'to_spot': spot.id})
+    client.post('/admin/spots', data={'action': 'offer-no', 'offer_id': second.id})
+    assert MapSpot.query.count() == 1 and MapSpot.query.one().holder.rider == 'Kev'
+    assert [o.status for o in SpotOffer.query.order_by(SpotOffer.id)] == ['live', 'no']
+    client.post('/admin/spots', data={'action': 'offer-new', 'offer_id': second.id})      # already answered: nothing happens
+    assert MapSpot.query.count() == 1
+
+
+def test_a_sent_clip_needs_a_place_on_the_map_a_youtube_link_a_name_and_an_email(client):
+    from app.models.map_spot import SpotOffer
+    for bad in [{'lat': 53.35, 'lon': -6.26}, {'lat': None}, {'video': 'https://example.com/clip.mp4'}, {'rider': ''}, {'email': 'nope'}]:
+        assert client.post('/map/clips', json={**SENT, **bad}).status_code == 400
+    assert SpotOffer.query.count() == 0
+
+
+def test_the_map_is_first_in_the_menu_and_on_the_home_page(client):
+    home = client.get('/').get_data(as_text=True)
+    assert 'See the 3D mountain map' in home
+    assert home.index('>Mountain map</a>') < home.index('>Packages</a>')
+    assert 'id="map-clip-open"' in client.get('/map').get_data(as_text=True)

@@ -236,7 +236,7 @@ def crew_map():
 @admin_required
 def spots(spot_id=None):
     """Named places on the mountain map, each with a rider's clip. Staff add every one."""
-    from app.models.map_spot import MapSpot, SpotClip
+    from app.models.map_spot import MapSpot, SpotClip, SpotOffer
     from app.services import mountain_map as data
     from app.services.guest_films import youtube_id
     spot = db.session.get(MapSpot, spot_id) if spot_id else None
@@ -255,6 +255,24 @@ def spots(spot_id=None):
 
     if request.method == 'POST':
         action = form.get('action')
+        offer = db.session.get(SpotOffer, form.get('offer_id', type=int) or 0) if (action or '').startswith('offer-') else None
+        if offer and offer.status == 'new':
+            clip = SpotClip(rider=offer.rider, trick=offer.trick, youtube_id=offer.youtube_id)
+            home = db.session.get(MapSpot, form.get('to_spot', type=int) or 0)
+            if action == 'offer-no':
+                offer.status = 'no'
+                flash('Clip turned down. Nothing went on the map.', 'success')
+            elif action == 'offer-add' and home:
+                clip.spot, offer.status = home, 'live'
+                db.session.add(clip)
+                flash(f'{offer.rider} now holds {home.name}.', 'success')
+            elif action == 'offer-new':
+                made = MapSpot(name=text('name', 80) or offer.title()[:80], lat=offer.lat, lon=offer.lon, clips=[clip])
+                offer.status = 'live'
+                db.session.add(made)
+                flash(f'{made.name} is on the map.', 'success')
+            db.session.commit()
+            return redirect(url_for('admin.spots'))
         if action == 'new':
             try:
                 lat, lon = float(form.get('lat', '')), float(form.get('lon', ''))
@@ -299,8 +317,11 @@ def spots(spot_id=None):
     lat, lon = request.args.get('lat', type=float), request.args.get('lon', type=float)
     if not spot and lat is not None and lon is not None and data.on_the_map(lon, lat):
         place = {'lat': lat, 'lon': lon, 'words': request.args.get('near', '')[:160] or f'{lat:.5f}, {lon:.5f}.'}
-    return render_template('admin/spots.html', spot=spot, place=place,
-                           spots=MapSpot.query.order_by(MapSpot.id.desc()).all())
+    spots_all = MapSpot.query.order_by(MapSpot.id.desc()).all()
+    km = lambda a, b: (((a.lat - b.lat) * 110.5) ** 2 + ((a.lon - b.lon) * 83.0) ** 2) ** .5
+    offers = [{'offer': o, 'near': sorted((s for s in spots_all if km(s, o) <= .2), key=lambda s: km(s, o))[:3]}
+              for o in SpotOffer.query.filter_by(status='new').order_by(SpotOffer.id).all()]
+    return render_template('admin/spots.html', spot=spot, place=place, spots=spots_all, offers=offers)
 
 
 def _guest_link(booking):
