@@ -383,11 +383,10 @@ function build() {
     for (let i = 0; i < 1400; i++) { p.add(step); if (Math.abs(p.x) < W / 2 && Math.abs(p.z) < H / 2 && p.y <= groundY(p.x, p.z)) return {point: p, ray}; }
     return {point: null, ray};
   }
-  // Grab and drag turns the map (sideways) and tilts it (up and down). Two fingers: drag moves the map, pinch zooms,
+  // Grab and drag: sideways turns the map, up and down moves you up and down the mountain. Two fingers: drag moves the map, pinch zooms,
   // twist turns. Two quick taps fly in. With a mouse: right-drag (or Shift and drag) moves the map.
   const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null;
   const el = renderer.domElement; el.style.touchAction = 'none';
-  const tiltTo = p => Math.min(1.45, Math.max(.25, p));
   function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
     const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
     cam.goal.x = Math.min(W / 2, Math.max(-W / 2, cam.goal.x - Math.cos(cam.az) * dx * k - Math.sin(cam.az) * dy * deep));
@@ -401,7 +400,7 @@ function build() {
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
-      if (e.buttons === 2 || e.shiftKey) slide(dx, dy); else { cam.az -= dx * .006; cam.pol = tiltTo(cam.pol - dy * .004); dirty = true; }
+      if (e.buttons === 2 || e.shiftKey) slide(dx, dy); else { cam.az -= dx * .006; slide(0, dy); }
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
       const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
@@ -549,5 +548,5 @@ const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
 if (cfg.clips) import(cfg.clips.js).then(m => { window.__map.clips = m.start({cfg, view: () => view, dots, describe, inBox, esc, say, status, stage, $}); }).catch(error => console.warn('Add a clip unavailable', error));
 if (cfg.crew) import(cfg.crew.js).then(m => { window.__map.crew = m.start({cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $}); }).catch(error => console.warn('Crew pings unavailable', error));
-window.__map = {ready: true, liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
+window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
 root.dataset.ready = 'true';
