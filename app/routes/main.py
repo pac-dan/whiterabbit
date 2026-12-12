@@ -220,7 +220,7 @@ def mountain_map():
     spot = CrewSpot.current()
     if spot and spot.run_ref not in data.run_refs():
         spot = None
-    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-5')
+    static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-6')
     config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
               'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
               'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
@@ -233,10 +233,12 @@ def mountain_map():
         config['pick'] = url_for('admin.spots')
     from app.services import lift_status
     config['closed'] = lift_status.closed_names()
-    config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-5'), 'send': url_for('main.offer_clip')}
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-5'), 'state': url_for('main.crew_state'),
+    config['closedRuns'] = lift_status.closed_runs()
+    config['resortRead'] = bool(lift_status.checked_at())
+    config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-6'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT')}
-    return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config,
+    return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
                            spots=spots, credit=data.map_data()['credit'])
 
 

@@ -120,12 +120,40 @@ def test_a_rider_outside_a_party_cannot_have_their_place_stored(app):
 def test_the_resort_page_is_read_into_open_and_closed_lifts(app):
     marks = lift_status.read(Path(__file__).with_name('fixtures').joinpath('banskoski-lifts.html').read_text(encoding='utf-8'))
     assert len(marks) == 15 and set(marks) <= set(lift_status.lift_names())
-    assert marks['Kolarski'] is False and marks['Banderitza 1'] is True and marks['Plato'] is True
-    assert marks['Bansko-Chalin Valog'] is False and marks['Chalin Valog-Bunderishka Polyana'] is False
+    assert marks['Kolarski'] is False and marks['Banderitsa 1'] is True and marks['Plato'] is True
+    assert marks['Bansko to Chalin Valog'] is False and marks['Chalin Valog to Banderishka Polyana'] is False
     lift_status.save(marks)
     closed = lift_status.closed_names()
     assert 'Plato' in closed and 'Kolarski' not in closed
     assert lift_status.read('<html>nothing here</html>') == {}
+
+
+def test_the_resort_page_is_read_into_open_and_closed_runs(app, client):
+    from app.services import mountain_map
+    html = Path(__file__).with_name('fixtures').joinpath('banskoski-lifts.html').read_text(encoding='utf-8')
+    slopes = lift_status.read_runs(html)
+    assert {name[4:] for name in slopes} == mountain_map.run_refs()        # every run on our map gets a mark
+    assert slopes['run:1'] is False and slopes['run:4'] is True and slopes['run:4a'] is True and slopes['run:17'] is False
+    assert lift_status.read(html)['Kolarski'] is False                     # the slope called Kolarski does not leak into the lifts
+    lift_status.save({**lift_status.read(html), **slopes})
+    closed = lift_status.closed_runs()
+    assert '4' in closed and '18' in closed and '1' not in closed and '10' not in closed
+    assert client.get('/map/crew.json').get_json()['closedRuns'] == closed
+    page = client.get('/map').get_data(as_text=True)
+    assert '"closedRuns": ["2", "3", "4"' in page and '"resortRead": true' in page
+    assert lift_status.read_runs('<html>nothing here</html>') == {}
+
+
+def test_runs_carry_the_resorts_own_names_once_each():
+    from app.services import mountain_map
+    names = {r['ref']: r['name'] for r in mountain_map.runs()}
+    assert len(set(names.values())) == len(names) == 19
+    assert names['1'] == 'Kolarski' and names['4'] == 'Balkaniada' and names['5'] == 'Shiligarnik 1' and names['6'] == 'Todorka'
+    assert names['10'] == 'Shiligarnik 2' and names['17'] == 'Ski road 1' and names['18'] == 'Ski road 2'
+    colours = {r['ref']: r['colour'] for r in mountain_map.runs()}
+    assert colours['11'] == 'red' and colours['16'] == 'red' and colours['9'] == 'black' and colours['1'] == 'blue'
+    lifts = lift_status.lift_names()
+    assert len(set(lifts)) == len(lifts) == 20 and 'Banderitsa 1' in lifts and 'Stara kotva' in lifts
 
 
 def test_staff_can_overrule_a_lift_and_riders_get_it(app, client, admin_user):

@@ -1,8 +1,8 @@
-"""Which lifts are closed right now.
+"""Which lifts and runs are closed right now.
 
 Read from the resort's own website (the open/closed marks on banskoski.com) at
 most once every ten minutes, and kept in the database. Staff can overrule any
-lift in admin. Set LIFT_FEED=off to stop reading the resort's site.
+lift in admin. Runs are kept in the same table under "run:<number>". Set LIFT_FEED=off to stop reading the resort's site.
 """
 import os
 import re
@@ -19,10 +19,17 @@ PAGE = 'https://banskoski.com/en/page/lifts-and-ski-slopes'
 EVERY = timedelta(minutes=10)
 CHECKED = '_checked'
 # The resort's name for a lift -> our names for it.
-NAMES = {'Cabin': ['Bansko-Chalin Valog', 'Chalin Valog-Bunderishka Polyana'], 'Mosta': ['Mosta'], 'Kolarski': ['Kolarski'],
-         'Banderitsa 1': ['Banderitza 1'], 'Banderitsa 2': ['Banderitza 2'], 'Shiligarnik': ['Shiligarnik'],
-         'Chalin Valog': ['Chalin valog'], 'Todorka': ['Todorka'], 'Plato': ['Plato'], 'Stara kotva': ['Stare kotva'],
-         'Detska kotva': ['Detska kotva'], 'Panitsa B': ['Panica B'], 'Vlek Chalin': ['Lift Chalin'], 'Tsarna Mogila': ['Tsarna Mogila']}
+NAMES = {'Cabin': ['Bansko to Chalin Valog', 'Chalin Valog to Banderishka Polyana'], 'Mosta': ['Mosta'], 'Kolarski': ['Kolarski'],
+         'Banderitsa 1': ['Banderitsa 1'], 'Banderitsa 2': ['Banderitsa 2'], 'Shiligarnik': ['Shiligarnik'],
+         'Chalin Valog': ['Chalin Valog'], 'Todorka': ['Todorka'], 'Plato': ['Plato'], 'Stara kotva': ['Stara kotva'],
+         'Detska kotva': ['Detska kotva'], 'Panitsa B': ['Panitsa B'], 'Vlek Chalin': ['Vlek Chalin'], 'Tsarna Mogila': ['Tsarna Mogila']}
+# The resort's name for a slope -> our run numbers (a link run follows the run it joins).
+SLOPES = {'Kolarski': ['1'], 'Banderitsa': ['2'], 'Plato 1': ['3'], 'Balkaniada': ['4', '4a'], 'Shiligarnik 1': ['5', '5a'],
+          'Todorka': ['6'], 'Stara pista': ['7'], 'Ulen': ['8'], 'Tomba': ['9', '9a'], 'Shiligarnik 2': ['10'],
+          'Plato 2': ['11'], 'Strazhite': ['12'], 'Chalin Valog 2': ['15'], 'Chalin Valog 1': ['16'],
+          'Ski road 1': ['17'], 'Ski road 2': ['18']}
+RUN = 'run:'
+SPLIT = re.compile(r'<h3>\s*Ski slopes\s*</h3>')
 _ROW = re.compile(r'<span class="title">\s*([^<]+?)\s*</span>\s*<span class="status">\s*<img[^>]*src="[^"]*/(open|close)\.png"')
 
 
@@ -31,11 +38,21 @@ def lift_names():
 
 
 def read(html):
-    """{our lift name: closed?} from the resort's page. Lifts come first on it, so the first mark for a name wins."""
+    """{our lift name: closed?} from the resort's page: the rows above its "Ski slopes" heading."""
     out = {}
-    for title, mark in _ROW.findall(html or ''):
+    for title, mark in _ROW.findall(SPLIT.split(html or '', maxsplit=1)[0]):
         for name in NAMES.get(title, []):
             out.setdefault(name, mark == 'close')
+    return out
+
+
+def read_runs(html):
+    """{'run:<number>': closed?} from the rows under the page's "Ski slopes" heading."""
+    halves = SPLIT.split(html or '', maxsplit=1)
+    out = {}
+    for title, mark in _ROW.findall(halves[1] if len(halves) > 1 else ''):
+        for ref in SLOPES.get(title, []):
+            out.setdefault(RUN + ref, mark == 'close')
     return out
 
 
@@ -62,10 +79,13 @@ def refresh_if_old():
         try:
             page = requests.get(PAGE, timeout=4, headers={'User-Agent': 'Mozilla/5.0 (compatible; mountain-map)'})
             marks = read(page.text) if page.status_code == 200 else {}
+            slopes = read_runs(page.text) if page.status_code == 200 else {}
         except requests.RequestException:
-            marks = {}
+            marks, slopes = {}, {}
         if len(marks) < 8:      # the page changed or did not load: keep what we had
             marks = {}
+        elif len(slopes) >= 10:
+            marks.update(slopes)
         save(marks)
     except Exception:           # the map must still load if this goes wrong
         db.session.rollback()
@@ -80,6 +100,19 @@ def closed_names():
         if row and (row.staff == 'closed' or (row.staff != 'open' and row.closed)):
             out.append(name)
     return out
+
+
+def closed_runs():
+    """Run numbers the resort marks closed."""
+    refs = mountain_map.run_refs()
+    rows = LiftState.query.filter(LiftState.name.like(RUN + '%'), LiftState.closed.is_(True)).all()
+    return sorted((r.name[len(RUN):] for r in rows if r.name[len(RUN):] in refs), key=lambda ref: (int(''.join(c for c in ref if c.isdigit()) or 0), ref))
+
+
+def checked_at():
+    """When the resort's page was last read well, or None."""
+    stamp = db.session.get(LiftState, CHECKED)
+    return stamp.updated_at if stamp and not stamp.closed else None
 
 
 def board():
