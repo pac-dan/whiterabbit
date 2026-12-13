@@ -10,10 +10,10 @@ export function start(api) {
   const {cfg, runs, runsData, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $} = api;
   const view = () => api.view(), box = $('map-crew'), openBtn = $('map-crew-open');
   const token = document.querySelector('meta[name=csrf-token]')?.content || '';
-  let state = {me: null, out: 0, closed: cfg.closed || []}, shown = '', way = null, trouble = '', sentHere = 0, graph = null, graphFor = '';
+  let state = {me: null, out: 0, closed: cfg.closed || [], closedRuns: cfg.closedRuns || []}, shown = '', way = null, trouble = '', sentHere = 0, graph = null, graphFor = '';
 
   // ---- the mountain as a net of runs, tracks and lifts ---------------------
-  function net(closed) {
+  function net(closed, shutRuns) {
     const nodes = [], edges = [], ways = [];
     const add = (p, w) => { nodes.push({p, w}); edges.push([]); return nodes.length - 1; };
     const join = (a, b, secs, how) => edges[a].push([b, secs, how]);
@@ -21,10 +21,10 @@ export function start(api) {
       const down = heightM(pts[0][0], pts[0][1]) >= heightM(pts.at(-1)[0], pts.at(-1)[1]) ? pts : pts.slice().reverse(), w = ways.push({...info, ids: []}) - 1;
       down.forEach((p, i) => {
         const id = add(p, w); ways[w].ids.push(id); if (!i) return;
-        const secs = metres(down[i - 1], p) / (info.track ? TRACK : RIDE); join(id - 1, id, secs, w); if (info.track) join(id, id - 1, secs, w); // tracks are near flat: both ways
+        const secs = metres(down[i - 1], p) / (info.track ? TRACK : RIDE) * (info.shut ? 40 : 1); join(id - 1, id, secs, w); if (info.track) join(id, id - 1, secs, w); // tracks are near flat: both ways
       });
     };
-    runs.forEach(run => run.parts.forEach(part => lay(part.pts, {run})));
+    runs.forEach(run => run.parts.forEach(part => lay(part.pts, {run, shut: shutRuns.has(run.ref)})));   // a closed run is a last resort
     runsData.links.forEach(link => lay(dense(link.pts), {track: true}));
     const onSnow = nodes.length, cells = new Map(), cell = p => [Math.floor(p[0] / .0013), Math.floor(p[1] / .001)];
     nodes.forEach((n, i) => { const k = cell(n.p).join(); (cells.get(k) || cells.set(k, []).get(k)).push(i); });
@@ -79,7 +79,7 @@ export function start(api) {
       }
       for (const leg of legs) {
         const w = leg.how >= 0 ? ways[leg.how] : null; let text = '';
-        if (w?.run) text = `Ride Run ${w.run.ref}, ${w.run.name}`;
+        if (w?.run) text = `Ride Run ${w.run.ref}, ${w.run.name}${w.shut ? ' (marked closed today, check the signs)' : ''}`;
         else if (w?.lift) {
           const up = metres(leg.pts[0], w.lift.bottom) < metres(leg.pts[0], w.lift.top), fromBottom = metres(w.lift.pts[0], w.lift.bottom) < metres(w.lift.pts[0], w.lift.top);
           leg.pts = up === fromBottom ? w.lift.pts : w.lift.pts.slice().reverse(); text = `Take the ${w.lift.name} ${w.lift.kind.toLowerCase()} ${up ? 'up' : 'down'}`;
@@ -94,8 +94,8 @@ export function start(api) {
   }
   // The best place for these riders to meet: the one the slowest rider reaches soonest.
   function meet(riders) {
-    const key = [...state.closed].join('|');
-    if (!graph || graphFor !== key) { graph = net(new Set(state.closed)); graphFor = key; }
+    const key = [...state.closed, '/', ...(state.closedRuns || [])].join('|');
+    if (!graph || graphFor !== key) { graph = net(new Set(state.closed), new Set(state.closedRuns || [])); graphFor = key; }
     const g = graph, spreads = riders.map(r => g.spread(r.p));
     const places = g.stations.map(s => ({id: s.id, p: s.p, name: `the ${s.end} of the ${s.lift.name} ${s.lift.kind.toLowerCase()}`, stays: -1, extra: 0}));
     riders.forEach((r, k) => { // or everyone comes to one rider, if that rider is on a run
@@ -116,9 +116,9 @@ export function start(api) {
 
   // ---- talking to the site ----------------------------------------------------
   function use(next) {
-    const before = (state.closed || []).join('|');
+    const mark = s => [...(s.closed || []), '/', ...(s.closedRuns || [])].join('|'), before = mark(state);
     state = next;
-    if ((state.closed || []).join('|') !== before) { setClosed(state.closed || []); if (way) showWay(way.to, false); }
+    if (mark(state) !== before) { setClosed(state.closed || [], state.closedRuns || []); if (way) showWay(way.to, false); }
     draw(); pins();
     if (shown && state.pings && !state.pings.some(p => `p${p.id}` === shown) && !way) { shown = ''; }
   }
@@ -230,7 +230,7 @@ export function start(api) {
     panel.innerHTML = `<p class="map-run-tag map-way-tag">Meet up</p><h2>Meet ${esc(names)} at ${esc(found.name)}</h2>
      <p class="map-spot-holder">If you all set off now you could be together in ${mins(found.secs)}, around <strong>${at}</strong>.</p>
      ${found.riders.map((r, k) => `<h3>${k ? esc(r.name) : 'Your way'} · ${r.steps.length ? mins(r.secs) : 'stays put'}</h3>${r.steps.length ? `<ol class="map-way">${r.steps.map(s => `<li>${esc(s)}</li>`).join('')}<li>Meet at ${esc(found.name)}</li></ol>` : `<p class="map-crew-small">${k ? `${esc(r.name)} waits` : 'You wait'} there.</p>`}`).join('')}
-     <p class="map-crew-small">Times are rough guesses: steady riding and about 4 minutes of queue at each lift. Runs can be closed too, so follow the resort's signs.</p>${shut}
+     <p class="map-crew-small">Times are rough guesses: steady riding and about 4 minutes of queue at each lift. Runs the resort marks closed are left out where there is another way. Follow the resort's signs.</p>${shut}
      <p class="map-crew-acts"><button type="button" class="exp-button exp-button-quiet" data-act="clear">Clear the route</button></p>`;
     panel.querySelector('[data-act=clear]').addEventListener('click', () => { way = null; view()?.route(null); pins(); panel.hidden = true; say(''); });
     view()?.route(found.riders[0].legs.length ? found.riders[0].legs : found.riders.flatMap(r => r.legs));

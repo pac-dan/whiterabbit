@@ -1,4 +1,4 @@
-"""The frame round the map (Dan, 12 Dec 2026): a short opening so the map is first, what it does as rows,
+"""The frame round the map (Dan, 12 Dec 2026): the map is the first thing on the page, what it does as rows,
 and the shared close. The map's own parts (built in another chat) must all still be there."""
 import re
 
@@ -31,12 +31,12 @@ def test_every_part_of_the_map_is_still_on_the_page(main):
     assert len(re.findall(r'<button type="button" data-run="[^"]+"', main)) >= 16
 
 
-def test_the_opening_is_short_and_the_map_comes_straight_after(main):
+def test_the_map_is_the_first_thing_on_the_page(main):
+    # Dan, 12 Dec 2026 (PR 34): no heading or intro above the map. The page keeps one h1 for search, out of sight.
     head = main[:main.index('id="mountain-map"')]
-    assert titles(head) == [WORDS['title']] and '<p class="look-label">The map</p>' in head
-    assert '<h1 class="pg-state">' in head, 'the title is statement size here so the map fits the first screen'
+    assert titles(head) == ['Bansko mountain map'] and '<h1 class="map-h1">' in head
+    assert 'look-label' not in head and 'pg-map-head' not in main
     assert 'ap-intro' not in main and 'plain English' not in main
-    assert len(words(head).split()) <= 30
 
 
 def test_what_it_does_is_three_rows_that_go_back_to_the_map(main):
@@ -47,13 +47,13 @@ def test_what_it_does_is_three_rows_that_go_back_to_the_map(main):
 
 
 def test_headings_in_order(main):
-    assert titles(main) == [WORDS['title'], 'All runs', WORDS['does']['title'], EXPERIENCE['finale']['headline']]
+    assert titles(main) == ['Bansko mountain map', 'All runs', WORDS['does']['title'], EXPERIENCE['finale']['headline']]
 
 
 def test_words_follow_the_method_and_claim_only_what_the_map_does(main):
     frame = main[:main.index('id="mountain-map"')] + main[main.index('id="map-does"'):]
     check_words(words(frame))
     check_lines([WORDS['does']['line'], *[r['line'] for r in WORDS['does']['rows']]])
-    assert WORDS['title'].startswith('Find') and WORDS['does']['title'].startswith('Meet')
+    assert WORDS['does']['title'].startswith('Meet')
     # The safety note and the 30 minutes are the map's own words; the frame must not contradict them.
     assert 'It is not for navigation or safety.' in main and 'for 30 minutes' in words(main)

@@ -206,8 +206,6 @@ EXPERIENCE = {
     },
     # The words round the map on /map. DRAFT wording. Each line says what the map already does (PRs 22 to 32).
     'map_page': {
-        'label': 'The map', 'title': 'Find the crew on the mountain.',
-        'facts': ['Every run by its number', 'Tap a run to see how hard it is', 'Drag to turn, pinch to zoom'],
         'runs_label': 'Run by run',
         'does': {'label': 'What it does', 'title': 'Meet up out there.',
                  'line': 'See where you are, find each other, and pin a clip where it happened.',

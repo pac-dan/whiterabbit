@@ -32,6 +32,28 @@ ENGLISH = {'Ски път': 'Ski Road', 'Старата писта': 'The Old Ru
            'Плато 1': 'Plateau 1', 'Плато 2': 'Plateau 2', 'Алберто Томба': 'Tomba', 'Banderitza': 'Banderitsa'}
 
 
+# The resort's own numbered list (banskoski.com, Lifts and ski slopes): number -> name and colour.
+# OpenStreetMap's names for these runs are mixed up (five runs carry "Shiligarnik 1"), so the resort's list wins.
+OFFICIAL = {'1': ('Kolarski', 'blue'), '2': ('Banderitsa', 'red'), '3': ('Plato 1', 'blue'), '4': ('Balkaniada', 'red'),
+            '4a': ('Link to Todorka', 'red'), '5': ('Shiligarnik 1', 'blue'), '5a': ('Link to Shiligarnik 2', 'blue'),
+            '6': ('Todorka', 'red'), '7': ('Stara pista', 'red'), '8': ('Ulen', 'red'), '9': ('Tomba', 'black'),
+            '9a': ("Tomba's sleeve", 'black'), '10': ('Shiligarnik 2', 'blue'), '11': ('Plato 2', 'red'),
+            '12': ('Strazhite', 'red'), '15': ('Chalin Valog 2', 'red'), '16': ('Chalin Valog 1', 'red'),
+            '17': ('Ski road 1', 'green'), '18': ('Ski road 2', 'green')}
+# OpenStreetMap still uses the old numbers for the two ski roads (1a and part of 2), and leaves some of the road unnumbered.
+OLD_REF = {'1a': '17'}
+WAY_REF = {945029795: '17', 605934726: '17', 605934727: '17', 945029796: '17', 472694162: '17', 28007931: '18'}
+RUN_LIFT = {'12': 'Shiligarnik', '17': '', '18': ''}
+# Lift names spelt the way the resort spells them.
+LIFT_NAME = {'Banderitza 1': 'Banderitsa 1', 'Banderitza 2': 'Banderitsa 2', 'Chalin valog': 'Chalin Valog',
+             'Stare kotva': 'Stara kotva', 'Lift Chalin': 'Vlek Chalin', 'Panica A': 'Panitsa A', 'Panica B': 'Panitsa B',
+             'Panica C': 'Panitsa C', 'Panica D': 'Panitsa D', 'Banderischka Polyana': 'Banderishka Polyana',
+             'Bansko-Chalin Valog': 'Bansko to Chalin Valog', 'Chalin Valog-Bunderishka Polyana': 'Chalin Valog to Banderishka Polyana'}
+# Seats, from the resort's lift table.
+SEATS = {'Kolarski': 6, 'Todorka': 6, 'Mosta': 4, 'Banderitsa 1': 4, 'Banderitsa 2': 4, 'Shiligarnik': 4, 'Chalin Valog': 4,
+         'Plato': 4, 'Tsarna Mogila': 2}
+
+
 def latin(text):
     out = ''.join(CYRILLIC.get(ch.lower(), ch) if ch.lower() in CYRILLIC else ch for ch in text)
     return ' '.join(word[:1].upper() + word[1:] for word in out.split())
@@ -95,6 +117,7 @@ def build(source):
         if len(pts) < 2:
             continue
         ref = (tags.get('piste:ref') or tags.get('ref') or '').replace('а', 'a').strip()
+        ref = WAY_REF.get(way['id']) or OLD_REF.get(ref, ref)
         part = {'colour': COLOUR.get(tags.get('piste:difficulty'), 'blue'), 'pts': pts}
         if not ref:
             links.append(part)
@@ -111,8 +134,9 @@ def build(source):
             continue
         pts = [point(g) for g in way['geometry']]
         ends = sorted((pts[0], pts[-1]), key=lambda p: heights.at(*p))
-        lifts.append({'name': tags.get('name:en') or latin(tags.get('name', '')) or LIFT_KIND[tags['aerialway']],
-                      'kind': LIFT_KIND[tags['aerialway']], 'pts': pts,
+        name = tags.get('name:en') or latin(tags.get('name', '')) or LIFT_KIND[tags['aerialway']]
+        name = LIFT_NAME.get(name, name)
+        lifts.append({'name': name, 'kind': LIFT_KIND[tags['aerialway']], 'seats': SEATS.get(name, 0), 'pts': pts,
                       'bottom': ends[0], 'top': ends[1],
                       'bottomM': round(heights.at(*ends[0])), 'topM': round(heights.at(*ends[1]))})
 
@@ -132,11 +156,21 @@ def build(source):
             by_colour[part['colour']] = by_colour.get(part['colour'], 0) + sum(
                 metres(a, b) for a, b in zip(part['pts'], part['pts'][1:]))
         colour = max(by_colour, key=by_colour.get)
+        name = ' / '.join(run['names'][:2]) or 'Run'
+        if ref in OFFICIAL:
+            name, official = OFFICIAL[ref]
+            if official != colour:      # the resort's colour wins: the main stretch takes it, easier run-outs keep theirs
+                for part in run['parts']:
+                    if part['colour'] == colour or RANK.index(part['colour']) > RANK.index(official):
+                        part['colour'] = official
+                by_colour = {part['colour']: 1 for part in run['parts']}
+                colour = official
         hardest = max(by_colour, key=RANK.index)
         near = sorted((metres(lift['top'], top), lift['name']) for lift in lifts if lift['kind'] in ('Gondola', 'Chairlift'))
-        out.append({'ref': ref, 'name': ' / '.join(run['names'][:2]) or 'Run', 'colour': colour, 'hardest': hardest,
+        lift = RUN_LIFT[ref] if ref in RUN_LIFT else near[0][1] if near and near[0][0] < 450 else ''
+        out.append({'ref': ref, 'name': name, 'colour': colour, 'hardest': hardest,
                     'lengthM': round(length / 10) * 10, 'topM': round(heights.at(*top)), 'bottomM': round(heights.at(*bottom)),
-                    'top': top, 'lift': near[0][1] if near and near[0][0] < 450 else '',
+                    'top': top, 'lift': lift,
                     'parts': run['parts']})
     return {'bbox': heights.meta['bbox'], 'runs': out, 'links': links, 'lifts': lifts,
             'credit': 'Runs and lifts: (c) OpenStreetMap contributors (ODbL).'}
