@@ -371,6 +371,8 @@ function build() {
   // ---- camera ---------------------------------------------------------------
   const centre = new T.Vector3(); runs.forEach(r => centre.add(r.anchor)); centre.divideScalar(runs.length);
   const HOME = {az: -2.25, pol: 1.08, goalDist: 62 * Math.max(1, .95 * stage.clientHeight / stage.clientWidth)}; // tall screens stand further back
+  const soft = (x, z) => { let sum = groundY(x, z) * 2; for (let i = 0; i < 6; i++) sum += groundY(x + 2.2 * Math.cos(i * 1.0472), z + 2.2 * Math.sin(i * 1.0472)); return sum / 8; }; // the ground with the bumps ironed out
+  const mid = {target: centre.clone(), az: HOME.az, pol: HOME.pol, dist: 0, floor: 0};   // a half-way step between where we are heading and what is on screen: two soft steps hide a shaky hand
   const cam = {...HOME, azNow: HOME.az, polNow: HOME.pol, dist: HOME.goalDist * 1.5, target: centre.clone(), goal: centre.clone()}; // az, pol, goal, goalDist are where we are heading; the rest eases there
   const dotMeshes = {}, glow = new T.Mesh(new T.RingGeometry(.6, .95, 28), new T.MeshBasicMaterial({color: 0xff9d1c, transparent: true, side: T.DoubleSide, depthTest: false}));
   glow.rotation.x = -Math.PI / 2; glow.visible = false; glow.renderOrder = 4; scene.add(glow);
@@ -396,7 +398,10 @@ function build() {
   // Grab and drag: sideways turns the map, up and down moves you up and down the mountain. Two fingers: drag moves the map, pinch zooms,
   // twist turns. Two quick taps fly in. With a mouse: right-drag (or Shift and drag) moves the map.
   const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null, speed = null, glide = null;
-  const drag = (dx, dy, free) => { if (free) slide(dx, dy); else { cam.az -= dx * .006; slide(0, dy); } };
+  const TURN = .0045, MOVE = .75;   // how far a pixel of drag turns the map, and how hard an up-or-down drag pulls it along
+  const drag = (dx, dy, free) => { if (free) slide(dx, dy); else { cam.az -= dx * TURN; slide(0, dy * MOVE); } };
+  const step01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  let lean = null, grip = null;     // which way this drag is mostly going; and what two fingers have done so far
   const el = renderer.domElement; el.style.touchAction = 'none';
   function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
     const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
@@ -408,26 +413,38 @@ function build() {
   // A drag that starts on a run number, a name or a pin still moves the map; a plain tap on it still opens it.
   let held = null;
   badges.addEventListener('pointerdown', e => { held = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
-  badges.addEventListener('pointermove', e => {
+  document.addEventListener('pointermove', e => {   // on the page, not the badge: a quick drag leaves the badge before it can tell us
     if (held?.id !== e.pointerId || Math.hypot(e.clientX - held.x, e.clientY - held.y) < 8) return;
-    held = null; pointers.set(e.pointerId, [e.clientX, e.clientY]); moved = 8; pinch = 0; twist = null; speed = glide = null;
+    pointers.set(e.pointerId, [held.x, held.y]); held = null; moved = 8; pinch = 0; twist = null; speed = glide = null; lean = {x: 0, y: 0};
     try { el.setPointerCapture(e.pointerId); } catch { pointers.delete(e.pointerId); }
-  });
-  for (const kind of ['pointerup', 'pointercancel']) badges.addEventListener(kind, () => { held = null; });
-  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; speed = glide = null; el.setPointerCapture(e.pointerId); });
+  }, true);
+  for (const kind of ['pointerup', 'pointercancel']) document.addEventListener(kind, () => { held = null; }, true);
+  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; speed = glide = null; lean = {x: 0, y: 0}; el.setPointerCapture(e.pointerId); });
   el.addEventListener('pointermove', e => {
     const was = pointers.get(e.pointerId); if (!was) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
       const free = e.buttons === 2 || e.shiftKey, ms = Math.max(4, e.timeStamp - (speed?.t ?? e.timeStamp - 16));
-      drag(dx, dy, free);
-      speed = {x: (speed?.x || 0) * .5 + dx / ms * .5, y: (speed?.y || 0) * .5 + dy / ms * .5, t: e.timeStamp, free};
+      // A drag that is mostly sideways only turns, one that is mostly up-and-down only moves, and a slanted one does both.
+      // So a shaky hand going up the mountain does not also wobble the map round.
+      lean = lean || {x: 0, y: 0}; lean.x = lean.x * .92 + dx; lean.y = lean.y * .92 + dy;   // shake cancels itself out here, the real direction adds up
+      const lx = Math.abs(lean.x), ly = Math.abs(lean.y), all = lx + ly, wx = free ? 1 : all < 4 ? 0 : step01(.28, .5, lx / all), wy = free ? 1 : all < 4 ? 0 : step01(.28, .5, ly / all);
+      drag(dx * wx, dy * wy, free);
+      speed = {x: (speed?.x || 0) * .7 + dx * wx / ms * .3, y: (speed?.y || 0) * .7 + dy * wy / ms * .3, t: e.timeStamp, free};
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
       const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
-      if (pinch) cam.goalDist = near(cam.goalDist * pinch / d);
-      if (twist !== null) { let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI; cam.az -= turn; }
+      // Two fingers always move the map. They only zoom once they have clearly spread or closed, and only turn once they have
+      // clearly twisted, so fingers that are just resting do not make the map twitch.
+      if (!pinch) grip = {d, turned: 0, zoom: false, turn: false};
+      else {
+        if (!grip.zoom && Math.abs(d / grip.d - 1) > .06) grip.zoom = true;
+        if (grip.zoom) cam.goalDist = near(cam.goalDist * pinch / d);
+        let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI;
+        grip.turned += turn; if (!grip.turn && Math.abs(grip.turned) * d / 2 > 16) grip.turn = true;
+        if (grip.turn) cam.az -= turn;
+      }
       slide(dx / 2, dy / 2);                    // both fingers dragging the same way moves the map; a pinch cancels itself out
       pinch = d; twist = angle; moved = 99; speed = null;
     }
@@ -436,7 +453,7 @@ function build() {
   const lift = e => {
     pointers.delete(e.pointerId); pinch = 0; twist = null;
     // Let go while moving and the map glides on a little, then settles.
-    if (!still && !pointers.size && speed && moved >= 7 && e.timeStamp - speed.t < 80 && Math.hypot(speed.x, speed.y) > .12) glide = {x: Math.max(-2, Math.min(2, speed.x * .7)), y: Math.max(-2, Math.min(2, speed.y * .7)), free: speed.free};
+    if (!still && !pointers.size && speed && moved >= 7 && e.timeStamp - speed.t < 110 && Math.hypot(speed.x, speed.y) > .3) glide = {x: Math.max(-.8, Math.min(.8, speed.x * .45)), y: Math.max(-.8, Math.min(.8, speed.y * .45)), free: speed.free};
     speed = null;
     if (moved >= 7 || e.type !== 'pointerup' || e.button === 2) return;
     const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
@@ -454,7 +471,7 @@ function build() {
   $('map-in').addEventListener('click', () => zoom(.62)); $('map-out').addEventListener('click', () => zoom(1.6));
   $('map-left')?.addEventListener('click', () => turn(-.5)); $('map-right')?.addEventListener('click', () => turn(.5));
   $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; });
-  $('map-reset').addEventListener('click', () => { glide = null; Object.assign(cam, HOME); cam.azNow = HOME.az + Math.atan2(Math.sin(cam.azNow - HOME.az), Math.cos(cam.azNow - HOME.az)); cam.goal.copy(centre); dirty = true; }); // turn back the short way
+  $('map-reset').addEventListener('click', () => { glide = null; Object.assign(cam, HOME); cam.azNow = HOME.az + Math.atan2(Math.sin(cam.azNow - HOME.az), Math.cos(cam.azNow - HOME.az)); mid.az = cam.azNow; cam.goal.copy(centre); dirty = true; }); // turn back the short way
   const fullBtn = $('map-full');
   function setFull(on) { stage.classList.toggle('is-full', on); document.documentElement.classList.toggle('map-is-full', on); if (fullBtn) { fullBtn.textContent = on ? 'Close' : 'Full'; fullBtn.setAttribute('aria-pressed', String(on)); } size(); }
   fullBtn?.addEventListener('click', () => setFull(!full()));
@@ -494,28 +511,38 @@ function build() {
     dirty = true;
   }
 
-  const v = new T.Vector3(), start = performance.now();
+  const v = new T.Vector3(), start = performance.now(); let frames = 0;
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible) return;
-    const moving = Boolean(glide) || cam.target.distanceTo(cam.goal) > .02 || Math.abs(cam.dist - cam.goalDist) > .05 || Math.abs(cam.az - cam.azNow) > .002 || Math.abs(cam.pol - cam.polNow) > .002;
+    const moving = Boolean(glide) || Math.hypot(cam.target.x - cam.goal.x, cam.target.z - cam.goal.z) > .02 || Math.abs(cam.dist - cam.goalDist) > .05 || Math.abs(cam.az - cam.azNow) > .0015 || Math.abs(cam.pol - cam.polNow) > .0015 || Math.abs(soft(cam.target.x, cam.target.z) - cam.target.y) > .02;
     if (still && !dirty && !moving) return;
     if (!still && now - last < (moving || pointers.size ? 12 : 30)) return; // every picture while the map moves; about 30 a second at rest, easy on batteries
     const dt = Math.min(.06, Math.max(.001, (now - last) / 1000));
     last = now; dirty = false;
     time.value = still ? 0 : (now - start) / 1000;
     if (glide) { drag(glide.x * dt * 1000, glide.y * dt * 1000, glide.free); const fade = Math.exp(-dt * 6.5); glide.x *= fade; glide.y *= fade; if (Math.hypot(glide.x, glide.y) < .02) glide = null; }
-    const ease = still ? 1 : 1 - Math.exp(-dt * (pointers.size || glide ? 20 : 5.5));   // tight under your finger, soft when it flies on its own
-    cam.target.lerp(cam.goal, ease); cam.dist += (cam.goalDist - cam.dist) * ease; cam.azNow += (cam.az - cam.azNow) * ease; cam.polNow += (cam.pol - cam.polNow) * ease;
+    const ease = still ? 1 : 1 - Math.exp(-dt * (pointers.size || glide ? 17 : 9));   // close under your finger, softer when it flies on its own
+    if (!mid.dist) mid.dist = cam.dist;
+    const high = cam.target.y;
+    mid.target.lerp(cam.goal, ease); mid.dist += (cam.goalDist - mid.dist) * ease; mid.az += (cam.az - mid.az) * ease; mid.pol += (cam.pol - mid.pol) * ease;
+    cam.target.lerp(mid.target, ease); cam.dist += (mid.dist - cam.dist) * ease; cam.azNow += (mid.az - cam.azNow) * ease; cam.polNow += (mid.pol - cam.polNow) * ease;
+    cam.target.y = still ? soft(cam.target.x, cam.target.z) : high + (soft(cam.target.x, cam.target.z) - high) * (1 - Math.exp(-dt * 3.5));   // the height we look at follows the ground slowly, so ridges do not bounce the view
     camera.position.set(cam.target.x + cam.dist * Math.sin(cam.polNow) * Math.sin(cam.azNow), cam.target.y + cam.dist * Math.cos(cam.polNow), cam.target.z + cam.dist * Math.sin(cam.polNow) * Math.cos(cam.azNow));
-    if (Math.abs(camera.position.x) < W / 2 && Math.abs(camera.position.z) < H / 2) camera.position.y = Math.max(camera.position.y, groundY(camera.position.x, camera.position.z) + .8); // never under the snow
+    if (Math.abs(camera.position.x) < W / 2 && Math.abs(camera.position.z) < H / 2) {   // never under the snow: rise early and gently over what is around us, with a hard stop as the last resort
+      const ex = camera.position.x, ez = camera.position.z; let top = groundY(ex, ez);
+      for (let i = 0; i < 6; i++) top = Math.max(top, groundY(ex + 1.6 * Math.cos(i * 1.0472), ez + 1.6 * Math.sin(i * 1.0472)));
+      const want = top + 1.1; mid.floor = still || !mid.floor ? want : mid.floor + (want - mid.floor) * (1 - Math.exp(-dt * (want > mid.floor ? 7 : 2.5)));
+      const lowest = Math.max(mid.floor, groundY(ex, ez) + .35), under = lowest - camera.position.y;
+      if (under > -1.5) camera.position.y += under > 0 ? under + .75 * .5 : Math.pow((under + 1.5) / 1.5, 2) * .375;   // blends in over the last stretch instead of a sudden push
+    }
     camera.lookAt(cam.target);
     const far = cam.dist > 42; if (far !== wide[0]?.visible) { wide.forEach(m => { m.visible = far; }); thin.forEach(m => { m.visible = !far; }); }
     if (!still) ride(time.value);
     const beat = 1 + .35 * Math.sin(now / 320);
     if (glow.visible) { glow.scale.setScalar(beat * 1.6); glow.material.opacity = .9 - .4 * Math.sin(now / 320); }
     for (const m of Object.values(dotMeshes)) m.ring.scale.setScalar(beat);
-    renderer.render(scene, camera);
+    renderer.render(scene, camera); frames++;
     const w = stage.clientWidth, h = stage.clientHeight;
     const put = (node, at) => { v.copy(at).project(camera); const on = v.z < 1 && Math.abs(v.x) < 1.02 && Math.abs(v.y) < 1.02; node.style.display = on ? '' : 'none'; if (on) node.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px) translate(-50%,-50%)`; return on ? [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h] : null; };
     const taken = fixed.slice();
@@ -561,7 +588,7 @@ function build() {
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
-    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), gliding: Boolean(glide), dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
