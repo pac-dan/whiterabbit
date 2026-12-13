@@ -10,14 +10,20 @@ from app import db, limiter, csrf
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from app.utils.clock import utc_now
-from app.utils.faq import FAQ_ENTRIES
-from app.utils.seo import business_data, faq_data, offers_data
+from app.utils.faq import FAQ_ENTRIES, faq_for
+from app.utils.seo import business_data, faq_data, offers_data, site_root
 import re
 import hashlib
 
 main_bp = Blueprint('main', __name__)
 
 STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
+
+
+def _staff():
+    """True for a signed-in, active admin. Adding anything to the map is staff only (Dan, 13 Dec 2026)."""
+    from flask_login import current_user
+    return bool(current_user.is_authenticated and current_user.is_admin and current_user.is_active)
 
 
 @main_bp.route('/s/', defaults={'code': ''})
@@ -195,12 +201,16 @@ def ride_with_us():
     name = request.form.get('name', '').strip()
     email = request.form.get('email', '').strip().lower()
     when = request.form.get('when', '').strip()
+    phone = request.form.get('phone', '').strip()
+    riders = request.form.get('riders', '').strip()
     back = lambda sent: url_for('main.index', sent=sent) + '#ride'
-    if not (2 <= len(name) <= 100 and len(email) <= 120 and len(when) <= 300
+    if not (2 <= len(name) <= 100 and len(email) <= 120 and len(when) <= 300 and len(phone) <= 30
+            and (not riders or (riders.isdigit() and 1 <= int(riders) <= 30))
             and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)):
         return redirect(back('no'))
     db.session.add(Inquiry(name=name, email=email, subject='Ride with us',
-                           message=f'In Bansko: {when or "not said"}'))
+                           message=f'In Bansko: {when or "not said"}. Phone or WhatsApp: {phone or "not given"}. '
+                                   f'How many: {riders or "not said"}.'))
     if request.form.get('news') == 'yes':
         row = Newsletter.query.filter_by(email=email).first()
         if row:
@@ -228,24 +238,33 @@ def mountain_map():
               'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
     spots = [s.public() for s in MapSpot.live()]
     config['spots'] = spots
-    config['claim'] = url_for('main.claim_spot', spot_id=0)
-    if request.args.get('pick'):
+    staff = _staff()  # visitors look; only staff add a clip, challenge for a spot or pick a new one
+    if staff:
+        config['claim'] = url_for('main.claim_spot', spot_id=0)
+    if staff and request.args.get('pick'):
         config['pick'] = url_for('admin.spots')
     from app.services import lift_status
     config['closed'] = lift_status.closed_names()
     config['closedRuns'] = lift_status.closed_runs()
     config['resortRead'] = bool(lift_status.checked_at())
-    config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
+    if staff:
+        config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
     config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-6'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT')}
-    return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
-                           spots=spots, credit=data.map_data()['credit'])
+    response = current_app.make_response(render_template(
+        'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
+        spots=spots, credit=data.map_data()['credit'], staff=staff))
+    if staff:
+        response.headers['Cache-Control'] = 'private, no-store'  # the staff view is never kept by a shared cache
+    return response
 
 
 @main_bp.route('/map/spots/<int:spot_id>/claim', methods=['POST'])
 @limiter.limit('5 per hour')
 def claim_spot(spot_id):
-    """A rider says they have a better clip for a spot. Saved as an enquiry; staff decide."""
+    """Staff log a rider's challenge for a spot. Saved as an enquiry. Signed-in admins only."""
+    if not _staff():
+        abort(403)
     from app.models.inquiry import Inquiry
     from app.models.map_spot import MapSpot
     spot = db.session.get(MapSpot, spot_id)
@@ -267,7 +286,9 @@ def claim_spot(spot_id):
 @main_bp.route('/map/clips', methods=['POST'])
 @limiter.limit('8 per hour')
 def offer_clip():
-    """A rider sends a clip and the place it happened. Staff decide if it goes on the map."""
+    """Staff add a clip and the place it happened; it still waits for a yes in admin. Signed-in admins only."""
+    if not _staff():
+        return jsonify({'error': 'Only the crew can add a clip. Write to us and we will add yours.'}), 403
     from app.models.map_spot import SpotOffer
     from app.services import mountain_map as data
     from app.services.guest_films import youtube_id
@@ -396,8 +417,9 @@ def my_films_out():
 @main_bp.route('/faq')
 def faq():
     """FAQ page"""
-    return render_template('faq.html', faq_entries=FAQ_ENTRIES,
-                           structured_data=[faq_data(FAQ_ENTRIES)])
+    entries = faq_for(current_app.config.get('PRICES_ON_REQUEST'))
+    return render_template('faq.html', faq_entries=entries,
+                           structured_data=[faq_data(entries)])
 
 
 @main_bp.route('/is-this-a-snowboard-tour')
@@ -419,7 +441,7 @@ def service_page():
     """The service page (GAPS.md G-18): what we do, the packages, the booking steps."""
     from app.utils.seo import priced_packages
     active = Package.get_active_packages()
-    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in FAQ_ENTRIES if e['question'] == q]
+    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in faq_for(current_app.config.get('PRICES_ON_REQUEST')) if e['question'] == q]
     return render_template('service.html', packages=priced_packages(active), faq_entries=entries,
                            structured_data=[offers_data(active)])
 
@@ -566,10 +588,15 @@ def api_videos():
 def api_packages():
     """API endpoint to get all active packages"""
     packages = Package.get_active_packages()
+    rows = [pkg.to_dict() for pkg in packages]
+    if current_app.config.get('PRICES_ON_REQUEST'):
+        # The pages say "Price on request"; this address must not give the number away either.
+        for row in rows:
+            row['price'] = None
 
     return jsonify({
         'success': True,
-        'packages': [pkg.to_dict() for pkg in packages]
+        'packages': rows
     })
 
 
@@ -599,6 +626,15 @@ def like_video(video_id):
     })
 
 
+def _back_to_their_page():
+    """Where the visitor was when they used a footer form: their own page on this site, never another site."""
+    from urllib.parse import urlsplit
+    ref = urlsplit(request.referrer or '')
+    if ref.netloc == request.host and ref.path.startswith('/') and not ref.path.startswith('//'):
+        return ref.path
+    return url_for('main.index')
+
+
 @main_bp.route('/newsletter/subscribe', methods=['POST'])
 @limiter.limit("5 per hour")
 def newsletter_subscribe():
@@ -609,7 +645,7 @@ def newsletter_subscribe():
     email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
     if not email or len(email) > 120 or not re.fullmatch(email_regex, email):
         flash('Please enter a valid email address.', 'danger')
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
     
     try:
         # Check if already subscribed
@@ -639,24 +675,24 @@ def newsletter_subscribe():
                     subject='Welcome to Momentum Crew!',
                     template='onboarding_welcome',
                     email=email,
-                    base_url=base_url or 'https://white-rabbit-zeta.vercel.app',
+                    base_url=base_url or site_root(),
                 )
             except Exception as e:
                 current_app.logger.error(f'Newsletter welcome email error: {str(e)}')
             
             flash('Thanks for subscribing! Your email has been added to our list.', 'success')
         
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
         
     except IntegrityError:
         db.session.rollback()
         flash('You are already subscribed!', 'info')
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f'Newsletter subscription error: {str(e)}')
         flash('An error occurred. Please try again later.', 'danger')
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
 
 
 # ============== WAIVER ROUTES ==============
@@ -878,21 +914,21 @@ def health_check():
     Returns JSON with status of critical services
     """
     from app import db
-    import sys
     
     health_status = {
         'status': 'healthy',
         'services': {},
         'version': '1.0.0',
-        'python_version': f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     }
     
     # Check database connectivity
     try:
         db.session.execute(db.text('SELECT 1'))
         health_status['services']['database'] = 'ok'
-    except Exception as e:
-        health_status['services']['database'] = f'error: {str(e)}'
+    except Exception:
+        # The reason goes to the log, never to the public answer (it can name the database host).
+        current_app.logger.exception('Health check: database unreachable')
+        health_status['services']['database'] = 'error'
         health_status['status'] = 'unhealthy'
     
     # GAPS.md G-06: whether bookings survive a restart

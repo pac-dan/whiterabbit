@@ -64,8 +64,8 @@ def test_fixture_is_a_different_place_with_four_stops():
 
 def test_bansko_still_renders_seven(app):
     html = render(app, build_experience([], [], '/gallery', lambda i: f'/packages/{i}'))
-    assert len(articles(html)) == 4
-    assert len(markers(html)) == 4
+    assert len(articles(html)) == 5
+    assert len(markers(html)) == 5
 
 
 def test_other_place_renders_four_cards_and_four_markers(app):

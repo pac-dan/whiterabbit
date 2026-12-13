@@ -2,10 +2,10 @@ import * as T from '../../vendor/three.module.min.js?v=bansko-video-2';
 export function createPortal(scene,path,slots,data) {
 const group=new T.Group();group.position.copy(path.at(.91,16));scene.add(group);let handle=null,loading=false;
 const direction=path.at(.97).sub(path.at(.86)).normalize();group.quaternion.setFromUnitVectors(new T.Vector3(0,0,-1),direction);
-const material=new T.MeshBasicMaterial({color:'#40ddff',transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false});
+const material=new T.MeshBasicMaterial({color:'#ffb39f',transparent:true,opacity:.18,side:T.DoubleSide,depthWrite:false});
 const rings=[];
 for(let i=0;i<9;i++){const m=new T.Mesh(new T.TorusGeometry(12,.12,5,64),material);m.position.z=-i*5;rings.push(m);group.add(m);}
-const face=new T.Mesh(new T.PlaneGeometry(22,28),new T.MeshBasicMaterial({color:'#102843',transparent:true,opacity:.7,side:T.DoubleSide}));face.position.z=-43;group.add(face);
+const face=new T.Mesh(new T.PlaneGeometry(22,28),new T.MeshBasicMaterial({color:'#37194a',transparent:true,opacity:.7,side:T.DoubleSide}));face.position.z=-43;group.add(face);
 const geometry=new T.BufferGeometry(),positions=new Float32Array(1200*3),targets=new Float32Array(1200*3);
 for(let i=0;i<1200;i++){const a=i*2.399963,r=11.5+Math.sin(i*17.3)*.65,z=-(i%9)*5;positions.set([Math.cos(a)*r,Math.sin(a)*r,z],i*3);const t=i/1199;targets.set([Math.cos(a+t*10)*(8+5*t),Math.sin(a+t*10)*(8+5*t),-t*55],i*3);}
 geometry.setAttribute('position',new T.BufferAttribute(positions,3));geometry.setAttribute('target',new T.BufferAttribute(targets,3));

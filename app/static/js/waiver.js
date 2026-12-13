@@ -49,7 +49,7 @@ document.addEventListener('DOMContentLoaded', function() {
         if (allValid) {
             submitBtn.disabled = false;
             submitBtn.classList.remove('bg-gray-400', 'cursor-not-allowed');
-            submitBtn.classList.add('bg-[#00D4FF]', 'hover:bg-[#00B8E6]', 'cursor-pointer');
+            submitBtn.classList.add('bg-[#ff9479]', 'hover:bg-[#ff886a]', 'cursor-pointer');
             if (formStatus) {
                 formStatus.innerHTML = '<i class="fas fa-check-circle mr-1 text-green-500"></i> Ready to sign';
                 formStatus.classList.remove('text-gray-500');
@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             submitBtn.disabled = true;
             submitBtn.classList.add('bg-gray-400', 'cursor-not-allowed');
-            submitBtn.classList.remove('bg-[#00D4FF]', 'hover:bg-[#00B8E6]', 'cursor-pointer');
+            submitBtn.classList.remove('bg-[#ff9479]', 'hover:bg-[#ff886a]', 'cursor-pointer');
             
             if (formStatus) {
                 if (!hasScrolledToBottom) {
@@ -91,7 +91,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 
                 if (scrollIndicator) {
                     scrollIndicator.innerHTML = '<p class="text-sm text-green-600 font-medium"><i class="fas fa-check-circle mr-2"></i>You have read the entire waiver</p>';
-                    scrollIndicator.classList.remove('bg-[#00D4FF]/10');
+                    scrollIndicator.classList.remove('bg-[#ff9479]/10');
                     scrollIndicator.classList.add('bg-green-50');
                 }
                 

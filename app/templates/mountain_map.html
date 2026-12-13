@@ -2,13 +2,18 @@
 {% block page_title %}Bansko Mountain Map: Runs, Lifts and Where You Are | Momentum Crew{% endblock %}
 {% block meta_description %}A 3D map of the Bansko ski runs and lifts in plain English. Tap a run to see how hard and how long it is, or tap Where am I to find yourself on the mountain.{% endblock %}
 {% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-9') }}">{% endblock %}
+{% from 'includes/public_macros.html' import closing with context %}
+{% block main_class %} pg-page pg-map{% endblock %}
+{# The map is the first thing on the page (PR 34). Under it: the run list, what the map does as rows, and the
+   shared closing. Everything inside #mountain-map is the map's own and is not restyled here. DRAFT wording. #}
 {% block page_content %}
+{% set words = experience_content.map_page %}
 <h1 class="map-h1">Bansko mountain map</h1>
 <section id="mountain-map" class="mountain-map" aria-label="Bansko mountain map">
  {% if spot %}<p class="map-spot" data-map-spot><strong>Crew spot today: Run {{ spot.run_ref }}.</strong> {{ spot.note or '' }}</p>{% endif %}
- <div class="map-actions"><button type="button" id="map-locate" class="exp-button">Where am I?</button><button type="button" id="map-crew-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-crew">Crew pings</button><button type="button" id="map-clip-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-clip-box">Add a clip</button><button type="button" id="map-share" class="exp-button exp-button-quiet" hidden>Send my spot to a friend</button></div>
+ <div class="map-actions"><button type="button" id="map-locate" class="exp-button">Where am I?</button><button type="button" id="map-crew-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-crew">Crew pings</button>{% if staff %}<button type="button" id="map-clip-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-clip-box">Add a clip</button>{% endif %}<button type="button" id="map-share" class="exp-button exp-button-quiet" hidden>Send my spot to a friend</button></div>
  <div id="map-crew" class="map-crew" hidden></div>
- <div id="map-clip-box" class="map-crew map-clip-box" hidden></div>
+ {% if staff %}<div id="map-clip-box" class="map-crew map-clip-box" hidden></div>{% endif %}
  <p id="map-where" class="map-where" role="status" aria-live="polite" hidden></p>
  <div id="map-stage" class="map-stage" tabindex="0" aria-label="3D map. Drag sideways to turn it, drag up or down to move along the mountain, pinch to zoom, tap twice to fly in.">
   <div id="map-badges" class="map-badges"></div>
@@ -21,11 +26,17 @@
  {% if spots %}<h2 class="map-list-title">Spots</h2>
  <p class="map-spots-intro">Places on the mountain that a rider holds with a clip. Tap one to watch it.</p>
  <ul class="map-list map-spot-list">{% for s in spots %}<li><button type="button" data-spot="{{ s.id }}" aria-pressed="false"><span class="map-run-tag map-spot-tag">Spot</span><span class="map-list-name">{{ s.name }}</span><span class="map-list-note">{{ s.clips[0].rider }}</span></button></li>{% endfor %}</ul>{% endif %}
- <template id="map-claim"><details class="map-claim"><summary>Think you own this spot?</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p>Send us your clip. If it beats this one, the spot is yours.</p><label>Your name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label><label>Your email<input name="email" type="email" required maxlength="120" autocomplete="email"></label><label>Link to your clip<input name="clip" type="url" required maxlength="300" placeholder="https://"></label><button class="exp-button">Send my clip</button></form></details></template>
- <h2 class="map-list-title">All runs</h2>
+ {% if staff %}<template id="map-claim"><details class="map-claim"><summary>Think you own this spot?</summary><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><p>Send us your clip. If it beats this one, the spot is yours.</p><label>Your name<input name="name" required minlength="2" maxlength="100" autocomplete="name"></label><label>Your email<input name="email" type="email" required maxlength="120" autocomplete="email"></label><label>Link to your clip<input name="clip" type="url" required maxlength="300" placeholder="https://"></label><button class="exp-button">Send my clip</button></form></details></template>{% endif %}
+ <p class="look-label pg-map-label">{{ words.runs_label }}</p><h2 class="map-list-title pg-title">All runs</h2>
  <ul class="map-list">{% for run in runs %}<li><button type="button" data-run="{{ run.ref }}" aria-pressed="false"><span class="map-run-tag map-{{ run.colour }}">{{ run.ref }}</span><span class="map-list-name">{{ run.name }}</span><span class="map-list-note">{{ run.level }} · {{ run.km }} km<span class="map-list-shut"{% if run.ref not in closed_runs %} hidden{% endif %}> · closed</span></span></button></li>{% endfor %}</ul>
  <p class="map-note">This map is for finding your way around with friends. It is not for navigation or safety. Follow the resort's signs, markers and ski patrol. Your location stays on your phone unless you press share or send a ping. A ping shows the place you pinged to riders who joined the crew map, for 30 minutes. {{ credit }} Forest, buildings and peaks are from OpenStreetMap too. Heights: Mapzen / AWS Terrain Tiles.</p>
 </section>
+<section class="pg-sec" id="map-does" aria-labelledby="map-does-title">
+ <div class="pg-in"><p class="look-label">{{ words.does.label }}</p><h2 id="map-does-title" class="pg-title" data-look-split>{{ words.does.title }}</h2><p class="pg-state">{{ words.does.line }}</p>
+  <ul class="pg-rows pg-rows-told" aria-label="{{ words.does.label }}">{% for row in words.does.rows %}<li><a class="pg-row" href="#mountain-map"><strong>{{ row.name }}</strong><span><em>{{ row.when }}</em>{{ row.line }}</span></a></li>{% endfor %}</ul>
+ </div>
+</section>
+{{ closing() }}
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
 {% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-10') }}"></script>{% endblock %}

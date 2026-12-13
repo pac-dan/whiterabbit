@@ -217,8 +217,9 @@ def test_label_replaces_hours_on_public_pages(app):
     assert 'Two days, about 3 hours each' in detail
     assert '6 HOURS' not in detail.upper().replace('ABOUT 3 HOURS', '')
     assert '3 hours' in _visible_text(client.get(f'/packages/{second.id}').get_data(as_text=True))
+    # The homepage sells nothing (Dan, 10 Dec 2026), so no package or its hours appear there.
     home = _visible_text(client.get('/').get_data(as_text=True))
-    assert 'Two days, about 3 hours each' in home
+    assert 'Two days, about 3 hours each' not in home
     assert '/ 6 hours' not in home
     # A feature with a comma stays one feature.
     assert 'One vertical cut, for your phone' in packages

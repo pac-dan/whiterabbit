@@ -38,7 +38,7 @@
 </form>
 {% else %}
 {% if offers %}<div class="workflow-panel"><h2>Clips riders sent in.</h2><p>Watch each one. Put it on the map as its own spot, give it to a spot that is already there, or say no. Nothing shows on the map until you choose.</p>
- {% for row in offers %}{% set o = row.offer %}<div class="offer-row" style="border-top:1px solid #2c3a52;padding:16px 0">
+ {% for row in offers %}{% set o = row.offer %}<div class="offer-row" style="border-top:1px solid #4f395e;padding:16px 0">
   <p><strong>{{ o.rider }}</strong>{% if o.trick %}: {{ o.trick }}{% endif %} ({{ o.email }}). <a class="ap-text-link" href="https://youtu.be/{{ o.youtube_id }}" target="_blank" rel="noopener">Watch the clip</a> · <a class="ap-text-link" href="{{ url_for('main.mountain_map', at='%.5f,%.5f'|format(o.lat, o.lon)) }}" target="_blank" rel="noopener">See the place on the map</a></p>
   <form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="offer_id" value="{{ o.id }}">
    <label>Name on the map<input name="name" maxlength="80" value="{{ o.title() }}"></label>

@@ -1,11 +1,11 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow with context %}
-{% block page_title %}Tell us what you think — Momentum Crew{% endblock %}
-{% block title %}Tell us what you think — Momentum Crew{% endblock %}
+{% block page_title %}Tell us what you think | Momentum Crew{% endblock %}
+{% block title %}Tell us what you think | Momentum Crew{% endblock %}
 {% block page_content %}
 <header class="ap-intro">
     <div>
-        {{ eyebrow('07','Shape what we make next') }}
+        {{ eyebrow('07','After your day') }}
         <h1>Tell us<br>what you think.</h1>
     </div>
     <p>Short, honest, anonymous if you want it. We read every one and reply when we can.</p>
@@ -26,19 +26,19 @@
                     <option value="{{ n }}"{% if current == n|string %} selected{% endif %}>{{ n }}</option>
                 {% endfor %}
             </select>
-            {% if errors.rating %}<p class="ap-form-note" role="alert" style="color:#B91C1C">{{ errors.rating }}</p>{% endif %}
+            {% if errors.rating %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.rating }}</p>{% endif %}
         </div>
 
         <div>
             <label for="feedback-text">What should we know?</label>
-            <textarea id="feedback-text" name="text" rows="6" minlength="10" maxlength="2000" required placeholder="What's working? What's missing? What would make this a hell-yes?">{{ values.text or '' }}</textarea>
-            {% if errors.text %}<p class="ap-form-note" role="alert" style="color:#B91C1C">{{ errors.text }}</p>{% endif %}
+            <textarea id="feedback-text" name="text" rows="6" minlength="10" maxlength="2000" required placeholder="What worked? What was missing?">{{ values.text or '' }}</textarea>
+            {% if errors.text %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.text }}</p>{% endif %}
         </div>
 
         <div>
-            <label for="feedback-email">Email (optional — only if you want a reply)</label>
+            <label for="feedback-email">Email (only if you want a reply)</label>
             <input id="feedback-email" name="email" type="email" autocomplete="email" maxlength="200" value="{{ values.email or '' }}">
-            {% if errors.email %}<p class="ap-form-note" role="alert" style="color:#B91C1C">{{ errors.email }}</p>{% endif %}
+            {% if errors.email %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.email }}</p>{% endif %}
         </div>
 
         <button class="exp-button" type="submit">Send feedback</button>
@@ -52,7 +52,7 @@
         </div>
         <div class="contact-line">
             <p class="ap-eyebrow">WHY WE ASK</p>
-            <p>We're small and still figuring out what Momentum Crew should become. Honest input shapes the next build cycle more than any analytics dashboard.</p>
+            <p>We are a small crew. What you tell us decides what we change next.</p>
         </div>
     </aside>
 </div>

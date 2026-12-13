@@ -5,8 +5,8 @@ const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const mix=(a,b,t)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(' ')})`;
 const NAVY=[5,8,22];
 // minutes since midnight -> sky top, sky bottom, far ridge
-const SKY=[[420,'#12254a','#f2a65a','#3b4d6f'],[540,'#1b4f9c','#ffd9a0','#4a6a96'],[720,'#17509f','#a9d3f0','#5c82ad'],
- [960,'#1a4c94','#bfdcf2','#587ba6'],[1080,'#2b2a63','#f39a6b','#4a4672'],[1170,'#131a40','#b4566b','#2c2c52'],[1290,'#060a1c','#152445','#101a33'],[1439,'#050816','#0e1a36','#0b1328']]
+const SKY=[[420,'#3d1c52','#ff7c5b','#6b4d7f'],[540,'#1b4f9c','#ffbeae','#815f76'],[720,'#17509f','#dcbdd2','#97728b'],
+ [960,'#1a4c94','#e4cddc','#916d85'],[1080,'#5a3970','#f39a6b','#66525f'],[1170,'#361c47','#b4566b','#4f395e'],[1290,'#170a1f','#3b1f4d','#2c1739'],[1439,'#120818','#2d163c','#21112d']]
  .map(([m,a,b,c])=>[m,hex(a),hex(b),hex(c)]);
 // When each part of the day starts; the last number is when the day ends.
 const TIMES=[450,600,780,1110,1290,1439];
@@ -39,7 +39,7 @@ export function createDay(section,allowed=()=>true){
   const dt=Math.min(.05,(time-last)/1000||0);last=time;const strength=Math.max(night,clamp((480-m)/60)*.5);
   ctx.clearRect(0,0,w,h);if(strength<.02)return;
   for(const k of flakes){k.y+=k.v*dt;k.s+=dt*.8;k.x+=Math.sin(k.s)*10*dt;if(k.y>h+4){k.y=-4;k.x=Math.random()*w;}
-   ctx.globalAlpha=strength*k.d*.85;ctx.fillStyle='#f4f8ff';ctx.beginPath();ctx.arc(k.x,k.y,k.r,0,6.283);ctx.fill();}
+   ctx.globalAlpha=strength*k.d*.85;ctx.fillStyle='#fcf7fa';ctx.beginPath();ctx.arc(k.x,k.y,k.r,0,6.283);ctx.fill();}
  }
  return {update,dispose(){observer.disconnect();enable(false);}};
 }

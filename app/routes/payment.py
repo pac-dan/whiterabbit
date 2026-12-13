@@ -19,6 +19,11 @@ import stripe
 payment_bp = Blueprint('payment', __name__)
 
 
+def _staff():
+    from flask_login import current_user
+    return bool(current_user.is_authenticated and current_user.is_admin and current_user.is_active)
+
+
 def _stripe():
     key = current_app.config.get('STRIPE_SECRET_KEY')
     if not key or not key.startswith(('sk_test_', 'sk_live_')):
@@ -49,7 +54,9 @@ def checkout(package):
     pkg = catalogue(package)
     if not pkg or pkg['price'] <= 0:
         abort(404)
-    if current_app.config.get('PRICES_ON_REQUEST'):  # prices are by enquiry for now
+    # Prices are by enquiry for now: the public is sent to the contact page. A signed-in admin can still
+    # start a card payment for a guest they have agreed a price with (Dan, 13 Dec 2026).
+    if current_app.config.get('PRICES_ON_REQUEST') and not _staff():
         return redirect(url_for('main.contact', subject='Price for a session'))
     order = None
     try:

@@ -200,7 +200,7 @@ def test_private_sitemap_lists_every_indexable_page_and_nothing_else(client, app
     assert r.status_code == 200 and r.mimetype == 'application/xml'
     locs = re.findall(r'<loc>([^<]*)</loc>', r.get_data(as_text=True))
     assert len(locs) == len(set(locs))
-    assert set(locs) == {SITE + path for path in seo_site + [SERVICE_PATH]}
+    assert set(locs) == {SITE + path for path in seo_site + [SERVICE_PATH, '/map']}  # the map is a menu page (13 Dec 2026)
     assert f'{SITE}/packages/{hidden.id}' not in locs
 
 

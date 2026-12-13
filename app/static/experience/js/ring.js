@@ -1,16 +1,16 @@
 import * as T from '../../vendor/three.module.min.js?v=bansko-video-2';
 export function createRing(scene,camera,path,slots,data) {
 const group=new T.Group();group.position.copy(path.shelf);scene.add(group);
-const floor=new T.Mesh(new T.CylinderGeometry(56,60,2,64),new T.MeshStandardMaterial({color:'#0a172a',metalness:.72,roughness:.24}));floor.position.y=-1;group.add(floor);
-const edge=new T.Mesh(new T.TorusGeometry(55,.07,4,96),new T.MeshBasicMaterial({color:'#276179',transparent:true,opacity:.4}));edge.rotation.x=Math.PI/2;edge.position.y=.05;group.add(edge);
+const floor=new T.Mesh(new T.CylinderGeometry(56,60,2,64),new T.MeshStandardMaterial({color:'#22102f',metalness:.72,roughness:.24}));floor.position.y=-1;group.add(floor);
+const edge=new T.Mesh(new T.TorusGeometry(55,.07,4,96),new T.MeshBasicMaterial({color:'#683987',transparent:true,opacity:.4}));edge.rotation.x=Math.PI/2;edge.position.y=.05;group.add(edge);
 const pivot=new T.Group();group.add(pivot);
 const cards=[],meshes=[],reflections=[];let ready=false,loading=false,active=0,hovered=false;
 const geometry=new T.PlaneGeometry(12,21);
 const maskCanvas=document.createElement('canvas');maskCanvas.width=128;maskCanvas.height=224;const ctx=maskCanvas.getContext('2d');ctx.fillStyle='black';ctx.fillRect(0,0,128,224);ctx.fillStyle='white';ctx.beginPath();ctx.roundRect(0,0,128,224,7);ctx.fill();const mask=new T.CanvasTexture(maskCanvas);
 for(let i=0;i<data.cards.length;i++) {
 const a=i/data.cards.length*Math.PI*2,card=new T.Group();card.position.set(Math.sin(a)*37,13,Math.cos(a)*37);card.rotation.y=a;
-const face=new T.Mesh(geometry,new T.MeshBasicMaterial({color:'#193248',alphaMap:mask,transparent:true,side:T.DoubleSide}));card.add(face);face.userData.index=i;meshes.push(face);
-const rim=new T.Mesh(new T.PlaneGeometry(14,23),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{color:{value:new T.Color(i%2?'#8b5cf6':'#00d4ff')},strength:{value:.5}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 color;uniform float strength;void main(){vec2 q=abs((v-.5)*vec2(14.,23.))-vec2(5.7,10.2);float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.35;float line=exp(-abs(d)*18.);float halo=exp(-abs(d)*2.3)*.22;gl_FragColor=vec4(color,(line+halo)*strength);}'}));rim.position.z=.025;card.add(rim);
+const face=new T.Mesh(geometry,new T.MeshBasicMaterial({color:'#3f2451',alphaMap:mask,transparent:true,side:T.DoubleSide}));card.add(face);face.userData.index=i;meshes.push(face);
+const rim=new T.Mesh(new T.PlaneGeometry(14,23),new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,uniforms:{color:{value:new T.Color(i%2?'#8b5cf6':'#ff9479')},strength:{value:.5}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;uniform vec3 color;uniform float strength;void main(){vec2 q=abs((v-.5)*vec2(14.,23.))-vec2(5.7,10.2);float d=length(max(q,0.))+min(max(q.x,q.y),0.)-.35;float line=exp(-abs(d)*18.);float halo=exp(-abs(d)*2.3)*.22;gl_FragColor=vec4(color,(line+halo)*strength);}'}));rim.position.z=.025;card.add(rim);
 const mirror=new T.Mesh(geometry,new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,uniforms:{map:{value:null},strength:{value:.2}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'uniform sampler2D map;uniform float strength;varying vec2 v;void main(){vec2 uv=vec2(v.x,1.-v.y);vec4 c=texture2D(map,uv);float edge=smoothstep(0.,.12,v.x)*smoothstep(0.,.12,1.-v.x);gl_FragColor=vec4(c.rgb,strength*(1.-v.y)*(1.-v.y)*edge);}'}));mirror.position.set(Math.sin(a)*48,.09,Math.cos(a)*48);mirror.rotation.set(-Math.PI/2,0,-a);reflections.push(mirror);pivot.add(mirror);
 cards.push({card,face,rim,angle:a,handle:null,prominence:0});pivot.add(card);
 }
