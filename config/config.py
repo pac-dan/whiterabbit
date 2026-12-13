@@ -10,9 +10,20 @@ if os.getenv('DATABASE_URL', '').startswith('postgres://'):
     os.environ['DATABASE_URL'] = os.environ['DATABASE_URL'].replace('postgres://', 'postgresql://', 1)
 
 
+def current_env():
+    """Which settings to run with: FLASK_ENV when it is set, production on the live Vercel deployment,
+    development everywhere else.
+
+    The host never had FLASK_ENV, so until 13 Dec 2026 the live site ran with the development settings:
+    debug on, no Secure flag on the sign-in cookie and no security headers. Vercel sets VERCEL_ENV itself,
+    so the live deployment can no longer be left in development mode by a forgotten setting.
+    """
+    return os.getenv('FLASK_ENV') or ('production' if os.getenv('VERCEL_ENV') == 'production' else 'development')
+
+
 def validate_production_secrets():
     """Validate that all required secrets are set in production and not placeholders"""
-    env = os.getenv('FLASK_ENV', 'development')
+    env = current_env()
     
     if env != 'production':
         return  # Only validate in production
@@ -226,8 +237,8 @@ config_dict = {
 
 
 def get_config():
-    """Get configuration based on FLASK_ENV"""
-    env = os.getenv('FLASK_ENV', 'development')
+    """Get configuration for current_env()"""
+    env = current_env()
     
     # Validate production secrets before returning config
     if env == 'production':

@@ -24,7 +24,8 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 logger.info("Starting Momentum Crew application...")
-logger.info(f"Environment: {os.getenv('FLASK_ENV', 'development')}")
+from config.config import current_env
+logger.info(f"Environment: {current_env()}")
 logger.info(f"Port: {os.getenv('PORT', '5000')}")
 
 from app import create_app
