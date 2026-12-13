@@ -58,7 +58,7 @@
     {% block core_css %}<link rel="stylesheet" href="/static/css/style.css?v=alpenglow-2">{% endblock %}
 
     {% block extra_css %}{% endblock %}
-    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-10') }}">{% endif %}
+    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-11') }}">{% endif %}
 </head>
 <body{% if experience or alpine_page %} class="experience-page{% if alpine_page %} alpine-page{% endif %}"{% endif %}>
 
@@ -214,7 +214,7 @@
             <div class="border-t border-gray-800 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center text-gray-400">
                 <p class="text-xs sm:text-sm mb-2" data-independence>Momentum Crew is an independent film crew. We are not connected to the lift operator or any ski school.</p>
                 <p class="text-xs sm:text-sm">&copy; {{ current_year }} Momentum Crew. All rights reserved. | <a href="{{ url_for('main.privacy') }}" class="hover:text-white transition">Privacy</a>{% if not showcase %} | <a href="{{ url_for('main.booking_terms') }}" class="hover:text-white transition">Booking terms</a>{% endif %}</p>
-                <p class="mt-2 text-xs sm:text-sm font-medium">Powered by <span style="color: #8B5CF6;">Momentum Digital</span> <i class="fas fa-robot" style="color: #ff9479;"></i></p>
+                <p class="mt-2 text-xs sm:text-sm font-medium">Powered by <span style="color: #ff9479;">Momentum Digital</span> <i class="fas fa-robot" style="color: #ff9479;"></i></p>
                 {% if experience or alpine_page %}<details class="alpine-credits"><summary>Terrain texture credits</summary><p>Contours: Mapzen / AWS Terrain Tiles. Produced using Copernicus data and information funded by the European Union — EU-DEM layers. Global SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Elevations resampled. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Source attribution</a>.</p></details>{% endif %}
             </div>
         </div>
