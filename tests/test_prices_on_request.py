@@ -75,7 +75,8 @@ def test_the_data_address_gives_no_price(client, on_request):
     """Full check, 13 Dec 2026: /api/packages gave the real price to anyone while the pages hid it."""
     rows = client.get('/api/packages').get_json()['packages']
     assert rows and all(row['price'] is None for row in rows), rows
-    assert '220' not in client.get('/api/packages').get_data(as_text=True)
+    # No field of any row carries the amount (a bare '220' search trips on timestamps such as 14:02:26.022071).
+    assert all(value not in (220, 220.0, '220', '220.0', '220.00') for row in rows for value in row.values()), rows
 
 
 def test_the_terms_and_privacy_pages_do_not_ask_for_money_on_the_site(client, on_request):
