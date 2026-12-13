@@ -12,7 +12,7 @@ from app.models.package import Package
 from app.models.video import Video
 from app.utils.clock import utc_now
 from app.models.testimonial import Testimonial
-from app.utils.seo import INDEXNOW_KEY, ROBOTS_DISALLOW, site_root
+from app.utils.seo import GOOGLE_OWNERSHIP_FILES, INDEXNOW_KEY, ROBOTS_DISALLOW, site_root
 
 seo_bp = Blueprint('seo', __name__)
 
@@ -78,6 +78,18 @@ def indexnow_key():
     response = make_response(INDEXNOW_KEY)
     response.headers['Content-Type'] = 'text/plain'
     return response
+
+
+def _google_ownership_file(name):
+    def answer():
+        response = make_response(f'google-site-verification: {name}')
+        response.headers['Content-Type'] = 'text/html; charset=utf-8'
+        return response
+    return answer
+
+
+for _name in GOOGLE_OWNERSHIP_FILES:
+    seo_bp.add_url_rule(f'/{_name}', f'google_ownership_{_name.split(".")[0]}', _google_ownership_file(_name))
 
 
 @seo_bp.route('/robots.txt')

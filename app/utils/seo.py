@@ -47,6 +47,10 @@ AREA_SERVED = {'@type': 'Place', 'name': 'Bansko, Bulgaria',
                            'addressCountry': 'BG'}}
 
 
+# Google Search Console, HTML file method: the file names Google gave the owners. Google reads each one
+# back to confirm who owns the site, and again later, so a name is never removed once it is in use.
+GOOGLE_OWNERSHIP_FILES = ('google89ba96dd2aa727a6.html',)
+
 # The crew's accounts, as linked from the pages. A setting of the same name replaces one.
 SOCIAL_LINKS = {
     'SOCIAL_INSTAGRAM': 'https://www.instagram.com/momentumclipsbansko/',

@@ -30,7 +30,10 @@ def app():
 def html_pages(app):
     client = app.test_client()
     pages = {}
+    from app.utils.seo import GOOGLE_OWNERSHIP_FILES
     for route in check_wording.public_routes(app):
+        if route.lstrip('/') in GOOGLE_OWNERSHIP_FILES:      # one line for Google to read back, not a page for people
+            continue
         response = client.get(route)
         if response.status_code == 200 and 'text/html' in response.headers.get('Content-Type', ''):
             pages[route] = unescape(response.get_data(as_text=True))

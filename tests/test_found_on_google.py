@@ -206,6 +206,20 @@ def test_ownership_tag_cannot_carry_markup(client, app):
     assert '<script>alert(1)</script>' not in head
 
 
+def test_ownership_file_for_google_holds_the_line_google_expects(client):
+    assert seo.GOOGLE_OWNERSHIP_FILES == ('google89ba96dd2aa727a6.html',)
+    for name in seo.GOOGLE_OWNERSHIP_FILES:
+        answer = client.get('/' + name)
+        assert answer.status_code == 200 and answer.mimetype == 'text/html'
+        assert answer.get_data(as_text=True) == 'google-site-verification: ' + name
+        assert 'X-Robots-Tag' not in answer.headers
+
+
+def test_ownership_file_is_not_a_page_in_the_sitemap_and_other_names_are_not_served(client):
+    assert not [loc for loc in _sitemap(client) if 'google89ba96dd2aa727a6' in loc]
+    assert client.get('/google0000000000000000.html').status_code == 404
+
+
 # ---- indexnow ----
 
 def test_indexnow_key_file_holds_the_key_and_nothing_else(client):
