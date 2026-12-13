@@ -20,6 +20,12 @@ main_bp = Blueprint('main', __name__)
 STICKER_CODE = re.compile(r'[A-Za-z0-9-]{1,32}')
 
 
+def _staff():
+    """True for a signed-in, active admin. Adding anything to the map is staff only (Dan, 13 Dec 2026)."""
+    from flask_login import current_user
+    return bool(current_user.is_authenticated and current_user.is_admin and current_user.is_active)
+
+
 @main_bp.route('/s/', defaults={'code': ''})
 @main_bp.route('/s/<path:code>')
 def sticker(code):
@@ -232,24 +238,33 @@ def mountain_map():
               'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
     spots = [s.public() for s in MapSpot.live()]
     config['spots'] = spots
-    config['claim'] = url_for('main.claim_spot', spot_id=0)
-    if request.args.get('pick'):
+    staff = _staff()  # visitors look; only staff add a clip, challenge for a spot or pick a new one
+    if staff:
+        config['claim'] = url_for('main.claim_spot', spot_id=0)
+    if staff and request.args.get('pick'):
         config['pick'] = url_for('admin.spots')
     from app.services import lift_status
     config['closed'] = lift_status.closed_names()
     config['closedRuns'] = lift_status.closed_runs()
     config['resortRead'] = bool(lift_status.checked_at())
-    config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
+    if staff:
+        config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
     config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-6'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT')}
-    return render_template('mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
-                           spots=spots, credit=data.map_data()['credit'])
+    response = current_app.make_response(render_template(
+        'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
+        spots=spots, credit=data.map_data()['credit'], staff=staff))
+    if staff:
+        response.headers['Cache-Control'] = 'private, no-store'  # the staff view is never kept by a shared cache
+    return response
 
 
 @main_bp.route('/map/spots/<int:spot_id>/claim', methods=['POST'])
 @limiter.limit('5 per hour')
 def claim_spot(spot_id):
-    """A rider says they have a better clip for a spot. Saved as an enquiry; staff decide."""
+    """Staff log a rider's challenge for a spot. Saved as an enquiry. Signed-in admins only."""
+    if not _staff():
+        abort(403)
     from app.models.inquiry import Inquiry
     from app.models.map_spot import MapSpot
     spot = db.session.get(MapSpot, spot_id)
@@ -271,7 +286,9 @@ def claim_spot(spot_id):
 @main_bp.route('/map/clips', methods=['POST'])
 @limiter.limit('8 per hour')
 def offer_clip():
-    """A rider sends a clip and the place it happened. Staff decide if it goes on the map."""
+    """Staff add a clip and the place it happened; it still waits for a yes in admin. Signed-in admins only."""
+    if not _staff():
+        return jsonify({'error': 'Only the crew can add a clip. Write to us and we will add yours.'}), 403
     from app.models.map_spot import SpotOffer
     from app.services import mountain_map as data
     from app.services.guest_films import youtube_id
@@ -897,21 +914,21 @@ def health_check():
     Returns JSON with status of critical services
     """
     from app import db
-    import sys
     
     health_status = {
         'status': 'healthy',
         'services': {},
         'version': '1.0.0',
-        'python_version': f"{sys.version_info.major}.{sys.version_info.minor}.{sys.version_info.micro}"
     }
     
     # Check database connectivity
     try:
         db.session.execute(db.text('SELECT 1'))
         health_status['services']['database'] = 'ok'
-    except Exception as e:
-        health_status['services']['database'] = f'error: {str(e)}'
+    except Exception:
+        # The reason goes to the log, never to the public answer (it can name the database host).
+        current_app.logger.exception('Health check: database unreachable')
+        health_status['services']['database'] = 'error'
         health_status['status'] = 'unhealthy'
     
     # GAPS.md G-06: whether bookings survive a restart

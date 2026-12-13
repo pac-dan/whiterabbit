@@ -208,11 +208,10 @@ EXPERIENCE = {
     'map_page': {
         'runs_label': 'Run by run',
         'does': {'label': 'What it does', 'title': 'Meet up out there.',
-                 'line': 'See where you are, find each other, and pin a clip where it happened.',
+                 'line': 'See where you are and find each other.',
                  'rows': [
                      {'name': 'Where am I', 'when': 'On the mountain', 'line': 'Tap it and the map shows where you are. You can send your spot to a friend.'},
                      {'name': 'Crew pings', 'when': 'Find each other', 'line': 'Ping your place. Riders on the crew map see it for 30 minutes and get the way to meet you.'},
-                     {'name': 'Add a clip', 'when': 'Later, off the mountain', 'line': 'Landed a trick? Add the clip at the place it happened.'},
                  ]},
     },
     # The About page. DRAFT wording (12 Dec 2026) built from what Dan said the crew is for; he and Kevin approve it.

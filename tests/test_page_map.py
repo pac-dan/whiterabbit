@@ -8,10 +8,11 @@ from app.experience.content import EXPERIENCE
 from tests.page_words import check_lines, check_words, main_html, titles, words
 
 WORDS = EXPERIENCE['map_page']
-# Every control the map's own code looks for.
-MAP_IDS = ['mountain-map', 'map-locate', 'map-crew-open', 'map-clip-open', 'map-share', 'map-crew', 'map-clip-box',
+# Every control the map's own code looks for on a visitor's page. The three adding parts (map-clip-open,
+# map-clip-box, map-claim) are staff only since 13 Dec 2026: tests/test_admin_only_dec13.py covers both sides.
+MAP_IDS = ['mountain-map', 'map-locate', 'map-crew-open', 'map-share', 'map-crew',
            'map-where', 'map-stage', 'map-badges', 'map-in', 'map-out', 'map-left', 'map-right', 'map-tilt',
-           'map-reset', 'map-full', 'map-caption', 'map-fallback', 'map-panel', 'map-claim', 'mountain-map-data']
+           'map-reset', 'map-full', 'map-caption', 'map-fallback', 'map-panel', 'mountain-map-data']
 
 
 @pytest.fixture
@@ -39,10 +40,10 @@ def test_the_map_is_the_first_thing_on_the_page(main):
     assert 'ap-intro' not in main and 'plain English' not in main
 
 
-def test_what_it_does_is_three_rows_that_go_back_to_the_map(main):
+def test_what_it_does_is_two_rows_that_go_back_to_the_map(main):
     does = re.search(r'<section\b[^>]*id="map-does"[^>]*>(.*?)</section>', main, re.S).group(1)
     assert re.findall(r'<a class="pg-row" href="([^"]+)"><strong>([^<]+)</strong>', does) == [
-        ('#mountain-map', 'Where am I'), ('#mountain-map', 'Crew pings'), ('#mountain-map', 'Add a clip')]
+        ('#mountain-map', 'Where am I'), ('#mountain-map', 'Crew pings')]
     assert main.index('id="map-does"') > main.index('class="map-note"')
 
 
