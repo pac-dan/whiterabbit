@@ -13,7 +13,7 @@
 /* Stop 7: the packages from the catalogue, or three "coming soon" cards. */
 .stop-packages{display:grid;gap:8px;margin:18px 0 0;padding:0;list-style:none}
 .stop-package>a,.stop-package.is-soon{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:10px 14px;border-radius:10px;background:#ffffff0d;border:1px solid #d9c4d21f;color:#eae4e8;text-decoration:none}
-.stop-package>a:hover,.stop-package>a:focus-visible{border-color:var(--cyan,#00d4ff)}
+.stop-package>a:hover,.stop-package>a:focus-visible{border-color:var(--cyan,#ff9479)}
 .stop-package-name{font-weight:600}
 .stop-package-note{font-size:.85rem;color:#cabfc6;text-align:right}
 /* One card at a time: once the script marks the active stop, only its card shows.
@@ -47,11 +47,11 @@
 .map-marker{position:relative;display:grid;place-items:center;width:32px;height:32px;padding:0;border:0;border-radius:50%;background:none}
 .map-dot{width:12px;height:12px;border-radius:50%;background:#1f0f29;border:2px solid #e8d9e3;transition:transform .25s ease,background .25s ease}
 .map-marker:hover .map-dot{transform:scale(1.2)}
-.map-marker[aria-current=step] .map-dot{background:var(--cyan,#00d4ff);border-color:var(--cyan,#00d4ff);transform:scale(1.35);box-shadow:0 0 12px #00d4ffaa}
+.map-marker[aria-current=step] .map-dot{background:var(--cyan,#ff9479);border-color:var(--cyan,#ff9479);transform:scale(1.35);box-shadow:0 0 12px #ff9479aa}
 .map-label{position:absolute;top:calc(100% - 2px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:.62rem;letter-spacing:.08em;text-transform:uppercase;color:#eae4e8;text-shadow:0 1px 4px #000;opacity:0;transition:opacity .25s ease;pointer-events:none}
 .map-marker[aria-current=step] .map-label,.map-marker:hover .map-label,.map-marker:focus-visible .map-label{opacity:1}
 /* Keyboard users see which marker has focus: a tight ring around the dot. */
-.map-marker:focus-visible{outline:2px solid var(--cyan,#00d4ff);outline-offset:1px}
+.map-marker:focus-visible{outline:2px solid var(--cyan,#ff9479);outline-offset:1px}
 .journey-map li:first-child .map-label{left:0;transform:none}
 .journey-map li:last-child .map-label{left:auto;right:0;transform:none}
 @media(max-width:767px){
@@ -69,7 +69,7 @@
 @media(prefers-reduced-motion:reduce){.journey-map,.journey-map[data-visible=false],.map-dot,.map-label{transition:none}}
 /* First screen on a phone (GAPS.md G-08): two thumb-sized buttons, Book and Message us. */
 .exp-button.exp-button-quiet{background:#12081866;color:#f6f1f4!important;border-color:#f6eff499}
-.exp-button.exp-button-quiet:hover{background:#00d4ff;color:#120818!important;border-color:#00d4ff}
+.exp-button.exp-button-quiet:hover{background:#ff9479;color:#120818!important;border-color:#ff9479}
 .hero-actions .exp-button{min-height:48px;box-sizing:border-box}
 .hero-actions .exp-button span{line-height:1}
 @media(max-width:767px){.hero-actions{gap:12px;align-items:center}.hero-actions .exp-button{min-height:52px;justify-content:center}}

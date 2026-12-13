@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-16'
+VERSION = 'crew-18'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'

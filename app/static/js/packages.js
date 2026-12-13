@@ -9,7 +9,7 @@ function selectPackage(pkg) {
     
     // Reset all tabs
     document.querySelectorAll('.package-tab').forEach(tab => {
-        tab.classList.remove('bg-[#00D4FF]', 'bg-[#8B5CF6]', 'bg-[#ff5c33]', 'text-white', 'shadow-lg');
+        tab.classList.remove('bg-[#ff9479]', 'bg-[#8B5CF6]', 'bg-[#ff5c33]', 'text-white', 'shadow-lg');
         tab.classList.add('bg-gray-200', 'text-gray-700');
     });
     
@@ -25,7 +25,7 @@ function selectPackage(pkg) {
         activeTab.classList.remove('bg-gray-200', 'text-gray-700');
         activeTab.classList.add('text-white', 'shadow-lg');
         
-        if (pkg === 'basic') activeTab.classList.add('bg-[#00D4FF]');
+        if (pkg === 'basic') activeTab.classList.add('bg-[#ff9479]');
         else if (pkg === 'pro') activeTab.classList.add('bg-[#8B5CF6]');
         else if (pkg === 'expert') activeTab.classList.add('bg-[#ff5c33]');
     }

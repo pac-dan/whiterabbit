@@ -14,14 +14,14 @@
 <section class="ap-section service-packages" data-service-packages>
 <h2>The packages</h2>
 {% if packages %}<div class="ap-grid session-grid">{% for pkg in packages %}{% set checkout = public_checkout_link(pkg) %}
-<article class="session-card" data-service-package="{{ pkg.id }}"><div class="session-body"><h3>{{ pkg.name }}</h3><p class="session-description">{{ pkg.description }}</p><p class="session-price">{% if prices_on_request %}Price on request{% else %}€{{ '%.2f'|format(pkg.price) }} <small>/ session</small>{% endif %}</p>
+<article class="session-card" data-service-package="{{ pkg.id }}"><div class="session-body"><h3>{{ pkg.name }}</h3><p class="session-description">{{ pkg.description }}</p><p class="session-price{% if prices_on_request %} on-request{% endif %}">{% if prices_on_request %}Price on request{% else %}€{{ '%.2f'|format(pkg.price) }} <small>/ session</small>{% endif %}</p>
 <div class="session-actions"><a class="exp-button" href="{{ checkout.url }}">{{ checkout.label }}</a><a class="ap-text-link" href="{{ url_for('main.package_detail', package_id=pkg.id) }}">See what is included <span aria-hidden="true">↗</span></a></div></div></article>{% endfor %}</div>
 {% else %}<p>Session details are coming soon. <a class="ap-text-link" href="{{ url_for('main.contact') }}">Tell us about your trip ↗</a></p>{% endif %}
 </section>
 <section class="ap-section service-steps" data-service-steps>
 <h2>How booking works</h2>
 <ol>
-<li>Pick a package and pay on the secure checkout page.</li>
+<li>{% if prices_on_request %}Ask us for the price of the session you want.{% else %}Pick a package and pay on the secure checkout page.{% endif %}</li>
 <li>Sign the waiver.</li>
 <li>Tell us which days you would like, how many riders and how you ride.</li>
 <li>We will confirm your day by email. Nothing is fixed until we do.</li>
@@ -30,6 +30,6 @@
 <section class="ap-section service-faq" data-service-faq>
 <h2>Questions</h2>
 {% for entry in faq_entries %}<details data-faq><summary>{{ entry.question }}</summary><div><p>{{ entry.answer }}</p></div></details>
-{% endfor %}<p><a class="ap-text-link" href="{{ url_for('main.faq') }}">More answers ↗</a> · <a class="ap-text-link" href="{{ url_for('main.booking_terms') }}">Read the booking terms ↗</a></p>
+{% endfor %}<p><a class="ap-text-link" href="{{ url_for('main.faq') }}">More answers ↗</a> <a class="ap-text-link" href="{{ url_for('main.booking_terms') }}">Read the booking terms ↗</a></p>
 </section>
 {% endblock %}

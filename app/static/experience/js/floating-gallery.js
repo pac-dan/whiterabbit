@@ -15,7 +15,7 @@ export function createFloatingGallery(cards,asset){
   previous.disabled=next.disabled=cards.length<2;
   document.getElementById('film-counter').textContent=`${String(active+1).padStart(2,'0')} / ${String(cards.length).padStart(2,'0')}`;
   document.getElementById('selected-film-title').textContent=cards[active].title;document.getElementById('selected-film-tags').textContent=cards[active].tags;
-  region.style.setProperty('--film-accent',active%2?'#b79bff':'#58ddf4');
+  region.style.setProperty('--film-accent',active%2?'#b79bff':'#ffb9a7');
  }
  function close(){if(dialog.open)dialog.close();}
  function play(button){const card=cards[active];invoker=button;player.replaceChildren();document.getElementById('film-dialog-title').textContent=card.title;

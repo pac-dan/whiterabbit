@@ -1,6 +1,6 @@
 /* Momentum Crew: hero entrance, the coffee invitation and the day scene.
    Everything here is readable with no script; .day-live is added by day.js. */
-::selection{background:#00d4ff;color:#120818}
+::selection{background:#ff9479;color:#120818}
 .experience-page{scrollbar-color:#6b4c80 #120818}
 .flow-hero h1 .w,.day-scene h1 .w{display:inline-block}
 @media (prefers-reduced-motion:no-preference){

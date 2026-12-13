@@ -80,7 +80,7 @@ def test_where_we_are_names_the_two_places_and_the_map(main):
     find = section(main, 'contact-find')
     assert re.findall(r'<strong>([^<]+)</strong>', find) == ['Tipsy Bar', 'Sky Bansko', 'The mountain']
     assert '<a class="pg-row" href="/map">' in find and EXPERIENCE['coffee']['place'] in find
-    follow = re.findall(r'<a href="(https://[^"]+)" rel="noopener">(\w+)</a>', find)
+    follow = re.findall(r'<a href="(https://[^"]+)" target="_blank" rel="noopener noreferrer">(\w+)</a>', find)
     assert [name for _, name in follow] == ['Instagram', 'TikTok', 'YouTube']
 
 

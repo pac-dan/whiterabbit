@@ -128,18 +128,18 @@ body.alpine-page .pg-page .ap-closing .exp-button{flex:none;margin-bottom:8px}
 body.alpine-page .pg-page .pg-wordmark{margin:0;padding:clamp(20px,4svh,50px) 0 clamp(10px,2svh,22px);overflow:hidden;background:#120818;font:900 9vw/.8 Montserrat,sans-serif;letter-spacing:0;text-transform:uppercase;text-align:center;white-space:nowrap;color:transparent;-webkit-text-stroke:1px #bca2b36b;user-select:none}
 
 /* The footer, as on the homepage. */
-body.alpine-page:has(.pg-page) footer{background:#120818 !important;border-top:1px solid #bca2b326}
-body:has(.pg-page) footer h3{font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ff9479;margin:0 0 16px}
-body:has(.pg-page) footer h3.mt-5{margin-top:26px}
-body:has(.pg-page) footer li,body:has(.pg-page) footer p,body:has(.pg-page) footer a{font-size:.95rem;line-height:1.5}
-body:has(.pg-page) footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
-body:has(.pg-page) footer a{text-decoration:none}
-body:has(.pg-page) footer a:hover{color:#ff9479}
-body:has(.pg-page) footer form{display:flex;border-bottom:1px solid #f6f1f466}
-body:has(.pg-page) footer form input[type=email]{flex:1;min-width:0;background:transparent;border:0;border-radius:0;color:#f6f1f4;padding:12px 0;font-size:1rem}
-body:has(.pg-page) footer form input[type=email]::placeholder{color:#b09eaa}
-body:has(.pg-page) footer form button{background:transparent;border:0;border-radius:0;color:#ff9479;padding:0 4px 0 14px;min-width:44px;min-height:44px;cursor:pointer}
-body:has(.pg-page) footer .text-xs{font-size:.8rem}
+body.alpine-page footer{background:#120818 !important;border-top:1px solid #bca2b326}
+body.alpine-page footer h3{font:800 .8rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ff9479;margin:0 0 16px}
+body.alpine-page footer h3.mt-5{margin-top:26px}
+body.alpine-page footer li,body.alpine-page footer p,body.alpine-page footer a{font-size:.95rem;line-height:1.5}
+body.alpine-page footer ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+body.alpine-page footer a{text-decoration:none}
+body.alpine-page footer a:hover{color:#ff9479}
+body.alpine-page footer form{display:flex;border-bottom:1px solid #f6f1f466}
+body.alpine-page footer form input[type=email]{flex:1;min-width:0;background:transparent;border:0;border-radius:0;color:#f6f1f4;padding:12px 0;font-size:1rem}
+body.alpine-page footer form input[type=email]::placeholder{color:#b09eaa}
+body.alpine-page footer form button{background:transparent;border:0;border-radius:0;color:#ff9479;padding:0 4px 0 14px;min-width:44px;min-height:44px;cursor:pointer}
+body.alpine-page footer .text-xs{font-size:.8rem}
 
 /* The note the site shows after a form is sent (base.html): one dark card under the menu, with a close cross.
    It was a white box with pale words on it. */
@@ -195,6 +195,58 @@ body.alpine-page .pg-page .pg-follow a:hover{color:#ff9479;border-color:#ff9479}
  body.alpine-page .pg-row{flex-direction:column;align-items:flex-start;gap:10px}
  body.alpine-page .pg-row>span{text-align:left;padding-bottom:0}
  body.alpine-page .pg-page .ap-closing{padding-inline:20px}
- body:has(.pg-page) footer li,body:has(.pg-page) footer p,body:has(.pg-page) footer a{font-size:.95rem}
+ body.alpine-page footer li,body.alpine-page footer p,body.alpine-page footer a{font-size:.95rem}
+ /* Phones: every link a thumb is meant to hit is at least 44px tall (full check, 13 Dec 2026). */
+ body.alpine-page .exp-brand{min-height:44px;display:inline-flex;align-items:center}
+ body.alpine-page footer ul{gap:0}
+ body.alpine-page footer li a,body.alpine-page footer .flex a{display:inline-flex;align-items:center;min-height:44px}
+ body.alpine-page .ap-text-link,body.alpine-page .pg-page .pg-link,body.alpine-page .ap-back{display:inline-flex;align-items:center;min-height:44px}
+ body.alpine-page .service-faq summary{min-height:44px;display:flex;align-items:center}
 }
 @media(prefers-reduced-motion:reduce){body.alpine-page .pg-rows>li,body.alpine-page .pg-row,body.alpine-page .pg-row strong{transition:none}}
+/* The plain reading pages (service, tips, the tour question): spacing, numbered steps and question rows
+   in the same language as the new pages. Full check, 13 Dec 2026. */
+body.alpine-page .tips-article .tips-more{height:auto}
+body.alpine-page .service-what>h2,body.alpine-page .service-packages>h2,body.alpine-page .service-steps>h2,body.alpine-page .service-faq>h2,body.alpine-page .tips-more>h2{margin:0 0 clamp(22px,3.4svh,38px)}
+body.alpine-page .service-what p{max-width:62ch;margin:0 0 1.1em;font-size:1.02rem;line-height:1.75;color:#d7cbd3}
+body.alpine-page .service-what p:last-child{margin-bottom:0}
+body.alpine-page .service-packages .session-body{padding-top:28px}
+body.alpine-page .service-packages .session-card h3{margin:0 0 12px;font-size:clamp(1.45rem,2vw,1.9rem);line-height:1.08}
+body.alpine-page .session-price.on-request{margin:4px 0 22px;font:500 .8rem/1.55 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;color:#ff9479}
+body.alpine-page .service-steps ol{max-width:62ch;margin:0;padding:0;list-style:none;counter-reset:step}
+body.alpine-page .service-steps li{counter-increment:step;display:grid;grid-template-columns:3.4rem minmax(0,1fr);align-items:baseline;padding:18px 0;border-top:1px solid #bca2b340;font-size:1.08rem;line-height:1.5;color:#f6f1f4}
+body.alpine-page .service-steps li:last-child{border-bottom:1px solid #bca2b340}
+body.alpine-page .service-steps li::before{content:counter(step,decimal-leading-zero);font:500 .8rem/1.55 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.07em;color:#ff9479}
+body.alpine-page .service-faq details{max-width:62ch;border-top:1px solid #bca2b340}
+body.alpine-page .service-faq details:last-of-type{border-bottom:1px solid #bca2b340}
+body.alpine-page .service-faq summary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px;padding:18px 0;list-style:none;cursor:pointer;font:600 1.12rem/1.3 Montserrat,sans-serif;letter-spacing:-.01em;color:#f6f1f4;transition:color .3s ease}
+body.alpine-page .service-faq summary::-webkit-details-marker{display:none}
+body.alpine-page .service-faq summary::after{content:"+";font:300 1.5rem/1 Inter,sans-serif;color:#ff9479;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+body.alpine-page .service-faq details[open] summary::after{transform:rotate(45deg)}
+body.alpine-page .service-faq details[open] summary,body.alpine-page .service-faq summary:hover{color:#ff9479}
+body.alpine-page .service-faq summary:focus-visible{outline:2px solid #ff9479;outline-offset:4px}
+body.alpine-page .service-faq details>div{padding:0 0 20px}
+body.alpine-page .service-faq details>div p{max-width:58ch;margin:0;font-size:1rem;line-height:1.65;color:#d7cbd3}
+body.alpine-page .service-faq>p{margin:26px 0 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;color:#bbaab5}
+body.alpine-page .tips-more ul{margin:0;gap:14px}
+body.alpine-page .tour-question p{max-width:52ch;margin:0 0 .5em;font-size:clamp(1.08rem,1.5vw,1.3rem);line-height:1.6}
+body.alpine-page .tour-question .exp-button{margin-top:22px}
+@media(max-width:767px){
+ body.alpine-page .service-steps li{grid-template-columns:2.4rem minmax(0,1fr)}
+ body.alpine-page .tips-more ul{gap:4px}
+}
+/* The legal pages: one term per row, room between the parts. Full check, 13 Dec 2026. */
+body.alpine-page .booking-terms p{max-width:66ch;margin:0;padding:17px 0;border-top:1px solid #bca2b340;font-size:1.05rem;line-height:1.6;color:#f6f1f4}
+body.alpine-page .booking-terms p:last-child{border-bottom:1px solid #bca2b340;color:#d7cbd3}
+body.alpine-page .privacy h2{margin:clamp(44px,7svh,72px) 0 20px;font-size:clamp(1.5rem,2.4vw,2.1rem);line-height:1.1}
+body.alpine-page .privacy h2:first-child{margin-top:0}
+body.alpine-page .privacy p{max-width:66ch;margin:0 0 1.05em;font-size:1.02rem;line-height:1.75;color:#d7cbd3}
+body.alpine-page .booking-terms a,body.alpine-page .privacy a{color:#ff9479;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:767px){body.alpine-page .booking-terms a,body.alpine-page .privacy a{display:inline-block;padding:10px 0}}
+/* Phones: a two-sided title that cannot fit on one row drops its second side to the next row,
+   pushed right, so no word is cut by the edge. Full check, 13 Dec 2026. */
+@media(max-width:767px){
+ body.alpine-page .pg-wide-title{flex-wrap:wrap;gap:0 20px}
+ body.alpine-page .pg-wide-title .pg-side{max-width:100%}
+ body.alpine-page .pg-wide-title .pg-side:last-child{margin-left:auto;margin-top:.1em}
+}

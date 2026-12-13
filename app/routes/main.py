@@ -10,8 +10,8 @@ from app import db, limiter, csrf
 from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from app.utils.clock import utc_now
-from app.utils.faq import FAQ_ENTRIES
-from app.utils.seo import business_data, faq_data, offers_data
+from app.utils.faq import FAQ_ENTRIES, faq_for
+from app.utils.seo import business_data, faq_data, offers_data, site_root
 import re
 import hashlib
 
@@ -400,8 +400,9 @@ def my_films_out():
 @main_bp.route('/faq')
 def faq():
     """FAQ page"""
-    return render_template('faq.html', faq_entries=FAQ_ENTRIES,
-                           structured_data=[faq_data(FAQ_ENTRIES)])
+    entries = faq_for(current_app.config.get('PRICES_ON_REQUEST'))
+    return render_template('faq.html', faq_entries=entries,
+                           structured_data=[faq_data(entries)])
 
 
 @main_bp.route('/is-this-a-snowboard-tour')
@@ -423,7 +424,7 @@ def service_page():
     """The service page (GAPS.md G-18): what we do, the packages, the booking steps."""
     from app.utils.seo import priced_packages
     active = Package.get_active_packages()
-    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in FAQ_ENTRIES if e['question'] == q]
+    entries = [e for q in SERVICE_FAQ_QUESTIONS for e in faq_for(current_app.config.get('PRICES_ON_REQUEST')) if e['question'] == q]
     return render_template('service.html', packages=priced_packages(active), faq_entries=entries,
                            structured_data=[offers_data(active)])
 
@@ -570,10 +571,15 @@ def api_videos():
 def api_packages():
     """API endpoint to get all active packages"""
     packages = Package.get_active_packages()
+    rows = [pkg.to_dict() for pkg in packages]
+    if current_app.config.get('PRICES_ON_REQUEST'):
+        # The pages say "Price on request"; this address must not give the number away either.
+        for row in rows:
+            row['price'] = None
 
     return jsonify({
         'success': True,
-        'packages': [pkg.to_dict() for pkg in packages]
+        'packages': rows
     })
 
 
@@ -603,6 +609,15 @@ def like_video(video_id):
     })
 
 
+def _back_to_their_page():
+    """Where the visitor was when they used a footer form: their own page on this site, never another site."""
+    from urllib.parse import urlsplit
+    ref = urlsplit(request.referrer or '')
+    if ref.netloc == request.host and ref.path.startswith('/') and not ref.path.startswith('//'):
+        return ref.path
+    return url_for('main.index')
+
+
 @main_bp.route('/newsletter/subscribe', methods=['POST'])
 @limiter.limit("5 per hour")
 def newsletter_subscribe():
@@ -613,7 +628,7 @@ def newsletter_subscribe():
     email_regex = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
     if not email or len(email) > 120 or not re.fullmatch(email_regex, email):
         flash('Please enter a valid email address.', 'danger')
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
     
     try:
         # Check if already subscribed
@@ -643,24 +658,24 @@ def newsletter_subscribe():
                     subject='Welcome to Momentum Crew!',
                     template='onboarding_welcome',
                     email=email,
-                    base_url=base_url or 'https://white-rabbit-zeta.vercel.app',
+                    base_url=base_url or site_root(),
                 )
             except Exception as e:
                 current_app.logger.error(f'Newsletter welcome email error: {str(e)}')
             
             flash('Thanks for subscribing! Your email has been added to our list.', 'success')
         
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
         
     except IntegrityError:
         db.session.rollback()
         flash('You are already subscribed!', 'info')
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
     except Exception as e:
         db.session.rollback()
         current_app.logger.error(f'Newsletter subscription error: {str(e)}')
         flash('An error occurred. Please try again later.', 'danger')
-        return redirect(url_for('main.index'))
+        return redirect(_back_to_their_page())
 
 
 # ============== WAIVER ROUTES ==============

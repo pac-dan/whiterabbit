@@ -18,6 +18,7 @@ seo_bp = Blueprint('seo', __name__)
 # Indexable public pages with a fixed address: (endpoint, priority, changefreq).
 STATIC_PAGES = (
     ('main.index', '1.0', 'weekly'),
+    ('main.mountain_map', '0.8', 'weekly'),
     ('main.packages', '0.9', 'weekly'),
     ('main.gallery', '0.9', 'weekly'),
     ('main.testimonials', '0.7', 'monthly'),
