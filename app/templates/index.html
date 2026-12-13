@@ -21,7 +21,7 @@
 {% macro media_url(src) -%}{{ src if src.startswith(('https://','http://','/static/')) else url_for('static', filename=src, v=experience_version) }}{%- endmacro %}
 <div id="experience" class="flow-site" data-asset-base="{{ url_for('static', filename='') }}" data-version="{{ experience_version }}">
  <div id="exp-stage" class="flow-stage" aria-hidden="true">
-  <img id="journey-poster" class="flow-picture" src="{{ media_url(experience.journey.poster) }}" alt="" fetchpriority="high" width="1280" height="720">
+  <img id="journey-poster" class="flow-picture" src="{{ media_url(experience.journey.poster) }}" alt="" fetchpriority="high" width="900" height="1600">
   <video id="journey-video" class="flow-picture" muted playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>
   <div class="flow-shade"></div><div class="flow-town-shade"></div>
  </div>

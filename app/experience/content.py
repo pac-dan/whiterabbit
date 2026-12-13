@@ -5,29 +5,26 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-18'
+VERSION = 'crew-19'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/'
 # The scroll film lives in public/media so the CDN serves it (it is too big for the app).
-FILM = '/media/crew-journey-720-v2.mp4'
-FILM_MOBILE = '/media/crew-journey-540-v2.mp4'
-FILM_HD = '/media/crew-journey-1080-v2.mp4'
+FILM = '/media/crew-film-720-v1.mp4'
+FILM_MOBILE = '/media/crew-film-540-v1.mp4'
+FILM_HD = '/media/crew-film-1080-v1.mp4'
 
 EXPERIENCE = {
     'journey': {
         'mode': 'video',  # 'procedural' restores the previous terrain/rider engine.
         'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
-        'poster': 'experience/media/crew-stop-1.webp',
+        'poster': 'experience/media/crew-film-stop-1.webp',
         'town_poster': 'experience/media/crew-stop-6.webp',
-        'fps': 30,
+        'fps': 60,
         # Progress spans hero top to town arrival, independently of later content.
         'cues': [[0, 0], [.25, 0], [.42, .15], [.80, .72], [1, .995], [1.1, .995]],
-        # object-position X percentages keep the rider in frame on narrow screens.
-        'framing': [[0, 62], [.16, 62], [.17, 34], [.24, 34], [.25, 55], [.34, 55], [.35, 50],
-                    [.52, 50], [.53, 50], [.72, 50], [.73, 50], [.81, 50], [.82, 72], [1, 72]],
-        # The stops. Each is one shot of the owners' Bansko film, cut by
-        # scripts/build_crew_journey.py, which prints these start and end times.
+        # The film is upright and shown whole, so it stays centred in its frame.
+        'framing': [[0, 50], [1, 50]],
         # The day, in five stops over the owners' Bansko film. Each stop plays one or two
         # shots as the page scrolls; the times come from scripts/build_crew_journey.py.
         # 'title' is the one big word; 'when' is the small label over it.
@@ -35,28 +32,28 @@ EXPERIENCE = {
             {'id': 'crew', 'title': 'Crew', 'when': 'Who we are',
              'lines': ['A snowboard crew in Bansko. Anyone who rides is welcome.'], 'map_label': 'Crew',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
-                      'poster': 'experience/media/crew-stop-1.webp',
-                      'start': 0.04, 'end': 5.19, 'standin': False}},
+                      'poster': 'experience/media/crew-film-stop-1.webp',
+                      'start': 0.04, 'end': 7.0, 'standin': False}},
             {'id': 'ride', 'title': 'Ride', 'when': 'What we do',
              'lines': ['We head up together. Free, with your own lift pass.'], 'map_label': 'Ride',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
-                      'poster': 'experience/media/crew-stop-4.webp',
-                      'start': 5.29, 'end': 11.09, 'standin': False}},
+                      'poster': 'experience/media/crew-film-stop-2.webp',
+                      'start': 7.1, 'end': 11.6, 'standin': False}},
             {'id': 'film', 'title': 'Film', 'when': 'Day',
              'lines': ['On a film day we follow your runs with the camera.'], 'map_label': 'Film',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
-                      'poster': 'experience/media/crew-stop-5.webp',
-                      'start': 11.19, 'end': 15.19, 'standin': False}},
+                      'poster': 'experience/media/crew-film-stop-3.webp',
+                      'start': 11.7, 'end': 18.72, 'standin': False}},
             {'id': 'meet-up', 'title': 'Meet up', 'when': 'Evening',
              'lines': ['Last run, then drinks with the crew at Tipsy Bar.'], 'map_label': 'Meet up',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
-                      'poster': 'experience/media/crew-stop-6.webp',
-                      'start': 15.29, 'end': 17.19, 'standin': False}},
+                      'poster': 'experience/media/crew-film-stop-4.webp',
+                      'start': 18.82, 'end': 21.24, 'standin': False}},
             {'id': 'music', 'title': 'Music', 'when': 'Night',
              'lines': ['Live music and an open mic at Sky Bansko and Tipsy Bar.'], 'map_label': 'Music',
              'clip': {'src': FILM, 'mobile_src': FILM_MOBILE, 'hd_src': FILM_HD,
-                      'poster': 'experience/media/crew-stop-7.webp',
-                      'start': 17.29, 'end': 21.09, 'standin': False}},
+                      'poster': 'experience/media/crew-film-stop-5.webp',
+                      'start': 21.34, 'end': 23.53, 'standin': False}},
         ],
     },
     'hero': {
