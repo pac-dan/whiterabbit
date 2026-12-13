@@ -260,13 +260,14 @@ def create_app(config_name=None, config_overrides=None):
     @app.context_processor
     def inject_globals():
         """Inject global variables into all templates"""
+        from app.utils.seo import social_link
         return {
-            'SOCIAL_INSTAGRAM': app.config.get('SOCIAL_INSTAGRAM', 'https://www.instagram.com/momentumclipsbansko/'),
-            'SOCIAL_TIKTOK': app.config.get('SOCIAL_TIKTOK', 'https://www.tiktok.com/@momentumclipsbansko'),
+            'SOCIAL_INSTAGRAM': social_link(app.config, 'SOCIAL_INSTAGRAM'),
+            'SOCIAL_TIKTOK': social_link(app.config, 'SOCIAL_TIKTOK'),
             'SOCIAL_FACEBOOK': app.config.get('SOCIAL_FACEBOOK', 'https://facebook.com/momentumclips'),
             'SOCIAL_LINKEDIN': app.config.get('SOCIAL_LINKEDIN', 'https://linkedin.com/company/momentumclips'),
             'SOCIAL_TWITTER': app.config.get('SOCIAL_TWITTER', 'https://twitter.com/momentumclips'),
-            'SOCIAL_YOUTUBE': app.config.get('SOCIAL_YOUTUBE', 'https://youtube.com/@momentumclipsbansko'),
+            'SOCIAL_YOUTUBE': social_link(app.config, 'SOCIAL_YOUTUBE'),
         }
     
     # Register custom template filters

@@ -63,6 +63,21 @@ def test_data_logo_and_picture_are_real_files_on_the_site(client, app):
         assert client.get(business[key][len(SITE):]).status_code == 200, key
 
 
+def test_data_business_lists_the_same_social_accounts_the_pages_link(client, app):
+    business = [b for b in _blocks(client) if b['@type'] == 'LocalBusiness'][0]
+    assert business['sameAs'] == list(seo.SOCIAL_LINKS.values()) and len(business['sameAs']) == 3
+    contact = client.get('/contact').get_data(as_text=True)
+    for link in business['sameAs']:
+        assert 'href="%s"' % link in contact, link
+
+
+def test_data_social_account_setting_replaces_the_link_in_both_places(client, app):
+    app.config['SOCIAL_YOUTUBE'] = 'https://youtube.com/@another'
+    business = [b for b in _blocks(client) if b['@type'] == 'LocalBusiness'][0]
+    assert 'https://youtube.com/@another' in business['sameAs']
+    assert 'href="https://youtube.com/@another"' in client.get('/contact').get_data(as_text=True)
+
+
 def test_data_no_other_page_gains_the_site_block(client, sample_package):
     for path in ('/about', '/contact', '/map', '/faq', '/packages'):
         assert 'WebSite' not in [b['@type'] for b in _blocks(client, path)], path
