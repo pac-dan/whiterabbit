@@ -10,6 +10,10 @@ if os.getenv('DATABASE_URL', '').startswith('postgres://'):
     os.environ['DATABASE_URL'] = os.environ['DATABASE_URL'].replace('postgres://', 'postgresql://', 1)
 
 
+# The address people type. Used as SITE_URL on the live deployment when the setting is absent.
+MAIN_SITE_URL = 'https://www.momentumclips.com'
+
+
 def current_env():
     """Which settings to run with: FLASK_ENV when it is set, production on the live Vercel deployment,
     development everywhere else.
@@ -140,7 +144,13 @@ class Config:
 
     # Go-live facts read by the readiness page (GAPS.md G-11); both default to no
     LEGAL_CHECKED = os.getenv('LEGAL_CHECKED', 'no')
-    SITE_URL = os.getenv('SITE_URL', '')
+    # The public address. On the live Vercel deployment it is the main address unless SITE_URL says
+    # otherwise, so canonical tags, the sitemap and link previews never name a vercel.app address.
+    SITE_URL = os.getenv('SITE_URL') or (MAIN_SITE_URL if os.getenv('VERCEL_ENV') == 'production' else '')
+
+    # Ownership tags for Google Search Console and Bing Webmaster Tools (the code from their HTML tag option)
+    GOOGLE_SITE_VERIFICATION = os.getenv('GOOGLE_SITE_VERIFICATION', '')
+    BING_SITE_VERIFICATION = os.getenv('BING_SITE_VERIFICATION', '')
 
     # Security
     WTF_CSRF_ENABLED = True

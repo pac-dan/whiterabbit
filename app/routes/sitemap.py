@@ -11,7 +11,8 @@ from flask import Blueprint, render_template, make_response, url_for
 from app.models.package import Package
 from app.models.video import Video
 from app.utils.clock import utc_now
-from app.utils.seo import ROBOTS_DISALLOW, site_root
+from app.models.testimonial import Testimonial
+from app.utils.seo import INDEXNOW_KEY, ROBOTS_DISALLOW, site_root
 
 seo_bp = Blueprint('seo', __name__)
 
@@ -43,7 +44,15 @@ def _day(value):
 def indexable_urls():
     """Every indexable public page as (path, lastmod, priority, changefreq)."""
     today = _day(None)
-    pages = [(url_for(endpoint), today, priority, freq) for endpoint, priority, freq in STATIC_PAGES]
+    # The films and stories pages say "Nothing here yet" until there is something to show. An empty page
+    # in the list teaches a search engine the site is thin, so each joins the list with its first entry.
+    empty = set()
+    if not Video.get_recent_videos(limit=1):
+        empty.add('main.gallery')
+    if not Testimonial.get_recent_testimonials(limit=1):
+        empty.add('main.testimonials')
+    pages = [(url_for(endpoint), today, priority, freq) for endpoint, priority, freq in STATIC_PAGES
+             if endpoint not in empty]
     for package in Package.get_active_packages():
         pages.append((url_for('main.package_detail', package_id=package.id),
                       _day(package.updated_at), '0.8', 'weekly'))
@@ -60,6 +69,14 @@ def sitemap():
              for path, lastmod, priority, freq in indexable_urls()]
     response = make_response(render_template('sitemap.xml', pages=pages))
     response.headers['Content-Type'] = 'application/xml'
+    return response
+
+
+@seo_bp.route(f'/{INDEXNOW_KEY}.txt')
+def indexnow_key():
+    """The IndexNow key file: the key and nothing else."""
+    response = make_response(INDEXNOW_KEY)
+    response.headers['Content-Type'] = 'text/plain'
     return response
 
 
