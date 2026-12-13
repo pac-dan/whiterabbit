@@ -136,7 +136,7 @@ class Config:
     # Application Settings
     APP_NAME = os.getenv('APP_NAME', 'Momentum Crew')
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@momentumclips.com')
-    SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'support@momentumclips.com')
+    SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'social@momentumclips.com')
 
     # Prices are hidden and every package button leads to the contact page until
     # the owners settle their prices (owner decision, 8 Dec 2026). Set to 'false' to show them.

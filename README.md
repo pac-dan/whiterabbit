@@ -98,6 +98,6 @@ current; follow this README and the docs above instead.
 
 ## Contact
 
-Bansko, Bulgaria. support@momentumclips.com
+Bansko, Bulgaria. social@momentumclips.com
 
 Proprietary. All rights reserved.
