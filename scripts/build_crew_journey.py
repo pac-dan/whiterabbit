@@ -3,8 +3,12 @@
 Usage: FFMPEG=<ffmpeg.exe> python scripts/build_crew_journey.py "<montage.mp4>"
 
 The montage's title card, name cards and end logo still carry the old brand, so only
-clean riding shots are used. Each stop is one shot; SEGMENTS is in stop order and the
-printed table gives every stop's start and end in the new file for content.py.
+clean riding shots are used. SEGMENTS lists every shot that has a poster; IN_FILM names
+the ones the homepage stops use, in stop order, and only those go into the film. The
+printed table gives each stop's start and end in the new file for content.py.
+
+A sharper source (a 1440p or 4K export) is a drop-in: the 1080, 720 and 540 files are
+cut from it the same way. Set FILMS_ONLY=1 to leave the posters alone.
 """
 import json, os, shutil, subprocess, sys
 from pathlib import Path
@@ -25,8 +29,16 @@ SEGMENTS = [
     ('back-in-town', 44.07, 46.07),
     ('book', 46.15, 50.05),
 ]
+# The homepage has four stops since 9 Dec 2026; the other three shots are posters only.
+IN_FILM = ('arriving', 'top', 'run', 'book')
 # v2 (9 Dec 2026): less squeezing and a light sharpen, after the owners found v1 soft.
-VARIANTS = [('crew-journey-1080-v2.mp4', 1920, 23), ('crew-journey-720-v2.mp4', 1280, 23), ('crew-journey-540-v2.mp4', 960, 25)]
+# v3 (10 Dec 2026): the same picture recipe, four shots instead of seven.
+# (file, width, crf, frames per keyframe). A keyframe on every frame was tried for the
+# laptop file: once fully loaded Chrome shows about 50% more pictures over the journey
+# (396 against 263), but the file is 73 MB at the same closeness to the source, and a
+# first-time visitor on a throttled 30 Mbit/s line was stalled for 30% of the journey
+# against 4% with a keyframe every 6 (medians of three runs). Lighter wins.
+VARIANTS = [('crew-journey-1080-v3.mp4', 1920, 23, 6), ('crew-journey-720-v3.mp4', 1280, 23, 6), ('crew-journey-540-v3.mp4', 960, 25, 6)]
 # Portrait crops for the film cards: (file, source second, crop x as a share of the spare width).
 MOMENTS = [(1, 36.6, .62), (2, 18.0, .42), (3, 22.2, .5), (4, 41.8, .5), (5, 48.6, .78)]
 
@@ -37,22 +49,23 @@ def run(cmd):
 
 def main():
     parts, labels = [], []
-    for i, (_, a, b) in enumerate(SEGMENTS):
+    film = sorted((s for s in SEGMENTS if s[0] in IN_FILM), key=lambda s: IN_FILM.index(s[0]))
+    for i, (_, a, b) in enumerate(film):
         parts.append(f'[0:v]trim=start={a}:end={b},setpts=PTS-STARTPTS,fps={FPS}[s{i}]')
         labels.append(f'[s{i}]')
-    graph = ';'.join(parts) + f";{''.join(labels)}concat=n={len(SEGMENTS)}:v=1:a=0[cat]"
+    graph = ';'.join(parts) + f";{''.join(labels)}concat=n={len(film)}:v=1:a=0[cat]"
     report = {'source': SOURCE.name, 'fps': FPS, 'stops': [], 'files': []}
     t = 0.0
-    for stop, a, b in SEGMENTS:
+    for stop, a, b in film:
         length = round(b - a, 2)
         report['stops'].append({'id': stop, 'start': round(t + .04, 2), 'end': round(t + length - .06, 2)})
         t += length
     report['duration'] = round(t, 2)
-    for name, width, crf in VARIANTS:
+    for name, width, crf, gop in VARIANTS:
         out = FILMS / name
         run([FF, '-hide_banner', '-loglevel', 'error', '-y', '-i', SOURCE, '-filter_complex',
              graph + f';[cat]scale={width}:-2:flags=lanczos,unsharp=5:5:0.5:5:5:0[v]', '-map', '[v]', '-an', '-c:v', 'libx264', '-preset', 'slow',
-             '-crf', crf, '-g', 6, '-keyint_min', 6, '-sc_threshold', 0, '-bf', 0, '-pix_fmt', 'yuv420p',
+             '-crf', crf, '-g', gop, '-keyint_min', gop, '-sc_threshold', 0, '-bf', 0, '-pix_fmt', 'yuv420p',
              '-movflags', '+faststart', out])
         raw = out.read_bytes()
         assert raw.index(b'moov') < raw.index(b'mdat'), name

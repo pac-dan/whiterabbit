@@ -1,5 +1,5 @@
 import {createDocumentScroll,clamp} from './scroll.js?v=crew-4';
-import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-2';
+import {createVideoClock,interpolate,createBoxEase,createGlide} from './video-clock.js?v=crew-5';
 import {createDebug} from './debug.js?v=bansko-video-2';
 import {createPageMotion} from './page-motion.js?v=crew-4';
 import {createDay} from './day.js?v=crew-4';
@@ -14,6 +14,8 @@ let filmBegun=false,clock=null,scroll=null,gallery=null,loadingGallery=false,raf
 let state={mode:'static',tier:0,fps:0,progress:0,chapter:0,frames:0,drawCalls:0,slots:{}};
 const debug=createDebug(()=>state);
 const smooth=x=>{x=clamp(x);return x*x*(3-2*x);};
+// The feel of the film: slower where a box has landed, and it eases to rest when scrolling stops.
+const boxEase=createBoxEase(config.box_dip??.4,config.box_peak??.9),glide=createGlide(config.glide??.2);let glideStop=-1;
 const styleValues=new Map();
 const style=(key,value)=>{if(styleValues.get(key)!==value){root.style.setProperty(key,value);styleValues.set(key,value);}};
 const pageMotion=createPageMotion(root,()=>enabled&&!motion.matches);
@@ -66,14 +68,16 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
  const inFilm=chapter===1||(chapter===0&&(!day||scrollY>=scroll.anchors[0])),onJourney=String(inFilm);const past=document.getElementById('ring'),site=document.getElementById('experience'),gone=String(!!past&&past.getBoundingClientRect().top<innerHeight*.8);if(site.dataset.pastFilm!==gone)site.dataset.pastFilm=gone;if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
  const label=(inFilm&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');
  if(status.textContent!==label)status.textContent=label;
- const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*local;
- const duration=video.duration||21;style('--journey-x',`${interpolate(config.framing,clamp(target/duration)).toFixed(3)}%`);
+ const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*boxEase(local);
+ // A new stop is another shot: cut to it. Inside a stop the film glides after the scroll.
+ const film=glide.step(target,time,stop!==glideStop||!enabled,start,end);glideStop=stop;
+ const duration=video.duration||config.duration||21;style('--journey-x',`${interpolate(config.framing,clamp(film/duration)).toFixed(3)}%`);
  style('--stage-alpha',(1-smooth((scrollY-galleryTop)/(innerHeight*.6))).toFixed(4));
- if(clock&&filmBegun){clock.source(sourceOf(stop));clock.seek(target,start,end,time);}
+ if(clock&&filmBegun){clock.source(sourceOf(stop));clock.seek(film,start,end,time);}
  document.getElementById('mainNav').classList.toggle('is-scrolled',scrollY>30);
  const dt=last?time-last:16.67;last=time;frames++;
  state={mode:enabled?'video':'static',flow:true,progress:scroll.progress,filmProgress:scroll.filmProgress,journeyRange:scroll.journeyRange,chapter,
-  stop,stopId:stops[stop]?.id,stopProgress:local,clip:{start,end,src:clip.src},tier:0,fps:1000/dt,frames,drawCalls:0,
+  stop,stopId:stops[stop]?.id,stopProgress:local,filmTarget:target,film,clip:{start,end,src:clip.src},tier:0,fps:1000/dt,frames,drawCalls:0,
   video:clock?.state??{ready:false,paused:true},galleryReady:!!gallery,galleryIndex:gallery?.active??0,slots:{},firstFrameMs:state.firstFrameMs??time};debug.update();
 }
 raf=requestAnimationFrame(tick);

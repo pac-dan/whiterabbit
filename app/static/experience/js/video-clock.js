@@ -29,6 +29,33 @@ export function createCueCurve(points){
         return points.at(-1)[1];
     };
 }
+// A stop's own pace: the film is slowest where the stop's box has landed and
+// quickest at the handover between boxes (peakAt, as a share of the stop). The
+// speed runs from 1-dip to 1+dip of the straight-line speed; 0 and 1 stay put.
+// A dip outside 0 to .9 is pulled back in: past 1 the film would run backwards.
+export function createBoxEase(dip=.4,peakAt=.9){
+    dip=Math.max(0,Math.min(.9,Number(dip)||0));peakAt=Number.isFinite(peakAt)?peakAt:.9;
+    const turn=2*Math.PI,k=dip/turn,c=turn*peakAt,base=Math.sin(c);
+    return u=>{u=Math.max(0,Math.min(1,u));return dip?u+k*(Math.sin(turn*u-c)+base):u;};
+}
+// The film's own momentum. It chases the time the scroll asks for and eases to
+// rest after the scroll stops, instead of freezing mid-move. `seconds` is how
+// long it trails; the floor speed ends the slow tail on an exact frame.
+export function createGlide(seconds=.2,floor=.25){
+    let value=null,last=0,asked=0;
+    return {step(target,time,cut=false,from=-Infinity,to=Infinity){
+        // One bad number must not stick: hold the last good time until a real one comes.
+        if(!Number.isFinite(target))return value===null?target:value;
+        if(value===null||!(seconds>0)){value=asked=target;last=time;return value;}
+        // A new shot (from..to): jump to it, but keep how far the film was trailing, so a
+        // scroll that ends just past the cut still eases to rest instead of stopping dead.
+        if(cut){value=Math.max(from,Math.min(to,target-(asked-value)));asked=target;last=time;return value;}
+        const dt=Math.min(100,Math.max(0,time-last))/1000,gap=target-value;last=time;asked=target;
+        const move=Math.max(Math.abs(gap)*(1-Math.exp(-dt/seconds)),floor*dt);
+        value=move>=Math.abs(gap)?target:value+Math.sign(gap)*move;
+        return value;
+    }};
+}
 export function createVideoClock(video,config,onStatus) {
     let desired=0,issued=0,completed=0,maxPending=0,disposed=false,source='';
     let pending=false,failed=false,ready=false,displayed=0,frameCallback=0,awaitingFrame=false,completedAt=0;

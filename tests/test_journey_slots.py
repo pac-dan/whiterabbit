@@ -8,9 +8,9 @@ ROOT = Path(__file__).resolve().parents[1]
 STATIC = ROOT / 'app' / 'static'
 PUBLIC = ROOT / 'public'
 FILMS = {
-    '/media/crew-journey-1080-v2.mp4',
-    '/media/crew-journey-720-v2.mp4',
-    '/media/crew-journey-540-v2.mp4',
+    '/media/crew-journey-1080-v3.mp4',
+    '/media/crew-journey-720-v3.mp4',
+    '/media/crew-journey-540-v3.mp4',
 }
 # The app answers at most about 4.5 MB per request on Vercel; bigger films must be on the CDN.
 APP_LIMIT = 4_000_000
@@ -83,3 +83,33 @@ def test_nothing_too_big_for_the_app_is_under_static():
 def test_public_media_holds_exactly_the_crew_films():
     films = {'/media/' + p.name for p in (PUBLIC / 'media').iterdir()}
     assert films == FILMS
+
+
+def framing_at(share):
+    points = EXPERIENCE['journey']['framing']
+    for (a, b), (c, d) in zip(points, points[1:]):
+        if share <= c:
+            return b + (d - b) * (share - a) / (c - a)
+    return points[-1][1]
+
+
+def test_the_film_length_on_record_is_the_real_one():
+    journey = EXPERIENCE['journey']
+    for film in sorted(FILMS):
+        assert abs(mp4_seconds(media_file(film)) - journey['duration']) < .05, film
+
+
+def test_the_picture_does_not_slide_sideways_inside_a_shot():
+    """Framing is set per shot: it must hold still from a stop's first frame to its last."""
+    journey = EXPERIENCE['journey']
+    for stop in stops():
+        clip = stop['clip']
+        first, last = (framing_at(clip[key] / journey['duration']) for key in ('start', 'end'))
+        assert first == last, (stop['id'], first, last)
+
+
+def test_the_feel_settings_are_in_range():
+    journey = EXPERIENCE['journey']
+    assert 0 <= journey['box_dip'] <= .9
+    assert 0 <= journey['box_peak'] <= 1
+    assert 0 <= journey['glide'] <= 1
