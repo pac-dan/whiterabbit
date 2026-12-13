@@ -203,3 +203,56 @@ def test_health_never_says_why_the_database_failed(app):
         answer = app.test_client().get('/health')
     text = answer.get_data(as_text=True)
     assert answer.status_code == 503 and 'secret-db' not in text and 'boss' not in text and 'python' not in text.lower()
+
+
+# ---- the live site runs in production mode without anyone having to remember a setting ----
+def test_the_live_deployment_picks_production_settings_by_itself(monkeypatch):
+    from config import config
+    monkeypatch.delenv('FLASK_ENV', raising=False)
+    monkeypatch.delenv('VERCEL_ENV', raising=False)
+    assert config.current_env() == 'development'
+    monkeypatch.setenv('VERCEL_ENV', 'preview')          # a preview build has no live secrets: it stays as it was
+    assert config.current_env() == 'development'
+    monkeypatch.setenv('VERCEL_ENV', 'production')
+    monkeypatch.setenv('SECRET_KEY', 'k' * 64)
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://user:pw@db.example/site')
+    assert config.current_env() == 'production' and config.get_config() is config.ProductionConfig
+    monkeypatch.setenv('FLASK_ENV', 'development')       # an explicit setting still wins
+    assert config.current_env() == 'development'
+
+
+def test_the_live_deployment_refuses_to_start_with_a_placeholder_secret(monkeypatch):
+    from config import config
+    monkeypatch.delenv('FLASK_ENV', raising=False)
+    monkeypatch.setenv('VERCEL_ENV', 'production')
+    monkeypatch.setenv('DATABASE_URL', 'postgresql://user:pw@db.example/site')
+    monkeypatch.setenv('SECRET_KEY', 'dev-secret-key-change-in-production')
+    with pytest.raises(ValueError):
+        config.get_config()
+
+
+def test_production_mode_sends_the_security_headers_and_a_safe_cookie(monkeypatch, tmp_path):
+    monkeypatch.setenv('VERCEL_ENV', 'production')
+    monkeypatch.delenv('FLASK_ENV', raising=False)
+    monkeypatch.setenv('SECRET_KEY', 'k' * 64)
+    monkeypatch.setenv('DATABASE_URL', 'sqlite:///' + (tmp_path / 'live-mode.db').as_posix())
+    import importlib
+    from config import config
+    importlib.reload(config)                             # the settings read the environment when the file loads
+    try:
+        from app import create_app
+        live = create_app()
+        assert live.config['DEBUG'] is False
+        answer = live.test_client().get('/auth/login', base_url='https://www.momentumclips.com')
+        cookie = answer.headers.get('Set-Cookie', '')
+        assert answer.status_code == 200
+        assert 'Secure' in cookie and 'HttpOnly' in cookie and 'SameSite=Lax' in cookie
+        assert answer.headers['X-Frame-Options'] == 'SAMEORIGIN' and answer.headers['X-Content-Type-Options'] == 'nosniff'
+        assert "default-src 'self'" in answer.headers['Content-Security-Policy']
+        assert 'max-age=' in answer.headers['Strict-Transport-Security']
+        plain = live.test_client().get('/auth/login', base_url='http://www.momentumclips.com')
+        assert plain.status_code in (301, 302) and plain.headers['Location'].startswith('https://')
+    finally:
+        monkeypatch.undo()
+        importlib.reload(config)
+
