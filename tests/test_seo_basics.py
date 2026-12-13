@@ -46,7 +46,8 @@ def _canonical(html):
 
 
 @pytest.fixture
-def seo_site(app, sample_package, sample_video):
+def seo_site(app, sample_package, sample_video, sample_testimonial):
+    # one film and one story: both pages are kept out of search while empty (13 Dec 2026)
     app.config['SITE_URL'] = SITE + '/'
     return _public_paths(sample_package.id, sample_video.id)
 
@@ -239,8 +240,10 @@ def _no_invented_values(block):
 def test_data_homepage_names_the_business_and_bansko(client, app, sample_package):
     app.config['SITE_URL'] = SITE + '/'
     blocks = _ld_blocks(client.get('/').get_data(as_text=True))
-    assert len(blocks) == 1
-    business = blocks[0]
+    assert [b['@type'] for b in blocks] == ['WebSite', 'LocalBusiness']  # the site block joined on 13 Dec 2026
+    for block in blocks:
+        _no_invented_values(block)
+    business = blocks[1]
     _no_invented_values(business)
     assert business['@context'] == 'https://schema.org'
     assert business['@type'] == 'LocalBusiness'

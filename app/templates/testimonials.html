@@ -1,6 +1,8 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow, closing with context %}
 {% block page_title %}Rider Stories: Filmed in Bansko | Momentum Crew{% endblock %}
+{# Out of search while it says "Nothing here yet"; back in with the first story #}
+{% block robots %}{{ 'index, follow' if has_stories else 'noindex, follow' }}{% endblock %}
 {% block meta_description %}Riders who booked Momentum Crew in Bansko say what their day on camera was like and what they thought of the film they took home.{% endblock %}
 {% block page_content %}
 <header class="ap-intro"><div>{{ eyebrow('03','Rider stories') }}<h1>Good runs.<br>Great stories.</h1>{% if testimonials %}<div class="review-summary"><strong>{{ '%.1f'|format(average_rating) }}</strong><span class="review-stars" aria-hidden="true">★★★★★</span><span>out of 5 / {{ testimonials|length }} rider {{ 'review' if testimonials|length == 1 else 'reviews' }}</span></div>{% endif %}</div><p>What a day with the crew was like, in the riders’ own words.</p></header>

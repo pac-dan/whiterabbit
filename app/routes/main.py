@@ -11,7 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from app.utils.clock import utc_now
 from app.utils.faq import FAQ_ENTRIES, faq_for
-from app.utils.seo import business_data, faq_data, offers_data, site_root
+from app.utils.seo import business_data, faq_data, offers_data, site_root, website_data
 import re
 import hashlib
 
@@ -64,7 +64,7 @@ def index():
         average_rating=average_rating,
         experience=experience,
         experience_version=VERSION,
-        structured_data=[business_data()],
+        structured_data=[website_data(), business_data()],
     )
 
 

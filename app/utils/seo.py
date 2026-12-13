@@ -32,6 +32,16 @@ def robots_header(response, path):
 # given here: the business has none it can stand behind on the page.
 
 BUSINESS_NAME = 'Momentum Crew'
+# The web address and the social accounts still say Momentum Clips, so searches for that name must land here.
+ALSO_KNOWN_AS = ['Momentum Clips', 'Momentum Clips Bansko']
+# The picture link previews show (app/static/images), with its real size.
+PREVIEW_IMAGE = 'images/hero_2.jpg'
+PREVIEW_IMAGE_SIZE = (1600, 896)
+PREVIEW_IMAGE_ALT = 'A snowboarder in the air above the mountains at sunset'
+LOGO_IMAGE = 'images/logo.png'
+# IndexNow (Bing, Yandex, Seznam, Naver): the key file proves the address list comes from the site.
+# It is public by design. scripts/indexnow.py sends the list.
+INDEXNOW_KEY = 'd6af899864d3288dfd31ead069c0a052'
 AREA_SERVED = {'@type': 'Place', 'name': 'Bansko, Bulgaria',
                'address': {'@type': 'PostalAddress', 'addressLocality': 'Bansko',
                            'addressCountry': 'BG'}}
@@ -45,14 +55,17 @@ def site_root():
 
 def business_data():
     """The business on the homepage: name, site address and the area served."""
-    from flask import current_app
+    from flask import current_app, url_for
     site = site_root()
     data = {
         '@context': 'https://schema.org',
         '@type': 'LocalBusiness',
         '@id': site + '/#business',
         'name': BUSINESS_NAME,
+        'alternateName': ALSO_KNOWN_AS,
         'url': site + '/',
+        'logo': site + url_for('static', filename=LOGO_IMAGE),
+        'image': site + url_for('static', filename=PREVIEW_IMAGE),
         'description': 'Snowboard filming in Bansko: your own film crew for the day on the mountain.',
         'areaServed': AREA_SERVED,
     }
@@ -61,6 +74,20 @@ def business_data():
     if links:
         data['sameAs'] = links
     return data
+
+
+def website_data():
+    """The site itself on the homepage: the name Google shows above results, and the older name."""
+    site = site_root()
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        '@id': site + '/#website',
+        'name': BUSINESS_NAME,
+        'alternateName': ALSO_KNOWN_AS,
+        'url': site + '/',
+        'publisher': {'@id': site + '/#business'},
+    }
 
 
 def priced_packages(packages):

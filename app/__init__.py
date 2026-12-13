@@ -312,8 +312,14 @@ def create_app(config_name=None, config_overrides=None):
     def utility_processor():
         """Make utility functions available in templates"""
         from flask import request, has_request_context
-        from app.utils.seo import is_private_path
+        from flask import url_for
+        from app.utils.seo import (is_private_path, site_root, PREVIEW_IMAGE, PREVIEW_IMAGE_SIZE,
+                                   PREVIEW_IMAGE_ALT)
         return {
+            'preview_image_url': (site_root() + url_for('static', filename=PREVIEW_IMAGE)
+                                  if has_request_context() else ''),
+            'preview_image_size': PREVIEW_IMAGE_SIZE,
+            'preview_image_alt': PREVIEW_IMAGE_ALT,
             'private_page': is_private_path(request.path) if has_request_context() else False,
             'app_name': app.config['APP_NAME'],
             'support_email': app.config['SUPPORT_EMAIL'],

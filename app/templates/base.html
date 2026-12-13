@@ -9,6 +9,8 @@
     <meta name="description" content="{% block meta_description %}Snowboard filming in Bansko by Momentum Crew: your own film crew for the day on the mountain.{% endblock %}">
     <meta name="robots" content="{% block robots %}{{ 'noindex, nofollow' if showcase or private_page else 'index, follow' }}{% endblock %}">
     <link rel="canonical" href="{{ canonical_url }}">
+    {% if config.GOOGLE_SITE_VERIFICATION %}<meta name="google-site-verification" content="{{ config.GOOGLE_SITE_VERIFICATION }}">{% endif %}
+    {% if config.BING_SITE_VERIFICATION %}<meta name="msvalidate.01" content="{{ config.BING_SITE_VERIFICATION }}">{% endif %}
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website">
@@ -16,7 +18,13 @@
     <meta property="og:url" content="{{ canonical_url }}">
     <meta property="og:title" content="{{ self.page_title() }}">
     <meta property="og:description" content="{{ self.meta_description() }}">
-    <meta property="og:image" content="{% block og_image %}{{ url_for('static', filename='images/hero_2.jpg', _external=True) }}{% endblock %}">
+    <meta property="og:locale" content="en_GB">
+    <meta property="og:image" content="{% block og_image %}{{ preview_image_url }}{% endblock %}">
+    {% if self.og_image() == preview_image_url %}<meta property="og:image:width" content="{{ preview_image_size[0] }}">
+    <meta property="og:image:height" content="{{ preview_image_size[1] }}">
+    <meta property="og:image:type" content="image/jpeg">
+    <meta property="og:image:alt" content="{{ preview_image_alt }}">
+    <meta name="twitter:image:alt" content="{{ preview_image_alt }}">{% endif %}
 
     <!-- Twitter / X -->
     <meta name="twitter:card" content="summary_large_image">

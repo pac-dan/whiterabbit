@@ -1,6 +1,8 @@
 {% extends 'public_base.html' %}
 {% from 'includes/public_macros.html' import eyebrow, closing, video_card with context %}
 {% block page_title %}Snowboard Video Gallery from Bansko | Momentum Crew{% endblock %}
+{# Out of search while it says "Nothing here yet"; back in with the first film #}
+{% block robots %}{{ 'index, follow' if has_films else 'noindex, follow' }}{% endblock %}
 {% block meta_description %}Watch snowboard and ski films shot in Bansko by Momentum Crew, and filter the collection by riding style before you book your own day.{% endblock %}
 {% block page_content %}
 <header class="ap-intro"><div>{{ eyebrow('02', experience_content.films.label) }}<h1>Watch a day<br>with us.</h1></div><div class="ap-intro-aside"><span class="ap-number">{{ '%02d'|format(videos|length) }}</span><small>Films in this collection</small><p>{{ experience_content.films.subline }}</p></div></header>
