@@ -47,6 +47,19 @@ AREA_SERVED = {'@type': 'Place', 'name': 'Bansko, Bulgaria',
                            'addressCountry': 'BG'}}
 
 
+# The crew's accounts, as linked from the pages. A setting of the same name replaces one.
+SOCIAL_LINKS = {
+    'SOCIAL_INSTAGRAM': 'https://www.instagram.com/momentumclipsbansko/',
+    'SOCIAL_TIKTOK': 'https://www.tiktok.com/@momentumclipsbansko',
+    'SOCIAL_YOUTUBE': 'https://youtube.com/@momentumclipsbansko',
+}
+
+
+def social_link(config, key):
+    """The address of one social account: the setting when present, else the crew's own account."""
+    return config.get(key) or SOCIAL_LINKS[key]
+
+
 def site_root():
     """The site address: SITE_URL, or the request's own address when it is unset."""
     from flask import current_app, request
@@ -69,7 +82,7 @@ def business_data():
         'description': 'Snowboard filming in Bansko: your own film crew for the day on the mountain.',
         'areaServed': AREA_SERVED,
     }
-    links = [current_app.config.get(key) for key in ('SOCIAL_INSTAGRAM', 'SOCIAL_TIKTOK', 'SOCIAL_YOUTUBE')]
+    links = [social_link(current_app.config, key) for key in SOCIAL_LINKS]  # the same links the pages show
     links = [link for link in links if link and link.startswith('https://')]
     if links:
         data['sameAs'] = links
