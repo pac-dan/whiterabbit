@@ -1,9 +1,9 @@
 import * as T from '../../vendor/three.module.min.js?v=bansko-video-2';
 export function placeholderRider() {
 const group=new T.Group();group.name='Momentum rider';
-const jacket=new T.MeshStandardMaterial({color:'#b8ccd6',roughness:.72});
-const pants=new T.MeshStandardMaterial({color:'#142333',roughness:.9});
-const black=new T.MeshStandardMaterial({color:'#07101e',roughness:.45});
+const jacket=new T.MeshStandardMaterial({color:'#cec0c9',roughness:.72});
+const pants=new T.MeshStandardMaterial({color:'#2e1c39',roughness:.9});
+const black=new T.MeshStandardMaterial({color:'#180b21',roughness:.45});
 const accent=new T.MeshStandardMaterial({color:'#00c5df',roughness:.4,metalness:.35});
 const glass=new T.MeshStandardMaterial({color:'#76cbe0',metalness:.85,roughness:.18});
 const mesh=(name,g,m,parent=group)=>{const o=new T.Mesh(g,m);o.name=name;parent.add(o);return o;};

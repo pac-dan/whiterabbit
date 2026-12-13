@@ -32,7 +32,7 @@ const path=createPath(terrain),camera=createCamera(engine.camera,path,terrain),s
 const rider=await createRider(engine.scene,path,terrain,slots,data.rider);
 ring=createRing(engine.scene,engine.camera,path,slots,data.ring);
 const gates=createGates(engine.scene,path,slots,data.gates),portal=createPortal(engine.scene,path,slots,data.portal),town=createTown(engine.scene,terrain),snow=createSnow(engine.scene,engine.camera,quality,rider,path,terrain);
-const beatPanels=data.beats.map(()=>new T.Mesh(new T.PlaneGeometry(8,14),new T.MeshBasicMaterial({color:'#193248',side:T.DoubleSide})));
+const beatPanels=data.beats.map(()=>new T.Mesh(new T.PlaneGeometry(8,14),new T.MeshBasicMaterial({color:'#3f2451',side:T.DoubleSide})));
 beatPanels.forEach(m=>engine.scene.add(m));let beatHandles=[],beatsLoading=false,heroHandle=null,heroLoading=false;
 const initial=await slots.load({},'experience/placeholders/ring-01.webp');initial.dispose();loaded();
 if(abandoned){dispose();return;}

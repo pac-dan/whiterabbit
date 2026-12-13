@@ -20,6 +20,8 @@ tour, tours, guide, guides, instructor, instructors, lesson, lessons.
 Also allowed, word for word only and only in their own place: the two exact
 sentences in PLACE_SENTENCES (GAPS.md G-13): the waiver 1.1 sentence of G-07 on
 the waiver pages, and the film-crew sentence of G-10 on /booking-terms.
+One run name: the resort calls a Bansko run "Ulen". It is allowed as that run's name in the run list on /map
+(the map shows the resort's own run names since PR 33) and nowhere else (my call, 13 Dec 2026).
 
 Emails (GAPS.md G-13 covers every email): every template in app/templates/emails
 (.html and .txt) is read, and the two booking emails of G-09 are rendered for a
@@ -146,6 +148,15 @@ def mask_sentences(source, place):
     return source
 
 
+MAP_ROUTE = '/map'
+RUN_NAME_RE = re.compile(r'(<span class="map-list-name">)(Ulen)(</span>)')
+
+
+def mask_run_names(source):
+    """A run's own name, as the resort gives it, in the map's run list."""
+    return RUN_NAME_RE.sub(lambda m: m.group(1) + MASK * len(m.group(2)) + m.group(3), source)
+
+
 def mask_allowed(source, spans):
     """Replace allowed words inside the allowed spans so they are not counted."""
     out, last = [], 0
@@ -227,6 +238,8 @@ def check_routes(failures):
                 source = mask_allowed(source, [(0, len(source))])
             else:
                 source = mask_allowed(source, faq_entry_spans(source, [TOUR_ROUTE]))
+            if route == MAP_ROUTE:
+                source = mask_run_names(source)
             check_page(failures, route, source)
         checked += check_booking_steps(app, client, failures)
         db.session.remove()

@@ -8,7 +8,7 @@ const points=new T.Points(g,pointMaterial(.2,.48));scene.add(points);
 const spray=new T.Points(new T.BufferGeometry(),pointMaterial(.12,.72));
 const s=new Float32Array(240*3);spray.geometry.setAttribute('position',new T.BufferAttribute(s,3));scene.add(spray);
 const trackPositions=new Float32Array(256*6),trackGeometry=new T.BufferGeometry();trackGeometry.setAttribute('position',new T.BufferAttribute(trackPositions,3));
-const track=new T.LineSegments(trackGeometry,new T.LineBasicMaterial({color:'#58788e',transparent:true,opacity:.55}));scene.add(track);
+const track=new T.LineSegments(trackGeometry,new T.LineBasicMaterial({color:'#7f6777',transparent:true,opacity:.55}));scene.add(track);
 const shadowGeometry=new T.CircleGeometry(1.25,24);shadowGeometry.rotateX(-Math.PI/2);
 const shadow=new T.Mesh(shadowGeometry,new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 v;void main(){float d=length((v-.5)*2.);gl_FragColor=vec4(.02,.05,.09,.23*(1.-smoothstep(.08,1.,d)));}'}));scene.add(shadow);
 let previous=-1;

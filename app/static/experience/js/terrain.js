@@ -47,8 +47,8 @@ const x=Math.sin(a)*radius,z=Math.cos(a)*radius,xx=Math.sin(b)*radius,zz=Math.co
 vertices.push(x,-90,z,xx,-90,zz,xx,peak(i+1),zz,x,-90,z,xx,peak(i+1),zz,x,peak(i),z);
 }
 const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geometry.computeVertexNormals();
-horizon.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color:layer?'#23334a':'#1d2c42',side:T.DoubleSide})));
+horizon.add(new T.Mesh(geometry,new T.MeshBasicMaterial({color:layer?'#452f54':'#3d274b',side:T.DoubleSide})));
 }
-const white=new T.Color('#ffffff'),nightColor=new T.Color('#26364d');
+const white=new T.Color('#ffffff'),nightColor=new T.Color('#493258');
 return {meta,width,depth,height,normal,geo,mesh,update(p){material.color.lerpColors(white,nightColor,T.MathUtils.smoothstep(p,.76,.94));},setQuality(){const old=mesh.geometry;mesh.geometry=geometry();old.dispose();}};
 }

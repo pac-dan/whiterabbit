@@ -10,9 +10,9 @@
 :root {
     --primary-cyan: #00D4FF;
     --secondary-purple: #8B5CF6;
-    --dark-slate: #0F172A;
-    --darker-slate: #1E293B;
-    --light-bg: #F8FAFC;
+    --dark-slate: #25152f;
+    --darker-slate: #382743;
+    --light-bg: #fbf9fa;
     --cyan-glow: 0 0 30px rgba(0, 212, 255, 0.4);
     --purple-glow: 0 0 20px rgba(139, 92, 246, 0.3);
 }
@@ -241,7 +241,7 @@ nav a:hover {
 
 /* Main floating island container */
 .navbar-island {
-    background: rgba(15, 23, 42, 0.95);
+    background: rgba(37, 21, 47, 0.95);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -272,7 +272,7 @@ nav.nav-visible {
 
 /* Mobile dropdown island */
 .navbar-island-mobile {
-    background: rgba(15, 23, 42, 0.98);
+    background: rgba(37, 21, 47, 0.98);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: 1px solid rgba(255, 255, 255, 0.1);
@@ -525,10 +525,10 @@ main.pt-16 {
 
 /* Colors - Text */
 .text-white { color: #ffffff !important; }
-.text-gray-300 { color: #d1d5db !important; }
-.text-gray-400 { color: #9ca3af !important; }
-.text-gray-600 { color: #4b5563 !important; }
-.text-gray-700 { color: #374151 !important; }
+.text-gray-300 { color: #d8d4d7 !important; }
+.text-gray-400 { color: #aaa1a7 !important; }
+.text-gray-600 { color: #685b71 !important; }
+.text-gray-700 { color: #54455e !important; }
 
 /* Colors - Background */
 .bg-white { background-color: #ffffff !important; }
@@ -541,7 +541,7 @@ main.pt-16 {
 .rounded-full { border-radius: 9999px !important; }
 .border { border-width: 1px !important; }
 .border-t { border-top-width: 1px !important; }
-.border-gray-800 { border-color: #1f2937 !important; }
+.border-gray-800 { border-color: #36283f !important; }
 
 /* Shadow */
 .shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05) !important; }
@@ -582,7 +582,7 @@ main.pt-16 {
 }
 
 /* Hover States */
-.hover\:bg-blue-50:hover { background-color: #eff6ff !important; }
+.hover\:bg-blue-50:hover { background-color: #fbf3f8 !important; }
 .hover\:shadow-xl:hover { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04) !important; }
 .hover\:-translate-y-1:hover { transform: translateY(-0.25rem) !important; }
 .hover\:scale-110:hover { transform: scale(1.1) !important; }
@@ -602,9 +602,9 @@ footer { background-color: var(--dark-slate) !important; color: white !important
 footer a { transition: color 0.3s ease !important; }
 footer a:hover { color: var(--primary-cyan) !important; }
 
-#mobile-menu { background-color: white !important; border-top: 1px solid #e5e7eb !important; }
-#mobile-menu a { display: block !important; padding: 0.5rem 0.75rem !important; color: #374151 !important; border-radius: 0.25rem !important; text-decoration: none !important; }
-#mobile-menu a:hover { background-color: #eff6ff !important; }
+#mobile-menu { background-color: white !important; border-top: 1px solid #e9e7e8 !important; }
+#mobile-menu a { display: block !important; padding: 0.5rem 0.75rem !important; color: #54455e !important; border-radius: 0.25rem !important; text-decoration: none !important; }
+#mobile-menu a:hover { background-color: #fbf3f8 !important; }
 
 /* ========================================
    FOOTER ENHANCED STYLING
@@ -620,7 +620,7 @@ footer li {
 }
 
 footer a {
-    color: #9ca3af;
+    color: #aaa1a7;
     text-decoration: none;
     transition: all 0.3s ease;
     display: inline-block;
@@ -816,7 +816,7 @@ footer .social-icons a:hover {
 input, textarea, select {
     width: 100%;
     padding: 0.75rem 1rem;
-    border: 2px solid #e5e7eb;
+    border: 2px solid #e9e7e8;
     border-radius: 0.5rem;
     font-family: 'Inter', sans-serif;
     transition: all 0.3s ease;
@@ -962,7 +962,7 @@ button[type="submit"]:hover, input[type="submit"]:hover {
     white-space: nowrap;
     font-size: 0.9rem;
     font-weight: 600;
-    color: #374151;
+    color: #54455e;
 }
 
 .trust-badge i {
