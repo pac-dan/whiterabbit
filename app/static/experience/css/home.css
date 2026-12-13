@@ -338,3 +338,12 @@ body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
  .flow-site .home-join .join-ways span{text-align:left;padding-bottom:0}
 }
 @media(prefers-reduced-motion:reduce){.flow-site .home-split-window video,.flow-site .home-places .locals-list li,.flow-site .home-join .join-ways strong{transition:none}}
+/* The film is upright (9:16). On a wide screen it plays whole in a tall window: centred while it is
+   alone on the first screen, then it steps to the right as the words come up. Phones keep their frame. */
+@media(min-width:768px){
+ .flow-site .flow-picture{--film-h:min(84svh,1100px);--film-w:calc(var(--film-h)*.5625);inset:auto;top:calc(50svh - var(--film-h)/2 + 20px);right:max(6vw,calc(50vw - 620px));width:var(--film-w);height:var(--film-h);object-position:50% 50%;border-radius:22px}
+ .flow-site .flow-shade,.flow-site .flow-town-shade{display:none}
+ body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:right .9s cubic-bezier(.16,1,.3,1)}
+ body:not(.flow-still) .flow-site[data-opening=clean] .flow-picture{right:calc(50vw - var(--film-w)/2)}
+}
+@media(min-width:768px) and (prefers-reduced-motion:reduce){body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:none}}
