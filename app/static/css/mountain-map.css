@@ -42,7 +42,14 @@
 .map-tools{position:absolute;right:12px;top:12px;display:grid;gap:8px;z-index:4}
 .map-tools button{min-width:48px;height:48px;border-radius:8px;border:1px solid #ffffff40;background:#050816d9;color:#fff;font:700 13px Montserrat,sans-serif;cursor:pointer}
 .map-tools #map-in,.map-tools #map-out{font-size:22px}
-.map-key{z-index:4;position:absolute;left:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+/* Arrow buttons that move the view (13 Dec 2026): a cross in the bottom right corner. The gaps let a drag through to the map. */
+.map-pan{position:absolute;right:12px;bottom:12px;z-index:4;display:grid;grid-template:repeat(3,46px)/repeat(3,46px);gap:2px;pointer-events:none}
+.map-pan button{display:grid;place-items:center;padding:0;border-radius:8px;border:1px solid #ffffff40;background:#050816d9;color:#fff;cursor:pointer;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.map-pan button:active{background:#ffc46b;border-color:#ffc46b;color:#050816}
+.map-pan button:focus-visible{outline:2px solid #ffc46b;outline-offset:2px}
+#map-pan-up{grid-area:1/2}#map-pan-left{grid-area:2/1}#map-pan-right{grid-area:2/3}#map-pan-down{grid-area:3/2}
+.mountain-map.no-3d .map-pan{display:none}
+.map-key{z-index:4;position:absolute;left:12px;right:164px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .map-key li{padding:4px 10px;border-radius:10px;border:1px solid #fffc;box-shadow:0 2px 8px #0005;font:700 11px/1.4 Montserrat,sans-serif;color:#fff}
 .map-key .map-lift{background:#050816cc;border-color:#ffd27a;color:#ffd27a}
 .map-fallback{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:#c3d3df;background:#050816}
@@ -59,9 +66,10 @@
 .map-list-name{font-weight:700;flex:1}
 .map-list-note{font-size:.82rem;color:#93a9bb;white-space:nowrap}
 .map-note{margin:34px 0 0;font-size:.82rem;line-height:1.6;color:#93a9bb;max-width:80ch}
-.map-stage.is-full{position:fixed;inset:0;z-index:9999;height:100dvh;min-height:0;border-radius:0;border:0}
+/* The page sets the map's height with a stronger rule (pages.css), so full screen has to say it as strongly: it filled 540 of 844 px on a phone until 13 Dec 2026. */
+.map-stage.is-full,body.alpine-page .pg-map .map-stage.is-full{position:fixed;inset:0;z-index:9999;height:100dvh;min-height:0;max-height:none;border-radius:0;border:0}
 html.map-is-full{overflow:hidden}
-.map-caption{position:absolute;left:12px;right:76px;bottom:48px;z-index:4;margin:0;padding:10px 14px;border-radius:8px;background:#050816e6;color:#fff;font:600 .9rem/1.4 Montserrat,sans-serif;display:none}
+.map-caption{position:absolute;left:12px;right:164px;bottom:48px;z-index:4;margin:0;padding:10px 14px;border-radius:8px;background:#050816e6;color:#fff;font:600 .9rem/1.4 Montserrat,sans-serif;display:none}
 .map-stage.is-full .map-caption:not([hidden]){display:block}
 .map-label.is-shut{background:#3a3f4ad0;color:#d5dae2}
 .mountain-map .map-badge.is-shut{background:#8d94a0;color:#1b2430;text-decoration:line-through}
@@ -90,4 +98,4 @@ html.map-is-full{overflow:hidden}
 .map-crew-none,.map-crew-small{color:#93a9bb;font-size:.9rem;line-height:1.6}
 .map-crew-linked{display:inline-block;padding:10px 0;color:#ffc46b;font-weight:600}
 .map-way{margin:0 0 6px;padding-left:22px;line-height:1.9;color:#edf5fa}
-@media(max-width:600px){.map-tools #map-left,.map-tools #map-right{display:none}.map-caption{right:12px}.map-tools{grid-auto-flow:column;right:auto;left:12px}.map-label{font-size:10px;padding:2px 6px}.map-stage{height:64svh;min-height:380px}.mountain-map .map-badge{min-width:26px;height:26px;max-height:26px;font-size:11px}}
+@media(max-width:600px){.map-tools #map-left,.map-tools #map-right{display:none}.map-caption{right:12px;bottom:166px}.map-tools{grid-auto-flow:column;right:auto;left:12px}.map-label{font-size:10px;padding:2px 6px}.map-stage{height:64svh;min-height:380px}.mountain-map .map-badge{min-width:26px;height:26px;max-height:26px;font-size:11px}}

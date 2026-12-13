@@ -12,7 +12,7 @@ WORDS = EXPERIENCE['map_page']
 # map-clip-box, map-claim) are staff only since 13 Dec 2026: tests/test_admin_only_dec13.py covers both sides.
 MAP_IDS = ['mountain-map', 'map-locate', 'map-crew-open', 'map-share', 'map-crew',
            'map-where', 'map-stage', 'map-badges', 'map-in', 'map-out', 'map-left', 'map-right', 'map-tilt',
-           'map-reset', 'map-full', 'map-caption', 'map-fallback', 'map-panel', 'mountain-map-data']
+           'map-reset', 'map-full', 'map-pan-up', 'map-pan-left', 'map-pan-right', 'map-pan-down', 'map-caption', 'map-fallback', 'map-panel', 'mountain-map-data']
 
 
 @pytest.fixture
@@ -30,6 +30,15 @@ def test_every_part_of_the_map_is_still_on_the_page(main):
     for ident in MAP_IDS:
         assert main.count(f'id="{ident}"') == 1, ident
     assert len(re.findall(r'<button type="button" data-run="[^"]+"', main)) >= 16
+
+
+def test_arrow_buttons_move_the_map_four_ways(main):
+    # Dan, 13 Dec 2026: arrows to move left, right, up and down. Each carries its direction and a spoken name.
+    pad = re.search(r'<div class="map-pan" role="group" aria-label="Move the map">(.*?)</div>', main, re.S).group(1)
+    buttons = re.findall(r'<button type="button" id="(map-pan-\w+)" data-pan="([^"]+)" aria-label="([^"]+)">', pad)
+    assert buttons == [('map-pan-up', '0,1', 'Move the map up'), ('map-pan-left', '1,0', 'Move the map left'),
+                       ('map-pan-right', '-1,0', 'Move the map right'), ('map-pan-down', '0,-1', 'Move the map down')]
+    assert main.index('class="map-pan"') > main.index('id="map-stage"') and main.index('class="map-pan"') < main.index('id="map-panel"')
 
 
 def test_the_map_is_the_first_thing_on_the_page(main):

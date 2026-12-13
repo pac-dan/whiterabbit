@@ -472,6 +472,17 @@ function build() {
   $('map-left')?.addEventListener('click', () => turn(-.5)); $('map-right')?.addEventListener('click', () => turn(.5));
   $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; });
   $('map-reset').addEventListener('click', () => { glide = null; Object.assign(cam, HOME); cam.azNow = HOME.az + Math.atan2(Math.sin(cam.azNow - HOME.az), Math.cos(cam.azNow - HOME.az)); mid.az = cam.azNow; cam.goal.copy(centre); dirty = true; }); // turn back the short way
+  // Arrow buttons: one press moves the view a step, holding one keeps it moving. Same directions as the arrow keys.
+  let panning = null;
+  const stopPan = () => { if (panning) { clearTimeout(panning.wait); clearInterval(panning.tick); panning = null; } };
+  stage.querySelectorAll('[data-pan]').forEach(b => {
+    const [px, py] = b.dataset.pan.split(',').map(Number), go = by => { glide = null; slide(px * by, py * by); };
+    b.addEventListener('pointerdown', e => { if (e.button) return; stopPan(); go(90); const held = panning = {wait: setTimeout(() => { held.tick = setInterval(() => go(Math.max(8, stage.clientHeight * .022)), 40); }, 320)}; });   // held: about half a screen a second
+    for (const kind of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(kind, stopPan);
+    b.addEventListener('click', e => { if (e.detail === 0) go(90); });   // Enter or Space on the button: no pointer came first
+    b.addEventListener('contextmenu', e => e.preventDefault());
+  });
+  addEventListener('blur', stopPan);
   const fullBtn = $('map-full');
   function setFull(on) { stage.classList.toggle('is-full', on); document.documentElement.classList.toggle('map-is-full', on); if (fullBtn) { fullBtn.textContent = on ? 'Close' : 'Full'; fullBtn.setAttribute('aria-pressed', String(on)); } size(); }
   fullBtn?.addEventListener('click', () => setFull(!full()));
