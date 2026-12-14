@@ -99,3 +99,18 @@ html.map-is-full{overflow:hidden}
 .map-crew-linked{display:inline-block;padding:10px 0;color:#ffc46b;font-weight:600}
 .map-way{margin:0 0 6px;padding-left:22px;line-height:1.9;color:#edf5fa}
 @media(max-width:600px){.map-tools #map-left,.map-tools #map-right{display:none}.map-caption{right:12px;bottom:166px}.map-tools{grid-auto-flow:column;right:auto;left:12px}.map-label{font-size:10px;padding:2px 6px}.map-stage{height:64svh;min-height:380px}.mountain-map .map-badge{min-width:26px;height:26px;max-height:26px;font-size:11px}}
+/* run tags: what each run is good for (chips under the map filter the runs) */
+.map-tags{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.map-tags button,.map-tags-run li button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #2c3a52;background:#0b1226;color:#edf5fa;font:600 .88rem Montserrat,sans-serif;cursor:pointer}
+.map-tags button span,.map-tags-run li button span{font-size:.75rem;color:#93a9bb}
+.map-tags button[aria-pressed=true],.map-tags-run li button[aria-pressed=true]{border-color:#ffc46b;background:#2a1f0b}
+.map-tags-run ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.map-tags-none{margin:0;color:#93a9bb}
+.map-tag-add{margin:12px 0 0;min-height:44px;padding:0 16px;border-radius:8px;border:1px dashed #4b5d78;background:none;color:#edf5fa;font:600 .9rem Montserrat,sans-serif;cursor:pointer}
+.map-tag-form{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0}
+.map-tag-form input{flex:1 1 200px;min-height:48px;padding:0 14px;border-radius:8px;border:1px solid #2c3a52;background:#050816;color:#edf5fa;font:inherit}
+.map-tag-form .exp-button{min-height:48px;cursor:pointer}
+.map-tag-msg{margin:10px 0 0;color:#ffd27a}.map-tag-msg:empty{display:none}
+.map-list li[hidden]{display:none}
+.map-list-tags{display:block;margin-top:3px;font-weight:500;font-size:.78rem;color:#ffd27a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mountain-map .map-badge.is-dim,.map-label.is-dim{opacity:.25}
