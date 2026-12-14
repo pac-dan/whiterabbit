@@ -65,6 +65,8 @@ let selected = null, view = null, closed = new Set(cfg.closed || []), closedRuns
 const caption = $('map-caption'), say = text => { if (caption) { caption.textContent = text; caption.hidden = !text; } };
 function select(ref, fly = true) {
   const run = byRef[ref]; if (!run) return;
+  const typing = selected === run ? panel.querySelector('.map-tag-form:not([hidden]) input') : null;   // a redraw keeps a half-typed tag
+  const kept = typing && {text: typing.value, focus: document.activeElement === typing}, said = selected === run ? panel.querySelector('.map-tag-msg')?.textContent : '';
   selected = run;
   panel.hidden = false;
   panel.innerHTML = `<p class="map-run-tag map-${run.colour}">Run ${run.ref}</p><h2>${run.name}</h2><dl>
@@ -72,11 +74,66 @@ function select(ref, fly = true) {
    <div><dt>Length</dt><dd>${(run.lengthM / 1000).toFixed(1)} km</dd></div>
    <div><dt>Drop</dt><dd>${run.topM - run.bottomM} m (${run.topM} m down to ${run.bottomM} m)</dd></div>
    ${cfg.resortRead ? `<div><dt>Today</dt><dd>${closedRuns.has(run.ref) ? 'Closed right now' : 'Open'}, says the resort</dd></div>` : ''}
-   <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>`;
+   <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>${tagBlock(run)}`;
+  wireTags(run);
+  if (said) panel.querySelector('.map-tag-msg').textContent = said;
+  if (kept) { const form = panel.querySelector('.map-tag-form'); form.hidden = false; panel.querySelector('.map-tag-add').hidden = true; form.text.value = kept.text; if (kept.focus) form.text.focus(); }
   say(`Run ${run.ref}, ${run.name}. ${WORD[run.colour]}.${closedRuns.has(run.ref) ? ' Closed right now.' : ''}`);
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === ref)));
   document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   view?.highlight(run, fly);
+}
+// ---- what each run is good for: riders suggest, Dan or Kevin approve, riders agree ----
+let tags = cfg.tags || {}, tagWords = cfg.tagWords || [], only = '';
+const tagBox = $('map-tags'), token = document.querySelector('meta[name=csrf-token]')?.content || '';
+const words = document.createElement('datalist'); words.id = 'map-tag-words'; root.append(words);
+function tagBlock(run) {
+  const list = tags[run.ref] || [];
+  return `<div class="map-tags-run"><h3>Good for</h3>${list.length ? `<ul>${list.map(t => `<li><button type="button" data-tag="${t.id}" aria-pressed="${t.mine}" aria-label="${esc(t.text)}, ${t.votes} agree. Tap if you agree.">${esc(t.text)}<span>${t.votes || ''}</span></button></li>`).join('')}</ul>` : '<p class="map-tags-none">Nothing yet.</p>'}
+   <button type="button" class="map-tag-add">${cfg.staff ? 'Add a tag' : 'Suggest a tag'}</button>
+   <form class="map-tag-form" hidden><input name="text" list="map-tag-words" maxlength="30" minlength="2" required autocomplete="off" placeholder="Side hits" aria-label="What is run ${run.ref} good for?"><button class="exp-button">Send</button></form>
+   <p class="map-tag-msg" role="status"></p></div>`;
+}
+function wireTags(run) {
+  panel.querySelectorAll('[data-tag]').forEach(b => b.addEventListener('click', () => sendTag('agree', {tag: Number(b.dataset.tag)}, run)));
+  const form = panel.querySelector('.map-tag-form'), add = panel.querySelector('.map-tag-add');
+  add?.addEventListener('click', () => { form.hidden = false; add.hidden = true; form.text.focus(); });
+  form?.addEventListener('submit', e => { e.preventDefault(); sendTag('suggest', {run: run.ref, text: form.text.value}, run); });
+}
+async function sendTag(what, body, run) {
+  let data;
+  try {
+    const r = await fetch(cfg.tagsUrl.replace('WHAT', what), {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': token}, body: JSON.stringify(body)});
+    data = await r.json();
+  } catch { data = {error: 'That did not send. Try again in a moment.'}; }
+  if (data.tags) { tags = data.tags; tagWords = data.suggestions || tagWords; drawTags(); if (what === 'suggest') panel.querySelector('.map-tag-form')?.setAttribute('hidden', ''); }
+  if (selected?.ref === run.ref) select(run.ref, false);
+  const msg = panel.querySelector('.map-tag-msg'); if (msg) msg.textContent = data.error || data.message || '';
+  if (data.join) { const open = $('map-crew-open'); if (open && open.getAttribute('aria-expanded') !== 'true') open.click(); $('map-crew')?.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
+}
+function filterRuns(key) {
+  only = key; const refs = key ? new Set(Object.entries(tags).filter(([, list]) => list.some(t => t.text.toLowerCase() === key)).map(([ref]) => ref)) : null;
+  view?.only(refs);
+  document.querySelectorAll('.map-list [data-run]').forEach(b => { b.closest('li').hidden = Boolean(refs && !refs.has(b.dataset.run)); });
+  tagBox?.querySelectorAll('[data-chip]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.chip === key)));
+  if (key) say(`${refs.size} ${refs.size === 1 ? 'run' : 'runs'}: ${tagBox.querySelector(`[data-chip="${CSS.escape(key)}"]`)?.dataset.text || key}.`);
+}
+function drawTags() {
+  const chips = {};
+  for (const [ref, list] of Object.entries(tags)) for (const t of list) { const k = t.text.toLowerCase(); (chips[k] ||= {text: t.text, runs: new Set()}).runs.add(ref); }
+  const order = Object.entries(chips).sort((a, b) => b[1].runs.size - a[1].runs.size || a[0].localeCompare(b[0]));
+  if (tagBox) {
+    tagBox.hidden = !order.length;
+    tagBox.innerHTML = order.map(([k, c]) => `<button type="button" data-chip="${esc(k)}" data-text="${esc(c.text)}" aria-pressed="false">${esc(c.text)}<span>${c.runs.size}</span></button>`).join('');
+    tagBox.querySelectorAll('[data-chip]').forEach(b => b.addEventListener('click', () => filterRuns(only === b.dataset.chip ? '' : b.dataset.chip)));
+  }
+  document.querySelectorAll('.map-list [data-run]').forEach(b => {
+    let span = b.querySelector('.map-list-tags'); const top = (tags[b.dataset.run] || []).slice(0, 3).map(t => t.text).join(' · ');
+    if (!span) { span = document.createElement('span'); span.className = 'map-list-tags'; b.querySelector('.map-list-name')?.append(span); }
+    span.textContent = top; span.hidden = !top;
+  });
+  words.innerHTML = tagWords.map(w => `<option value="${esc(w)}">`).join('');
+  filterRuns(chips[only] ? only : '');
 }
 // ---- spots: a named place with a rider's clip; the newest clip holds the spot ----
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -572,14 +629,22 @@ function build() {
   return {
     highlight(run, fly) {
       spots.forEach(s => s.pin.classList.remove('is-on'));
-      for (const r of runs) { const on = r === run; r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : .62; m.uniforms.flow.value = on ? .85 : 0; }); r.badge.classList.toggle('is-on', on); }
+      for (const r of runs) { const on = r === run; r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : r.dim ? .16 : .62; m.uniforms.flow.value = on ? .85 : 0; }); r.badge.classList.toggle('is-on', on); }
       if (fly) { cam.goal.copy(run.anchor); cam.goalDist = Math.min(cam.goalDist, 34); }
       dirty = true;
     },
     showSpot(spot, fly) {
-      for (const r of runs) { r.paint.forEach(m => { m.uniforms.alpha.value = 1; m.uniforms.flow.value = .28; }); r.badge.classList.remove('is-on'); }
+      for (const r of runs) { r.paint.forEach(m => { m.uniforms.alpha.value = r.dim ? .16 : 1; m.uniforms.flow.value = .28; }); r.badge.classList.remove('is-on'); }
       spots.forEach(s => s.pin.classList.toggle('is-on', s === spot));
       if (fly) { cam.goal.copy(spot.at); cam.goalDist = Math.min(cam.goalDist, 20); }
+      dirty = true;
+    },
+    only(refs) {   // a tag filter: runs without the tag fade back, their numbers and names too
+      for (const r of runs) {
+        const dim = Boolean(refs && !refs.has(r.ref)), on = selected?.ref === r.ref; r.dim = dim;
+        r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : dim ? .16 : selected ? .62 : 1; });
+        r.badge.classList.toggle('is-dim', dim); r.label?.node?.classList.toggle('is-dim', dim);
+      }
       dirty = true;
     },
     marks: setMarks, route: setRoute, closed: shutLifts, closedRuns: shutRuns, full: setFull,
@@ -599,13 +664,14 @@ function build() {
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
-    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), dim: runs.filter(r => r.dim).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
 try { view = build(); root.classList.add('has-3d'); view.closed(closed); view.closedRuns(closedRuns); }
 catch (error) { root.classList.add('no-3d'); $('map-fallback').hidden = false; console.warn('3D map unavailable', error); }
 const listShut = () => document.querySelectorAll('[data-run]').forEach(b => { const tag = b.querySelector('.map-list-shut'); if (tag) tag.hidden = !closedRuns.has(b.dataset.run); });
+drawTags();
 const setClosed = (names, refs) => { closed = new Set(names); view?.closed(closed); if (refs) { closedRuns = new Set(refs); view?.closedRuns(closedRuns); listShut(); } if (selected) select(selected.ref, false); };
 
 if (cfg.spot && byRef[cfg.spot.ref]) { view?.spot(byRef[cfg.spot.ref]); select(cfg.spot.ref); }
@@ -615,5 +681,5 @@ const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
 if (cfg.clips) import(cfg.clips.js).then(m => { window.__map.clips = m.start({cfg, view: () => view, dots, describe, inBox, esc, say, status, stage, $}); }).catch(error => console.warn('Add a clip unavailable', error));
 if (cfg.crew) import(cfg.crew.js).then(m => { window.__map.crew = m.start({cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $}); }).catch(error => console.warn('Crew pings unavailable', error));
-window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get view() { return view?.state; }};
+window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get tags() { return tags; }, filterRuns, get view() { return view?.state; }};
 root.dataset.ready = 'true';

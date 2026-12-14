@@ -13,3 +13,4 @@ __all__ = ['User', 'Package', 'Booking', 'Video', 'Testimonial', 'Newsletter', '
 from .crew_spot import CrewSpot
 from .map_spot import MapSpot, SpotClip, SpotOffer
 from .crew_ping import CrewRider, CrewPing, CrewLink, LiftState
+from .run_tag import RunTag, RunTagVote

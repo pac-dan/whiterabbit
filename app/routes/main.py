@@ -247,6 +247,11 @@ def mountain_map():
     config['closed'] = lift_status.closed_names()
     config['closedRuns'] = lift_status.closed_runs()
     config['resortRead'] = bool(lift_status.checked_at())
+    from app.services import crew, run_tags
+    config['tags'] = run_tags.live(crew.current_rider())
+    config['tagWords'] = run_tags.suggestions()
+    config['tagsUrl'] = url_for('main.map_tags', what='WHAT')
+    config['staff'] = staff
     if staff:
         config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
     config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-6'), 'state': url_for('main.crew_state'),
@@ -364,6 +369,32 @@ def crew_do(what):
     if fresh:
         response.set_cookie(crew.COOKIE, crew.cookie_value(fresh), max_age=crew.COOKIE_AGE, httponly=True,
                             secure=request.is_secure, samesite='Lax')
+    return response
+
+
+@main_bp.route('/map/tags/<what>', methods=['POST'])
+@limiter.limit('60 per hour')
+def map_tags(what):
+    """Suggest what a run is good for (riders wait for staff; staff go live at once), or agree with a tag."""
+    from app.services import crew, run_tags
+    data = request.get_json(silent=True) or {}
+    rider, staff = crew.current_rider(), _staff()
+    if not rider and not staff:
+        return jsonify({'error': 'Join the crew map first.', 'join': True}), 403
+    message = ''
+    if what == 'suggest':
+        tag, message = run_tags.suggest(rider, data.get('run'), data.get('text'), staff=staff)
+        if not tag:
+            return jsonify({'error': message}), 400
+    elif what == 'agree':
+        if not rider:
+            return jsonify({'error': 'Join the crew map first.', 'join': True}), 403
+        if not run_tags.agree(rider, data.get('tag')):
+            return jsonify({'error': 'That tag has gone.'}), 404
+    else:
+        abort(404)
+    response = jsonify({'tags': run_tags.live(rider), 'suggestions': run_tags.suggestions(), 'message': message})
+    response.headers['Cache-Control'] = 'no-store'
     return response
 
 
