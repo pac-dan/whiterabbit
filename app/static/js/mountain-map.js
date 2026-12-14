@@ -67,25 +67,61 @@ function select(ref, fly = true) {
   const run = byRef[ref]; if (!run) return;
   const typing = selected === run ? panel.querySelector('.map-tag-form:not([hidden]) input') : null;   // a redraw keeps a half-typed tag
   const kept = typing && {text: typing.value, focus: document.activeElement === typing}, said = selected === run ? panel.querySelector('.map-tag-msg')?.textContent : '';
+  const told = selected === run ? panel.querySelector('.map-report-msg')?.textContent : '', picking = selected === run && panel.querySelector('.map-report-pick:not([hidden])');
   selected = run;
   panel.hidden = false;
   panel.innerHTML = `<p class="map-run-tag map-${run.colour}">Run ${run.ref}</p><h2>${run.name}</h2><dl>
    <div><dt>Level</dt><dd>${WORD[run.colour]}${run.hardest !== run.colour ? `, with a ${run.hardest} part` : ''}</dd></div>
    <div><dt>Length</dt><dd>${(run.lengthM / 1000).toFixed(1)} km</dd></div>
    <div><dt>Drop</dt><dd>${run.topM - run.bottomM} m (${run.topM} m down to ${run.bottomM} m)</dd></div>
-   ${cfg.resortRead ? `<div><dt>Today</dt><dd>${closedRuns.has(run.ref) ? 'Closed right now' : 'Open'}, says the resort</dd></div>` : ''}
-   <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>${tagBlock(run)}`;
-  wireTags(run);
+   ${cfg.resortRead || reports[`run:${run.ref}`] ? `<div><dt>Today</dt><dd>${today(run)}</dd></div>` : ''}
+   <div><dt>Lift to the top</dt><dd>${run.lift ? run.lift + (closed.has(run.lift) ? ' (closed right now)' : '') : 'Ride in from the run above'}</dd></div></dl>${reportBlock(run)}${tagBlock(run)}`;
+  wireTags(run); wireReports(run);
   if (said) panel.querySelector('.map-tag-msg').textContent = said;
+  if (told) panel.querySelector('.map-report-msg').textContent = told;
+  if (picking) { panel.querySelector('.map-report-pick').hidden = false; panel.querySelector('.map-report-open').hidden = true; }
   if (kept) { const form = panel.querySelector('.map-tag-form'); form.hidden = false; panel.querySelector('.map-tag-add').hidden = true; form.text.value = kept.text; if (kept.focus) form.text.focus(); }
   say(`Run ${run.ref}, ${run.name}. ${WORD[run.colour]}.${closedRuns.has(run.ref) ? ' Closed right now.' : ''}`);
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.run === ref)));
   document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   view?.highlight(run, fly);
 }
+// ---- riders correcting the resort: a word shows at once; colours follow when two agree ----
+const token = document.querySelector('meta[name=csrf-token]')?.content || '';
+let reports = cfg.reports || {}, resort = cfg.resort || {lifts: [...closed], runs: [...closedRuns]};
+const riders = n => n === 1 ? 'A rider says' : `${n} riders say`, ago = m => m < 1 ? 'just now' : m < 60 ? `${m} min ago` : `${Math.floor(m / 60)} h ${m % 60} min ago`;
+function today(run) {
+  const shut = closedRuns.has(run.ref), byResort = resort.runs.includes(run.ref) === shut;
+  return `${shut ? 'Closed right now' : 'Open'}${cfg.resortRead && byResort ? ', says the resort' : byResort ? '' : ', say riders on it'}`;
+}
+function reportBlock(run) {
+  const items = [[`run:${run.ref}`, `run ${run.ref}`], ...(run.lift ? [[`lift:${run.lift}`, `${run.lift} lift`]] : [])];
+  const said = items.filter(([t]) => reports[t]).map(([t, what]) => { const r = reports[t];
+    return `<li><span>${riders(r.riders)} ${esc(what)} is ${r.says}${r.against ? ` (${r.against} ${r.against === 1 ? 'says' : 'say'} not)` : ''}, ${ago(r.ago)}.</span>${r.mine ? '<em>Your word</em>' : `<button type="button" data-report="${r.id}" data-still="1" aria-pressed="${r.voted === 'still'}">Still true</button><button type="button" data-report="${r.id}" data-still="0" aria-pressed="${r.voted === 'gone'}">Not any more</button>`}</li>`; }).join('');
+  return `<div class="map-report">${said ? `<ul>${said}</ul>` : ''}<button type="button" class="map-report-open">Resort wrong?</button>
+   <div class="map-report-pick" hidden>${items.map(([t, what]) => `<p><span>${esc(what[0].toUpperCase() + what.slice(1))} is</span><button type="button" data-target="${esc(t)}" data-says="open">Open</button><button type="button" data-target="${esc(t)}" data-says="closed">Closed</button></p>`).join('')}</div>
+   <p class="map-report-msg" role="status"></p></div>`;
+}
+function wireReports(run) {
+  panel.querySelectorAll('[data-report]').forEach(b => b.addEventListener('click', () => sendReport('vote', {report: Number(b.dataset.report), still: b.dataset.still === '1'}, run)));
+  panel.querySelectorAll('[data-target]').forEach(b => b.addEventListener('click', () => sendReport('report', {target: b.dataset.target, says: b.dataset.says}, run)));
+  const open = panel.querySelector('.map-report-open'), pick = panel.querySelector('.map-report-pick');
+  open?.addEventListener('click', () => { pick.hidden = false; open.hidden = true; });
+}
+async function sendReport(what, body, run) {
+  let data;
+  try {
+    const r = await fetch(cfg.reportsUrl.replace('WHAT', what), {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': token}, body: JSON.stringify(body)});
+    data = await r.json();
+  } catch { data = {error: 'That did not send. Try again in a moment.'}; }
+  if (data.closed) { if (what === 'report') panel.querySelector('.map-report-pick')?.setAttribute('hidden', ''); setClosed(data.closed, data.closedRuns, data); }
+  if (selected?.ref === run.ref && !data.closed) select(run.ref, false);
+  const msg = panel.querySelector('.map-report-msg'); if (msg) msg.textContent = data.error || data.message || '';
+  if (data.join) { const open = $('map-crew-open'); if (open && open.getAttribute('aria-expanded') !== 'true') open.click(); $('map-crew')?.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
+}
 // ---- what each run is good for: riders suggest, Dan or Kevin approve, riders agree ----
 let tags = cfg.tags || {}, tagWords = cfg.tagWords || [], only = '';
-const tagBox = $('map-tags'), token = document.querySelector('meta[name=csrf-token]')?.content || '';
+const tagBox = $('map-tags');
 const words = document.createElement('datalist'); words.id = 'map-tag-words'; root.append(words);
 function tagBlock(run) {
   const list = tags[run.ref] || [];
@@ -672,7 +708,7 @@ try { view = build(); root.classList.add('has-3d'); view.closed(closed); view.cl
 catch (error) { root.classList.add('no-3d'); $('map-fallback').hidden = false; console.warn('3D map unavailable', error); }
 const listShut = () => document.querySelectorAll('[data-run]').forEach(b => { const tag = b.querySelector('.map-list-shut'); if (tag) tag.hidden = !closedRuns.has(b.dataset.run); });
 drawTags();
-const setClosed = (names, refs) => { closed = new Set(names); view?.closed(closed); if (refs) { closedRuns = new Set(refs); view?.closedRuns(closedRuns); listShut(); } if (selected) select(selected.ref, false); };
+const setClosed = (names, refs, extra) => { if (extra?.reports) reports = extra.reports; if (extra?.resort) resort = extra.resort; closed = new Set(names); view?.closed(closed); if (refs) { closedRuns = new Set(refs); view?.closedRuns(closedRuns); listShut(); } if (selected) select(selected.ref, false); };
 
 if (cfg.spot && byRef[cfg.spot.ref]) { view?.spot(byRef[cfg.spot.ref]); select(cfg.spot.ref); }
 const asked = new URLSearchParams(location.search);
