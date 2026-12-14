@@ -243,18 +243,17 @@ def mountain_map():
         config['claim'] = url_for('main.claim_spot', spot_id=0)
     if staff and request.args.get('pick'):
         config['pick'] = url_for('admin.spots')
-    from app.services import lift_status
-    config['closed'] = lift_status.closed_names()
-    config['closedRuns'] = lift_status.closed_runs()
+    from app.services import lift_status, crew, run_tags, rider_reports
+    config.update(rider_reports.closed_now(crew.current_rider()))   # closed, closedRuns, resort, reports
     config['resortRead'] = bool(lift_status.checked_at())
-    from app.services import crew, run_tags
+    config['reportsUrl'] = url_for('main.map_reports', what='WHAT')
     config['tags'] = run_tags.live(crew.current_rider())
     config['tagWords'] = run_tags.suggestions()
     config['tagsUrl'] = url_for('main.map_tags', what='WHAT')
     config['staff'] = staff
     if staff:
         config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-6'), 'state': url_for('main.crew_state'),
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-7'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT')}
     response = current_app.make_response(render_template(
         'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
@@ -369,6 +368,31 @@ def crew_do(what):
     if fresh:
         response.set_cookie(crew.COOKIE, crew.cookie_value(fresh), max_age=crew.COOKIE_AGE, httponly=True,
                             secure=request.is_secure, samesite='Lax')
+    return response
+
+
+@main_bp.route('/map/reports/<what>', methods=['POST'])
+@limiter.limit('60 per hour')
+def map_reports(what):
+    """A rider says a run or lift is really open or closed, or says another rider's word is still true or not any more."""
+    from app.services import crew, rider_reports
+    data = request.get_json(silent=True) or {}
+    rider = crew.current_rider()
+    if not rider:
+        return jsonify({'error': 'Join the crew map first.', 'join': True}), 403
+    message = ''
+    if what == 'report':
+        row, message = rider_reports.report(rider, data.get('target'), data.get('says'))
+        if not row:
+            return jsonify({'error': message}), 400
+    elif what == 'vote':
+        if not rider_reports.vote(rider, data.get('report'), data.get('still') is True):
+            return jsonify({'error': 'That report has gone.'}), 404
+        message = 'Thanks.'
+    else:
+        abort(404)
+    response = jsonify({**rider_reports.closed_now(rider), 'message': message})
+    response.headers['Cache-Control'] = 'no-store'
     return response
 
 

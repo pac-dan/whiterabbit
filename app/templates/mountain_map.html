@@ -1,7 +1,7 @@
 {% extends 'public_base.html' %}
 {% block page_title %}Bansko Mountain Map: Runs, Lifts and Where You Are | Momentum Crew{% endblock %}
 {% block meta_description %}A 3D map of the Bansko ski runs and lifts in plain English. Tap a run to see how hard and how long it is, or tap Where am I to find yourself on the mountain.{% endblock %}
-{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-11') }}">{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-12') }}">{% endblock %}
 {% from 'includes/public_macros.html' import closing with context %}
 {% block main_class %} pg-page pg-map{% endblock %}
 {# The map is the first thing on the page (PR 34). Under it: the run list, what the map does as rows, and the
@@ -41,4 +41,4 @@
 {{ closing() }}
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
-{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-12') }}"></script>{% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-13') }}"></script>{% endblock %}

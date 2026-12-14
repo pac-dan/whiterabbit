@@ -151,11 +151,12 @@ def leave(rider):
 
 def state(rider):
     """Everything the map needs for this rider, as plain data."""
+    from app.services import rider_reports
     lift_status.refresh_if_old()
-    closed = lift_status.closed_names()
+    now_closed = rider_reports.closed_now(rider)    # the resort's word, riders' reports, staff
     pings = live_pings()
     if not rider:
-        return {'me': None, 'out': len(pings), 'closed': closed, 'closedRuns': lift_status.closed_runs(), 'needsCode': bool(crew_code())}
+        return {'me': None, 'out': len(pings), **now_closed, 'needsCode': bool(crew_code())}
     now = utc_now()
     party = party_of(rider)
     mates = {r.id for r in party}
@@ -172,5 +173,5 @@ def state(rider):
         'party': [{'id': r.id, 'name': r.name, 'lat': r.lat, 'lon': r.lon,
                    'ago': round((now - r.seen_at).total_seconds() / 60)} if r.seen_at and r.seen_at > fresh and r.lat is not None
                   else {'id': r.id, 'name': r.name, 'lat': None, 'lon': None, 'ago': None} for r in party],
-        'closed': closed, 'closedRuns': lift_status.closed_runs(), 'minutes': PING_MINUTES,
+        **now_closed, 'minutes': PING_MINUTES,
     }

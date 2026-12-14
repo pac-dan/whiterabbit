@@ -10,6 +10,12 @@
    <select name="staff" aria-label="Set {{ lift.name }}"><option value=""{% if not lift.staff %} selected{% endif %}>Follow the resort</option><option value="open"{% if lift.staff == 'open' %} selected{% endif %}>Open</option><option value="closed"{% if lift.staff == 'closed' %} selected{% endif %}>Closed</option></select>
    <button class="workflow-small">Save</button></form></td></tr>{% endfor %}
  </tbody></table></div>
+<div class="workflow-panel workflow-table" id="reports"><h2>Rider reports.</h2>
+ <p>Riders on the mountain saying a run or lift is really open or closed. Each shows on the map at once as a rider's word; the map's colours and the way to meet follow only when two riders agree. They fade after three hours. A lift you set above beats them.</p>
+ {% if reports %}<table><thead><tr><th>Run or lift</th><th>Says</th><th>Rider</th><th>Ends (UTC)</th><th></th></tr></thead><tbody>
+ {% for r in reports %}<tr><td>{{ r.target.replace('run:', 'Run ').replace('lift:', 'Lift ') }}</td><td>{{ r.says }}</td><td>{{ r.rider.name }}</td><td>{{ r.expires_at.strftime('%H:%M') }}</td>
+  <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="end-report"><input type="hidden" name="report_id" value="{{ r.id }}"><button class="workflow-small">Remove</button></form></td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>No reports right now.</p>{% endif %}</div>
 <div class="workflow-panel workflow-table" id="tags"><h2>Run tags.</h2>
  <p>What each run is good for. Riders suggest them on the map; nothing shows until one of you says yes. Riders can then agree with a tag, and the most agreed show first.</p>
  {% if waiting %}<table><thead><tr><th>Run</th><th>Tag</th><th>From</th><th></th></tr></thead><tbody>

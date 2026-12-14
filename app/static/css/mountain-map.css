@@ -114,3 +114,15 @@ html.map-is-full{overflow:hidden}
 .map-list li[hidden]{display:none}
 .map-list-tags{display:block;margin-top:3px;font-weight:500;font-size:.78rem;color:#ffd27a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mountain-map .map-badge.is-dim,.map-label.is-dim{opacity:.25}
+/* rider reports: "a rider says run 3 is closed" with still true / not any more */
+.map-report{margin:18px 0 0}
+.map-report ul{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:8px}
+.map-report li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:#ffd27a}
+.map-report li span{flex:1 1 220px}
+.map-report li em{font-style:normal;font-size:.82rem;color:#93a9bb}
+.map-report li button,.map-report-pick button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid #2c3a52;background:#0b1226;color:#edf5fa;font:600 .85rem Montserrat,sans-serif;cursor:pointer}
+.map-report li button[aria-pressed=true]{border-color:#ffc46b;background:#2a1f0b}
+.map-report-open{min-height:44px;padding:0 16px;border-radius:8px;border:1px dashed #4b5d78;background:none;color:#edf5fa;font:600 .9rem Montserrat,sans-serif;cursor:pointer}
+.map-report-pick p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
+.map-report-pick p span{min-width:120px;color:#93a9bb}
+.map-report-msg{margin:10px 0 0;color:#ffd27a}.map-report-msg:empty{display:none}
