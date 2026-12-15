@@ -174,8 +174,9 @@ def testimonials():
 @main_bp.route('/contact', methods=['GET', 'POST'])
 @limiter.limit('30 per hour', methods=['POST'])
 def contact():
-    """Persist enquiries before optional mail notification; never lose them to SMTP failure."""
+    """Save the enquiry first, then email it to the team; a failed send never loses the message."""
     from app.models.inquiry import Inquiry
+    from app.services.enquiry_emails import notify_team
     if request.method == 'POST':
         fields = {key: request.form.get(key, '').strip() for key in ('name','email','subject','message')}
         valid = (2 <= len(fields['name']) <= 100 and len(fields['email']) <= 200
@@ -187,6 +188,7 @@ def contact():
         enquiry = Inquiry(**fields)
         db.session.add(enquiry)
         db.session.commit()
+        notify_team(enquiry)
         flash(f'Your message is saved with the team. Reference ENQ-{enquiry.id}.', 'success')
         return redirect(url_for('main.contact'))
     return render_template('contact.html')
@@ -196,8 +198,9 @@ def contact():
 @limiter.limit('30 per hour')
 def ride_with_us():
     """The homepage form: a rider says when they are in Bansko. Saved as an enquiry;
-    the email joins the news list only if they ticked the box."""
+    the email joins the news list only if they ticked the box. The enquiry is emailed to the team."""
     from app.models.inquiry import Inquiry
+    from app.services.enquiry_emails import notify_team
     name = request.form.get('name', '').strip()
     email = request.form.get('email', '').strip().lower()
     when = request.form.get('when', '').strip()
@@ -208,9 +211,10 @@ def ride_with_us():
             and (not riders or (riders.isdigit() and 1 <= int(riders) <= 30))
             and re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email)):
         return redirect(back('no'))
-    db.session.add(Inquiry(name=name, email=email, subject='Ride with us',
-                           message=f'In Bansko: {when or "not said"}. Phone or WhatsApp: {phone or "not given"}. '
-                                   f'How many: {riders or "not said"}.'))
+    enquiry = Inquiry(name=name, email=email, subject='Ride with us',
+                      message=f'In Bansko: {when or "not said"}. Phone or WhatsApp: {phone or "not given"}. '
+                              f'How many: {riders or "not said"}.')
+    db.session.add(enquiry)
     if request.form.get('news') == 'yes':
         row = Newsletter.query.filter_by(email=email).first()
         if row:
@@ -218,6 +222,7 @@ def ride_with_us():
         else:
             db.session.add(Newsletter(email=email))
     db.session.commit()
+    notify_team(enquiry)
     return redirect(back('yes'))
 
 
