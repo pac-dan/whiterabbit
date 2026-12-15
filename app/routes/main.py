@@ -172,7 +172,7 @@ def testimonials():
 
 
 @main_bp.route('/contact', methods=['GET', 'POST'])
-@limiter.limit('5 per hour', methods=['POST'])
+@limiter.limit('30 per hour', methods=['POST'])
 def contact():
     """Persist enquiries before optional mail notification; never lose them to SMTP failure."""
     from app.models.inquiry import Inquiry
@@ -193,7 +193,7 @@ def contact():
 
 
 @main_bp.route('/ride-with-us', methods=['POST'])
-@limiter.limit('5 per hour')
+@limiter.limit('30 per hour')
 def ride_with_us():
     """The homepage form: a rider says when they are in Bansko. Saved as an enquiry;
     the email joins the news list only if they ticked the box."""
@@ -691,7 +691,7 @@ def _back_to_their_page():
 
 
 @main_bp.route('/newsletter/subscribe', methods=['POST'])
-@limiter.limit("5 per hour")
+@limiter.limit("30 per hour")
 def newsletter_subscribe():
     """Subscribe to newsletter"""
     email = request.form.get('email', '').strip().lower()
