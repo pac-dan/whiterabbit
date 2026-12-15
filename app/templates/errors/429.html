@@ -1,0 +1,4 @@
+{% extends 'workflow_base.html' %}
+{% block robots %}noindex, nofollow{% endblock %}
+{% block page_title %}Give it a minute | Momentum Crew{% endblock %}
+{% block workflow %}<p class="look-label">Too many tries</p><h1>Give it a minute.</h1><section class="workflow-panel"><p>That was sent a lot of times from one place. Try again in a little while, or message us and we will sort it.</p><a class="exp-button" href="https://wa.me/{{ experience_content.contact.phone|replace('+', '') }}" rel="noopener">Message us on WhatsApp</a><a class="ap-text-link" href="{{ url_for('main.index') }}">Back home</a></section>{% endblock %}
