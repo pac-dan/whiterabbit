@@ -1,4 +1,5 @@
-from flask import Flask
+import os
+from flask import Flask, request
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager
 from flask_bcrypt import Bcrypt
@@ -23,6 +24,20 @@ talisman = None  # Will be initialized conditionally in create_app
 
 # Rate limiter will be initialized in create_app
 limiter = None
+
+
+def visitor_address():
+    """The visitor's own address, which the limits are counted against.
+
+    On Vercel every request reaches the site from Vercel's own machines, so the socket address is the same for
+    everybody and one busy hour would lock every visitor out together. Vercel writes the visitor's address into
+    these headers itself and throws away any a visitor sends, so they are only read there.
+    """
+    if os.getenv('VERCEL'):
+        address = (request.headers.get('X-Real-Ip') or request.headers.get('X-Forwarded-For', '').split(',')[0]).strip()
+        if address:
+            return address
+    return get_remote_address()
 
 
 def create_app(config_name=None, config_overrides=None):
@@ -91,10 +106,12 @@ def create_app(config_name=None, config_overrides=None):
     # (on Vercel each function instance keeps its own counts)
     logger.info("[4/10] Initializing rate limiter...")
     global limiter
+    # Reading a page is never refused: only sending something is counted, and counted per visitor.
     limiter = Limiter(
-        get_remote_address,
+        visitor_address,
         app=app,
-        default_limits=["200 per day", "50 per hour"]
+        default_limits=["200 per day", "50 per hour"],
+        default_limits_exempt_when=lambda: request.method in ('GET', 'HEAD', 'OPTIONS')
     )
     app.logger.info("[OK] Rate limiter using memory storage")
     
@@ -225,6 +242,11 @@ def create_app(config_name=None, config_overrides=None):
     def forbidden_error(error):
         from flask import render_template
         return render_template('errors/403.html'), 403
+
+    @app.errorhandler(429)
+    def too_many_error(error):
+        from flask import render_template
+        return render_template('errors/429.html'), 429
 
     from app.models.inquiry import Inquiry
     from app.models.feedback import Feedback  # noqa: F401 — ensures table is created

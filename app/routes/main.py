@@ -172,7 +172,7 @@ def testimonials():
 
 
 @main_bp.route('/contact', methods=['GET', 'POST'])
-@limiter.limit('5 per hour', methods=['POST'])
+@limiter.limit('30 per hour', methods=['POST'])
 def contact():
     """Save the enquiry first, then email it to the team; a failed send never loses the message."""
     from app.models.inquiry import Inquiry
@@ -195,7 +195,7 @@ def contact():
 
 
 @main_bp.route('/ride-with-us', methods=['POST'])
-@limiter.limit('5 per hour')
+@limiter.limit('30 per hour')
 def ride_with_us():
     """The homepage form: a rider says when they are in Bansko. Saved as an enquiry;
     the email joins the news list only if they ticked the box. The enquiry is emailed to the team."""
@@ -248,13 +248,17 @@ def mountain_map():
         config['claim'] = url_for('main.claim_spot', spot_id=0)
     if staff and request.args.get('pick'):
         config['pick'] = url_for('admin.spots')
-    from app.services import lift_status
-    config['closed'] = lift_status.closed_names()
-    config['closedRuns'] = lift_status.closed_runs()
+    from app.services import lift_status, crew, run_tags, rider_reports
+    config.update(rider_reports.closed_now(crew.current_rider()))   # closed, closedRuns, resort, reports
     config['resortRead'] = bool(lift_status.checked_at())
+    config['reportsUrl'] = url_for('main.map_reports', what='WHAT')
+    config['tags'] = run_tags.live(crew.current_rider())
+    config['tagWords'] = run_tags.suggestions()
+    config['tagsUrl'] = url_for('main.map_tags', what='WHAT')
+    config['staff'] = staff
     if staff:
         config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-6'), 'state': url_for('main.crew_state'),
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-7'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT')}
     response = current_app.make_response(render_template(
         'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
@@ -369,6 +373,57 @@ def crew_do(what):
     if fresh:
         response.set_cookie(crew.COOKIE, crew.cookie_value(fresh), max_age=crew.COOKIE_AGE, httponly=True,
                             secure=request.is_secure, samesite='Lax')
+    return response
+
+
+@main_bp.route('/map/reports/<what>', methods=['POST'])
+@limiter.limit('60 per hour')
+def map_reports(what):
+    """A rider says a run or lift is really open or closed, or says another rider's word is still true or not any more."""
+    from app.services import crew, rider_reports
+    data = request.get_json(silent=True) or {}
+    rider = crew.current_rider()
+    if not rider:
+        return jsonify({'error': 'Join the crew map first.', 'join': True}), 403
+    message = ''
+    if what == 'report':
+        row, message = rider_reports.report(rider, data.get('target'), data.get('says'))
+        if not row:
+            return jsonify({'error': message}), 400
+    elif what == 'vote':
+        if not rider_reports.vote(rider, data.get('report'), data.get('still') is True):
+            return jsonify({'error': 'That report has gone.'}), 404
+        message = 'Thanks.'
+    else:
+        abort(404)
+    response = jsonify({**rider_reports.closed_now(rider), 'message': message})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/map/tags/<what>', methods=['POST'])
+@limiter.limit('60 per hour')
+def map_tags(what):
+    """Suggest what a run is good for (riders wait for staff; staff go live at once), or agree with a tag."""
+    from app.services import crew, run_tags
+    data = request.get_json(silent=True) or {}
+    rider, staff = crew.current_rider(), _staff()
+    if not rider and not staff:
+        return jsonify({'error': 'Join the crew map first.', 'join': True}), 403
+    message = ''
+    if what == 'suggest':
+        tag, message = run_tags.suggest(rider, data.get('run'), data.get('text'), staff=staff)
+        if not tag:
+            return jsonify({'error': message}), 400
+    elif what == 'agree':
+        if not rider:
+            return jsonify({'error': 'Join the crew map first.', 'join': True}), 403
+        if not run_tags.agree(rider, data.get('tag')):
+            return jsonify({'error': 'That tag has gone.'}), 404
+    else:
+        abort(404)
+    response = jsonify({'tags': run_tags.live(rider), 'suggestions': run_tags.suggestions(), 'message': message})
+    response.headers['Cache-Control'] = 'no-store'
     return response
 
 
@@ -641,7 +696,7 @@ def _back_to_their_page():
 
 
 @main_bp.route('/newsletter/subscribe', methods=['POST'])
-@limiter.limit("5 per hour")
+@limiter.limit("30 per hour")
 def newsletter_subscribe():
     """Subscribe to newsletter"""
     email = request.form.get('email', '').strip().lower()

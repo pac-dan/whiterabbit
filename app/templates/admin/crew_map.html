@@ -1,5 +1,5 @@
 {% extends 'admin/base.html' %}
-{% block admin_content %}<h1>Pings and lifts.</h1>
+{% block admin_content %}<h1>Pings, lifts and run tags.</h1>
 <div class="workflow-panel workflow-table"><h2>Lifts.</h2>
  <p>The <a class="ap-text-link" href="{{ url_for('main.mountain_map') }}">mountain map</a> sends riders around closed lifts. It reads open and closed from the resort's website every ten minutes.
  {% if board.checked %}Last read {{ board.checked.strftime('%d %b, %H:%M') }} UTC{% if board.failed %}, and that read did not work, so the marks below are from the read before{% endif %}.{% else %}It has not read the resort's website yet.{% endif %}
@@ -10,6 +10,25 @@
    <select name="staff" aria-label="Set {{ lift.name }}"><option value=""{% if not lift.staff %} selected{% endif %}>Follow the resort</option><option value="open"{% if lift.staff == 'open' %} selected{% endif %}>Open</option><option value="closed"{% if lift.staff == 'closed' %} selected{% endif %}>Closed</option></select>
    <button class="workflow-small">Save</button></form></td></tr>{% endfor %}
  </tbody></table></div>
+<div class="workflow-panel workflow-table" id="reports"><h2>Rider reports.</h2>
+ <p>Riders on the mountain saying a run or lift is really open or closed. Each shows on the map at once as a rider's word; the map's colours and the way to meet follow only when two riders agree. They fade after three hours. A lift you set above beats them.</p>
+ {% if reports %}<table><thead><tr><th>Run or lift</th><th>Says</th><th>Rider</th><th>Ends (UTC)</th><th></th></tr></thead><tbody>
+ {% for r in reports %}<tr><td>{{ r.target.replace('run:', 'Run ').replace('lift:', 'Lift ') }}</td><td>{{ r.says }}</td><td>{{ r.rider.name }}</td><td>{{ r.expires_at.strftime('%H:%M') }}</td>
+  <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="end-report"><input type="hidden" name="report_id" value="{{ r.id }}"><button class="workflow-small">Remove</button></form></td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>No reports right now.</p>{% endif %}</div>
+<div class="workflow-panel workflow-table" id="tags"><h2>Run tags.</h2>
+ <p>What each run is good for. Riders suggest them on the map; nothing shows until one of you says yes. Riders can then agree with a tag, and the most agreed show first.</p>
+ {% if waiting %}<table><thead><tr><th>Run</th><th>Tag</th><th>From</th><th></th></tr></thead><tbody>
+ {% for tag in waiting %}<tr><td>{{ tag.run_ref }}</td><td>{{ tag.text }}</td><td>{{ tag.rider.name if tag.rider else 'Staff' }}</td>
+  <td><form method="post" class="workflow-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tag_id" value="{{ tag.id }}"><button class="workflow-small" name="action" value="tag-yes">Approve</button> <button class="workflow-small" name="action" value="tag-no">Bin</button></form></td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>Nothing waiting.</p>{% endif %}
+ <form method="post" class="workflow-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="tag-add">
+  <select name="run" aria-label="Run">{% for run in runs %}<option value="{{ run.ref }}">{{ run.ref }} {{ run.name }}</option>{% endfor %}</select>
+  <input name="text" maxlength="30" required placeholder="Side hits" aria-label="Tag"> <button class="workflow-small">Add tag</button></form>
+ {% if live_tags %}<h3>On the map</h3><table><thead><tr><th>Run</th><th>Tag</th><th>Agree</th><th></th></tr></thead><tbody>
+ {% for ref, tags in live_tags|dictsort %}{% for tag in tags %}<tr><td>{{ ref }}</td><td>{{ tag.text }}</td><td>{{ tag.votes }}</td>
+  <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="tag_id" value="{{ tag.id }}"><button class="workflow-small" name="action" value="tag-no">Remove</button></form></td></tr>{% endfor %}{% endfor %}
+ </tbody></table>{% endif %}</div>
 <div class="workflow-panel workflow-table"><h2>Pings on the map now.</h2>
  <p>A ping fades by itself after half an hour. Remove one here if it should not be there.
  {% if code %}Riders need the crew code <strong>{{ code }}</strong> to join.{% else %}Anyone can join the crew map with a name. To ask for a code, set CREW_CODE in the site's settings.{% endif %}</p>

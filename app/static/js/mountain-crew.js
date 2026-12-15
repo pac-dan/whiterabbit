@@ -116,9 +116,9 @@ export function start(api) {
 
   // ---- talking to the site ----------------------------------------------------
   function use(next) {
-    const mark = s => [...(s.closed || []), '/', ...(s.closedRuns || [])].join('|'), before = mark(state);
+    const mark = s => JSON.stringify([s.closed || [], s.closedRuns || [], s.reports || {}]), before = mark(state);
     state = next;
-    if (mark(state) !== before) { setClosed(state.closed || [], state.closedRuns || []); if (way) showWay(way.to, false); }
+    if (mark(state) !== before) { setClosed(state.closed || [], state.closedRuns || [], state); if (way) showWay(way.to, false); }
     draw(); pins();
     if (shown && state.pings && !state.pings.some(p => `p${p.id}` === shown) && !way) { shown = ''; }
   }

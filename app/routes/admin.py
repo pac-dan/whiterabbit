@@ -212,8 +212,9 @@ def crew_spot():
 @login_required
 @admin_required
 def crew_map():
-    """Lifts open or closed (the resort's word, or ours), and the pings live on the map."""
-    from app.services import crew, lift_status
+    """Lifts open or closed (the resort's word, or ours), run tags waiting for a yes, and the pings live on the map."""
+    from app.services import crew, lift_status, run_tags, rider_reports
+    from app.services import mountain_map as data
     if request.method == 'POST':
         action = request.form.get('action')
         if action == 'lift' and lift_status.overrule(request.form.get('name', ''), request.form.get('staff', '')):
@@ -224,10 +225,18 @@ def crew_map():
                 ping.expires_at = utc_now()
                 db.session.commit()
                 flash('Ping removed.', 'success')
-        return redirect(url_for('admin.crew_map'))
+        elif action in ('tag-yes', 'tag-no') and run_tags.review(request.form.get('tag_id', type=int) or 0, action == 'tag-yes'):
+            flash('Tag is on the map.' if action == 'tag-yes' else 'Tag binned.', 'success')
+        elif action == 'end-report' and rider_reports.remove(request.form.get('report_id', type=int) or 0):
+            flash('Report removed.', 'success')
+        elif action == 'tag-add':
+            tag, message = run_tags.suggest(None, request.form.get('run', ''), request.form.get('text', ''), staff=True)
+            flash(message, 'success' if tag else 'error')
+        return redirect(url_for('admin.crew_map') + ('#tags' if action and action.startswith('tag') else ''))
     lift_status.refresh_if_old()
     return render_template('admin/crew_map.html', board=lift_status.board(), pings=crew.live_pings(),
-                           kinds=crew.KINDS, code=crew.crew_code())
+                           kinds=crew.KINDS, code=crew.crew_code(), waiting=run_tags.waiting(),
+                           live_tags=run_tags.live(), runs=data.runs(), reports=rider_reports.live_reports())
 
 
 @admin_bp.route('/spots', methods=['GET', 'POST'])
