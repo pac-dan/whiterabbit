@@ -106,3 +106,10 @@ def sample_testimonial(app):
     db.session.commit()
     return testimonial
 
+
+
+@pytest.fixture(autouse=True)
+def no_calls_to_youtube(monkeypatch):
+    """Saving a film asks YouTube whether its large picture exists. Tests never go out to the network."""
+    from app.services import admin_forms
+    monkeypatch.setattr(admin_forms, 'picture_exists', lambda address: False)

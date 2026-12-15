@@ -1,7 +1,7 @@
 """A busy hour must not lock riders out.
 
-Found on live on 15 Dec 2026: 90 views of one page in a row, 41 refused, and a second visitor from somewhere else
-was refused too. Every visitor was counted as one, and reading a page was counted at all.
+Found on live on 15 Dec 2026: 90 views of one page in a row from one address, 41 refused. Reading a page was
+counted towards a limit, and on Vercel the socket address cannot be relied on to tell visitors apart.
 """
 import pytest
 

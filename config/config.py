@@ -138,6 +138,13 @@ class Config:
     ADMIN_EMAIL = os.getenv('ADMIN_EMAIL', 'admin@momentumclips.com')
     SUPPORT_EMAIL = os.getenv('SUPPORT_EMAIL', 'social@momentumclips.com')
 
+    # The crew's social accounts. Unset: the address in app/utils/seo.py; an account with no address is left off the pages.
+    SOCIAL_INSTAGRAM = os.getenv('SOCIAL_INSTAGRAM')
+    SOCIAL_TIKTOK = os.getenv('SOCIAL_TIKTOK')
+    SOCIAL_YOUTUBE = os.getenv('SOCIAL_YOUTUBE')
+    # Visitor counting (Vercel Web Analytics, no cookies). Set VISITOR_COUNT=on once it is switched on in the Vercel project.
+    VISITOR_COUNT = os.getenv('VISITOR_COUNT', '').strip().lower() in ('1', 'true', 'on', 'yes')
+
     # Prices are hidden and every package button leads to the contact page until
     # the owners settle their prices (owner decision, 8 Dec 2026). Set to 'false' to show them.
     PRICES_ON_REQUEST = os.getenv('PRICES_ON_REQUEST', 'true').lower() != 'false'

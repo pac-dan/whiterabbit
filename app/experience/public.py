@@ -32,10 +32,9 @@ def public_context():
         card = EXPERIENCE['ring']['cards'][index]
         media = card['media']
         placeholder = EXPERIENCE['films']['moments'][index % len(EXPERIENCE['films']['moments'])]['poster']
-        custom = video.thumbnail_url
-        # Seeded YouTube thumbnails are not real artwork. Real custom thumbnails remain usable.
-        if custom and 'img.youtube.com' in custom:
-            custom = None
+        # The film's own poster first (the admin form stores YouTube's large picture there when it exists);
+        # with none, the size of YouTube's picture that every video has.
+        custom = video.thumbnail_url or (f'https://img.youtube.com/vi/{video.youtube_id}/hqdefault.jpg' if video.youtube_id else None)
         image = media.get('src') if media.get('type') == 'image' else media.get('poster') or custom
         return dict(image=static_media(image, placeholder), fallback=static_media(None, placeholder),
                     concept_artwork=not bool(image),

@@ -28,7 +28,7 @@
 <section class="pg-sec" id="contact-find" aria-labelledby="contact-find-title">
  <div class="pg-in"><p class="look-label">{{ meet.label }}</p><h2 id="contact-find-title" class="pg-title" data-look-split>{{ c.find.title }}</h2><p class="pg-state">{{ experience_content.coffee.place }}</p>
   <ul class="pg-rows" aria-label="{{ meet.label }}">{% for place in meet.places %}<li><div class="pg-row"><strong>{{ place.name }}</strong><span>{% for fact in place.facts %}<em>{{ fact }}</em>{% endfor %}</span></div></li>{% endfor %}<li><a class="pg-row" href="{{ url_for('main.mountain_map') }}"><strong>{{ experience_content.about.where.mountain.name }}</strong><span>{% for fact in experience_content.about.where.mountain.facts %}<em>{{ fact }}</em>{% endfor %}</span></a></li></ul>
-  <p class="pg-follow pg-mono"><span>{{ c.follow }}</span><a href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer">Instagram</a><a href="{{ SOCIAL_TIKTOK }}" target="_blank" rel="noopener noreferrer">TikTok</a><a href="{{ SOCIAL_YOUTUBE }}" target="_blank" rel="noopener noreferrer">YouTube</a></p>
+  <p class="pg-follow pg-mono"><span>{{ c.follow }}</span>{% if SOCIAL_INSTAGRAM %}<a href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer">Instagram</a>{% endif %}{% if SOCIAL_TIKTOK %}<a href="{{ SOCIAL_TIKTOK }}" target="_blank" rel="noopener noreferrer">TikTok</a>{% endif %}{% if SOCIAL_YOUTUBE %}<a href="{{ SOCIAL_YOUTUBE }}" target="_blank" rel="noopener noreferrer">YouTube</a>{% endif %}</p>
  </div>
 </section>
 {{ closing() }}

@@ -65,7 +65,9 @@ def test_data_logo_and_picture_are_real_files_on_the_site(client, app):
 
 def test_data_business_lists_the_same_social_accounts_the_pages_link(client, app):
     business = [b for b in _blocks(client) if b['@type'] == 'LocalBusiness'][0]
-    assert business['sameAs'] == list(seo.SOCIAL_LINKS.values()) and len(business['sameAs']) == 3
+    # Changed 15 Dec 2026: an account with no address (TikTok and YouTube for now) is left off the data and the pages.
+    switched_on = [link for link in seo.SOCIAL_LINKS.values() if link]
+    assert business['sameAs'] == switched_on and switched_on == ['https://www.instagram.com/momentumclipsbansko/']
     contact = client.get('/contact').get_data(as_text=True)
     for link in business['sameAs']:
         assert 'href="%s"' % link in contact, link
