@@ -100,8 +100,8 @@
     <div class="film-selected-info"><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div><button type="button" id="play-selected-film" class="film-watch">Watch film</button></div>
    </div>
    <p class="film-provenance">{{ experience.films.note }}</p>
-   <a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
-   <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>
+   {% if has_films %}<a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
+   <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>{% endif %}
   </section>
   {% if not experience.showcase %}
   {# Crepel's "NO PLACE / LIKE HOME": the words are pinned to the two edges of a full-screen picture. #}

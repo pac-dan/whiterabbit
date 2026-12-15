@@ -280,9 +280,10 @@ def build_experience(videos, packages, gallery_url, package_url):
     for i, video in enumerate(videos):
         override = cards[i % len(cards)].get('media', {})
         poster = override.get('poster') or (override.get('src') if override.get('type') == 'image' else None)
-        custom = video.thumbnail_url
-        if not poster and custom and 'img.youtube.com' not in custom:
-            poster = custom
+        # The film's own poster first (the admin form stores YouTube's large picture there when it exists);
+        # with none, the size of YouTube's picture that every video has.
+        if not poster:
+            poster = video.thumbnail_url or (f'https://img.youtube.com/vi/{video.youtube_id}/hqdefault.jpg' if video.youtube_id else None)
         # Keep unillustrated/seeded entries on the existing gallery page, rather
         # than dressing them with unrelated imagery and implying client work.
         if not poster and not override.get('src'):

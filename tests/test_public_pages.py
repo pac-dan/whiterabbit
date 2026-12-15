@@ -39,12 +39,12 @@ def test_gallery_filter_and_detail(client, sample_video):
     text = client.get('/gallery?style=Test+Style').get_data(as_text=True)
     assert sample_video.title in text
     assert 'selected>Test Style' in text
-    assert 'experience/media/moments/crew-moment-' in text
-    assert 'CONCEPT ARTWORK / PREVIEW PENDING' in text
+    # Changed 15 Dec 2026: a film with no poster of its own shows YouTube's picture of it, not a stand-in.
+    assert 'CONCEPT ARTWORK / PREVIEW PENDING' not in text
+    assert f'src="https://img.youtube.com/vi/{sample_video.youtube_id}/hqdefault.jpg"' in text
     for src in re.findall(r'<img[^>]+src="([^"]+)"', text):
         if src.startswith('/static/'):
             assert client.get(src.replace('&amp;', '&')).status_code == 200
-    assert 'img.youtube.com' not in text
     assert f'/gallery/{sample_video.id}' in text
     r = client.get(f'/gallery/{sample_video.id}')
     text = r.get_data(as_text=True)

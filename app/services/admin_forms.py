@@ -14,12 +14,12 @@ SCHEMAS = {
   ('includes_drone','Includes drone footage','checkbox',0,0,False),('includes_editing','Includes editing','checkbox',0,0,True),
   ('is_active','Available on the website','checkbox',0,0,True)],
  'video': [
-  ('title','Film title','text',3,200,''),('youtube_id','YouTube video ID (11 characters)','youtube',11,11,''),
-  ('description','Description','textarea',0,1000,''),('thumbnail_url','Poster URL (optional)','url',0,255,''),
+  ('title','Film title','text',3,200,''),('youtube_id','YouTube link (or the 11 character video ID)','youtube',11,11,''),
+  ('description','Description','textarea',0,1000,''),('thumbnail_url','Poster picture link (leave empty to use the picture from YouTube)','url',0,255,''),
   ('location_tag','Location','text',0,100,''),('style_tag','Riding style','text',0,100,''),('rider_level','Rider level','text',0,50,''),
-  ('display_order','Display order','number',0,9999,0),('is_featured','Featured on the website','checkbox',0,0,False),
+  ('display_order','Display order','number',0,9999,0),('is_featured','On the home page too','checkbox',0,0,True),
   ('is_published','Published','checkbox',0,0,True),('is_comparison','Show before / after comparison','checkbox',0,0,False),
-  ('before_youtube_id','Before video ID (comparison only)','youtube',0,11,''),('after_youtube_id','After video ID (comparison only)','youtube',0,11,'')],
+  ('before_youtube_id','Before video: YouTube link or ID (comparison only)','youtube',0,11,''),('after_youtube_id','After video: YouTube link or ID (comparison only)','youtube',0,11,'')],
  'testimonial': [
   ('client_name','Client name','text',2,100,''),('testimonial_text','Their own words','textarea',10,1000,''),
   ('rating','Rating (1–5)','number',1,5,5),('client_location','Client location','text',0,100,''),
@@ -29,10 +29,37 @@ SCHEMAS = {
 }
 
 
+_YOUTUBE_LINK = re.compile(r'(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?(?:[^#]*&)?v=|shorts/|embed/|live/|v/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])')
+
+
+def youtube_video_id(value):
+    """The 11 character video ID from a pasted YouTube link (watch, youtu.be, Shorts, live, embed); anything else comes back unchanged."""
+    match = _YOUTUBE_LINK.search(value or '')
+    return match.group(1) if match else value
+
+
+def picture_exists(address):
+    """True when that picture is really there. Asked once, when staff save a film; any trouble counts as no."""
+    from urllib.request import Request, urlopen
+    try:
+        with urlopen(Request(address, method='HEAD'), timeout=4) as answer:
+            return answer.status == 200
+    except Exception:
+        return False
+
+
+def youtube_picture(video_id):
+    """YouTube's own picture of a video: the large one when YouTube made one, else the size every video has."""
+    large = f'https://img.youtube.com/vi/{video_id}/maxresdefault.jpg'
+    return large if picture_exists(large) else f'https://img.youtube.com/vi/{video_id}/hqdefault.jpg'
+
+
 def validate_record(kind, form):
     values, errors = {}, []
     for key, label, typ, minimum, maximum, default in SCHEMAS[kind]:
         value = form.get(key, '').strip()
+        if typ == 'youtube':
+            value = youtube_video_id(value)
         try:
             if typ == 'checkbox': value = value == 'on'
             elif typ == 'number':
@@ -55,4 +82,7 @@ def validate_record(kind, form):
     if kind == 'video' and values.get('is_comparison'):
         if not values.get('before_youtube_id') or not values.get('after_youtube_id'):
             errors.append('Both video IDs are required for a comparison.')
+    # A film with no poster of its own gets YouTube's picture of it, re-read if the video is swapped for another.
+    if kind == 'video' and not errors and (not values.get('thumbnail_url') or 'img.youtube.com/vi/' in values['thumbnail_url']):
+        values['thumbnail_url'] = youtube_picture(values['youtube_id'])
     return values, errors

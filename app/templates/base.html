@@ -163,9 +163,9 @@
                     <h3 class="text-lg sm:text-xl font-bold mb-3 sm:mb-4">Momentum Crew</h3>
                     <p class="text-sm sm:text-base text-gray-400 mb-3 sm:mb-0">A snowboard crew in Bansko. Days on the mountain, film sessions, food and live music.</p>
                     <div class="mt-4 flex space-x-4">
-                        <a href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="Instagram"><i class="fab fa-instagram text-xl sm:text-2xl"></i></a>
-                        <a href="{{ SOCIAL_TIKTOK }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="TikTok"><i class="fab fa-tiktok text-xl sm:text-2xl"></i></a>
-                        <a href="{{ SOCIAL_YOUTUBE }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="YouTube"><i class="fab fa-youtube text-xl sm:text-2xl"></i></a>
+                        {% if SOCIAL_INSTAGRAM %}<a href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="Instagram"><i class="fab fa-instagram text-xl sm:text-2xl"></i></a>{% endif %}
+                        {% if SOCIAL_TIKTOK %}<a href="{{ SOCIAL_TIKTOK }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="TikTok"><i class="fab fa-tiktok text-xl sm:text-2xl"></i></a>{% endif %}
+                        {% if SOCIAL_YOUTUBE %}<a href="{{ SOCIAL_YOUTUBE }}" target="_blank" rel="noopener noreferrer" class="text-gray-400 hover:text-[#00D4FF] transition" aria-label="YouTube"><i class="fab fa-youtube text-xl sm:text-2xl"></i></a>{% endif %}
                     </div>
                 </div>
 
@@ -191,8 +191,8 @@
                 <div>
                     <h3 class="text-base sm:text-lg font-semibold mb-3 sm:mb-4">Contact</h3>
                     <ul class="space-y-2 text-sm sm:text-base text-gray-400">
-                        <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <span class="break-all">{{ support_email }}</span></li>
-                        <li><i class="fas fa-phone mr-2"></i> +353 873 684 392</li>
+                        <li class="flex items-start"><i class="fas fa-envelope mr-2 mt-1 flex-shrink-0"></i> <a href="mailto:{{ support_email }}" class="break-all hover:text-white transition">{{ support_email }}</a></li>
+                        <li><i class="fas fa-phone mr-2"></i> <a href="tel:{{ experience_content.contact.phone }}" class="hover:text-white transition">{{ experience_content.contact.phone_shown }}</a></li>
                         <li><i class="fas fa-map-marker-alt mr-2"></i> Bansko, Bulgaria</li>
                     </ul>
                 </div>
@@ -213,7 +213,8 @@
 
             <div class="border-t border-gray-800 mt-6 sm:mt-8 pt-6 sm:pt-8 text-center text-gray-400">
                 <p class="text-xs sm:text-sm mb-2" data-independence>Momentum Crew is an independent film crew. We are not connected to the lift operator or any ski school.</p>
-                <p class="text-xs sm:text-sm">&copy; {{ current_year }} Momentum Crew. All rights reserved. | <a href="{{ url_for('main.privacy') }}" class="hover:text-white transition">Privacy</a>{% if not showcase %} | <a href="{{ url_for('main.booking_terms') }}" class="hover:text-white transition">Booking terms</a>{% endif %}</p>
+                <p class="text-xs sm:text-sm">&copy; {{ current_year }} Momentum Crew. All rights reserved.</p>
+                <p class="text-xs sm:text-sm footer-legal"><a href="{{ url_for('main.privacy') }}" class="hover:text-white transition">Privacy</a>{% if not showcase %} | <a href="{{ url_for('main.booking_terms') }}" class="hover:text-white transition">Booking terms</a>{% endif %}</p>
                 <p class="mt-2 text-xs sm:text-sm font-medium">Powered by <span style="color: #ff9479;">Momentum Digital</span> <i class="fas fa-robot" style="color: #ff9479;"></i></p>
                 {% if experience or alpine_page %}<details class="alpine-credits"><summary>Terrain texture credits</summary><p>Contours: Mapzen / AWS Terrain Tiles. Produced using Copernicus data and information funded by the European Union — EU-DEM layers. Global SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Elevations resampled. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Source attribution</a>.</p></details>{% endif %}
             </div>
@@ -230,6 +231,7 @@
     <script src="{{ url_for('static', filename='js/navbar.js') }}"></script>
 
     {% endif %}
+    {% if config.get('VISITOR_COUNT') %}<script defer src="/_vercel/insights/script.js"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}></script>{% endif %}
     <!-- Page-specific Scripts -->
     {% block extra_js %}{% endblock %}
 

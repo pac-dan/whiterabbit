@@ -134,7 +134,8 @@ def test_section_order_is_one_piece_of_every_page(html):
 
 
 def test_each_section_opens_its_own_page(html):
-    pairs = [('id="ring"', 'id="mountain"', '/gallery'), ('id="mountain"', 'id="locals"', '/map'),
+    # The films section links to the films page only once a film exists (15 Dec 2026): see test_launch_pass.py.
+    pairs = [('id="mountain"', 'id="locals"', '/map'),
              ('id="locals"', 'id="note"', '/partners'), ('id="note"', 'id="bansko"', '/about'),
              ('id="bansko"', '<nav class="flow-progress"', '/contact')]
     for start, end, link in pairs:

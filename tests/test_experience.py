@@ -147,10 +147,12 @@ def test_refinement_database_films_are_not_padded(client, sample_video):
     assert cards[-1]['link'] == f'/gallery/{sample_video.id}'
 
 
-def test_unillustrated_database_film_is_not_disguised_as_client_work(client, sample_video):
+def test_a_film_with_no_poster_of_its_own_shows_youtubes_picture_of_it(client, sample_video):
+    # Changed 15 Dec 2026: the crew adds films by YouTube link, and each one arrives with YouTube's own picture.
     cards = manifest(client.get('/'))['films']['cards']
-    assert len(cards) == 5
-    assert all(c['concept'] for c in cards)
+    assert len(cards) == 6 and all(c['concept'] for c in cards[:5])
+    assert cards[-1]['poster'] == f'https://img.youtube.com/vi/{sample_video.youtube_id}/hqdefault.jpg'
+    assert cards[-1]['youtube_id'] == sample_video.youtube_id and not cards[-1]['missing']
     assert client.get(f'/gallery/{sample_video.id}').status_code == 200
 
 
