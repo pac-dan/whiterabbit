@@ -488,13 +488,13 @@ function build() {
     for (let i = 0; i < 1400; i++) { p.add(step); if (Math.abs(p.x) < W / 2 && Math.abs(p.z) < H / 2 && p.y <= groundY(p.x, p.z)) return {point: p, ray}; }
     return {point: null, ray};
   }
-  // Grab and drag: sideways turns the map, up and down moves you up and down the mountain. Two fingers: drag moves the map, pinch zooms,
-  // twist turns. Two quick taps fly in. With a mouse: right-drag (or Shift and drag) moves the map.
-  const pointers = new Map(); let pinch = 0, twist = null, moved = 0, tapped = 0, tapHook = null, speed = null, glide = null;
-  const TURN = .0045, MOVE = .75;   // how far a pixel of drag turns the map, and how hard an up-or-down drag pulls it along
-  const drag = (dx, dy, free) => { if (free) slide(dx, dy); else { cam.az -= dx * TURN; slide(0, dy * MOVE); } };
-  const step01 = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  let lean = null, grip = null;     // which way this drag is mostly going; and what two fingers have done so far
+  // The same moves as Google Maps, so nobody has to learn this map. One finger drags it. Two fingers: a pinch zooms, a twist turns,
+  // and both sliding up or down together tilts. Two quick taps fly in, a tap with two fingers flies out, and a second tap held and
+  // dragged zooms. With a mouse: drag moves the map, and right-drag (or Ctrl or Shift and drag) turns and tilts it.
+  const pointers = new Map(); let moved = 0, tapped = 0, tapHook = null, speed = null, glide = null;
+  const TURN = .0045, LEAN = .0045, FLAT = .2, STEEP = 1.3;   // how far a pixel of drag turns or tilts the map, and how far the tilt goes: nearly straight down to nearly side-on
+  const tilt = by => { cam.pol = Math.min(STEEP, Math.max(FLAT, cam.pol + by)); dirty = true; };
+  let grip = null, duo = 0, pair = null, zoomDrag = false;     // what two fingers have done so far; a look at them waiting for the next picture; a tap with two fingers in the making; a second tap being held
   const el = renderer.domElement; el.style.touchAction = 'none';
   function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
     const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
@@ -508,45 +508,68 @@ function build() {
   badges.addEventListener('pointerdown', e => { held = {id: e.pointerId, x: e.clientX, y: e.clientY}; });
   document.addEventListener('pointermove', e => {   // on the page, not the badge: a quick drag leaves the badge before it can tell us
     if (held?.id !== e.pointerId || Math.hypot(e.clientX - held.x, e.clientY - held.y) < 8) return;
-    pointers.set(e.pointerId, [held.x, held.y]); held = null; moved = 8; pinch = 0; twist = null; speed = glide = null; lean = {x: 0, y: 0};
+    pointers.set(e.pointerId, [held.x, held.y]); held = null; moved = 8; grip = null; speed = glide = null;
     try { el.setPointerCapture(e.pointerId); } catch { pointers.delete(e.pointerId); }
   }, true);
   for (const kind of ['pointerup', 'pointercancel']) document.addEventListener(kind, () => { held = null; }, true);
-  el.addEventListener('pointerdown', e => { pointers.set(e.pointerId, [e.clientX, e.clientY]); if (pointers.size === 1) moved = 0; pinch = 0; twist = null; speed = glide = null; lean = {x: 0, y: 0}; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointerdown', e => {
+    pointers.set(e.pointerId, [e.clientX, e.clientY]); grip = null; speed = glide = null;
+    if (pointers.size === 1) { moved = 0; zoomDrag = e.pointerType !== 'mouse' && e.timeStamp - tapped < 340; }
+    else { zoomDrag = false; moved = 99; pair = pointers.size === 2 ? {t: e.timeStamp, moved: 0} : null; }   // more than one finger is never a tap on a run
+    el.setPointerCapture(e.pointerId);
+  });
   el.addEventListener('pointermove', e => {
     const was = pointers.get(e.pointerId); if (!was) return;
     pointers.set(e.pointerId, [e.clientX, e.clientY]);
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
-      const free = e.buttons === 2 || e.shiftKey, ms = Math.max(4, e.timeStamp - (speed?.t ?? e.timeStamp - 16));
-      // A drag that is mostly sideways only turns, one that is mostly up-and-down only moves, and a slanted one does both.
-      // So a shaky hand going up the mountain does not also wobble the map round.
-      lean = lean || {x: 0, y: 0}; lean.x = lean.x * .92 + dx; lean.y = lean.y * .92 + dy;   // shake cancels itself out here, the real direction adds up
-      const lx = Math.abs(lean.x), ly = Math.abs(lean.y), all = lx + ly, wx = free ? 1 : all < 4 ? 0 : step01(.28, .5, lx / all), wy = free ? 1 : all < 4 ? 0 : step01(.28, .5, ly / all);
-      drag(dx * wx, dy * wy, free);
-      speed = {x: (speed?.x || 0) * .7 + dx * wx / ms * .3, y: (speed?.y || 0) * .7 + dy * wy / ms * .3, t: e.timeStamp, free};
+      const spin = e.pointerType === 'mouse' && (e.buttons === 2 || e.ctrlKey || e.shiftKey), ms = Math.max(4, e.timeStamp - (speed?.t ?? e.timeStamp - 16));
+      if (zoomDrag) { if (moved >= 7) cam.goalDist = near(cam.goalDist * Math.exp(-dy * .009)); speed = null; }   // second tap held: down flies in, up flies out
+      else if (spin) { cam.az -= dx * TURN; tilt(dy * LEAN); speed = null; }
+      else { slide(dx, dy); speed = {x: (speed?.x || 0) * .7 + dx / ms * .3, y: (speed?.y || 0) * .7 + dy / ms * .3, t: e.timeStamp}; }
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
-      const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]);
-      // Two fingers always move the map. They only zoom once they have clearly spread or closed, and only turn once they have
-      // clearly twisted, so fingers that are just resting do not make the map twitch.
-      if (!pinch) grip = {d, turned: 0, zoom: false, turn: false};
-      else {
-        if (!grip.zoom && Math.abs(d / grip.d - 1) > .06) grip.zoom = true;
-        if (grip.zoom) cam.goalDist = near(cam.goalDist * pinch / d);
-        let turn = angle - twist; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI;
-        grip.turned += turn; if (!grip.turn && Math.abs(grip.turned) * d / 2 > 16) grip.turn = true;
-        if (grip.turn) cam.az -= turn;
-      }
-      slide(dx / 2, dy / 2);                    // both fingers dragging the same way moves the map; a pinch cancels itself out
-      pinch = d; twist = angle; moved = 99; speed = null;
+      if (pair) pair.moved += Math.abs(dx) + Math.abs(dy);
+      moved = 99; speed = null;
+      if (!duo) duo = requestAnimationFrame(twoFingers);   // the two fingers report one after the other: wait until both have, then read them together
     }
     dirty = true;
   });
+  function twoFingers() {
+    duo = 0; if (pointers.size < 2) return;
+    const [a, c] = [...pointers.values()], d = Math.hypot(a[0] - c[0], a[1] - c[1]), angle = Math.atan2(c[1] - a[1], c[0] - a[0]), mx = (a[0] + c[0]) / 2, my = (a[1] + c[1]) / 2;
+    if (!grip) { grip = {d, turned: 0, mode: '', zoom: false, turn: false, a: a.slice(), c: c.slice(), last: {d, angle, mx, my}}; return; }
+    let turn = angle - grip.last.angle; if (turn > Math.PI) turn -= 2 * Math.PI; if (turn < -Math.PI) turn += 2 * Math.PI;
+    grip.turned += turn;
+    const ax = a[0] - grip.a[0], ay = a[1] - grip.a[1], bx = c[0] - grip.c[0], by = c[1] - grip.c[1];   // how far each finger has come
+    const spread = Math.abs(d / grip.d - 1), swung = Math.abs(grip.turned) * d / 2;
+    if (!grip.mode) {
+      // Tilt, as Google has it: two fingers side by side, both going up or both going down, neither spreading nor twisting.
+      // Anything else is the usual drag, pinch and twist. The first few pixels decide, and the choice holds until the fingers lift.
+      const together = ay * by > 0 && Math.min(Math.abs(ay), Math.abs(by)) > 9 && Math.abs(ax) < Math.abs(ay) * .6 && Math.abs(bx) < Math.abs(by) * .6;
+      const level = Math.abs(Math.sin(angle)) < .74;
+      if (together && level && spread < .08 && swung < 12) grip.mode = 'tilt';
+      else if (spread > .06 || swung > 16 || Math.hypot(ax + bx, ay + by) / 2 > 14) grip.mode = 'move';
+    }
+    if (grip.mode === 'tilt') tilt((my - grip.last.my) * LEAN * 1.4);          // Google's way round: fingers down tips the map over to look across the mountain, fingers up brings back the view from above
+    else if (grip.mode === 'move') {
+      // They only zoom once they have clearly spread or closed, and only turn once they have clearly twisted,
+      // so fingers that are just dragging do not make the map twitch.
+      if (!grip.zoom && spread > .06) grip.zoom = true;
+      if (grip.zoom) cam.goalDist = near(cam.goalDist * grip.last.d / d);
+      if (!grip.turn && swung > 16) grip.turn = true;
+      if (grip.turn) cam.az -= turn;
+      slide(mx - grip.last.mx, my - grip.last.my);   // both fingers dragging the same way moves the map; a pinch cancels itself out
+    }
+    grip.last = {d, angle, mx, my}; dirty = true;
+  }
   const lift = e => {
-    pointers.delete(e.pointerId); pinch = 0; twist = null;
+    const two = pointers.size === 2 && pointers.has(e.pointerId);
+    pointers.delete(e.pointerId); grip = null;
+    if (two) { if (pair && e.type === 'pointerup' && e.timeStamp - pair.t < 320 && pair.moved < 16) zoom(1.9); pair = null; }   // a tap with two fingers flies out
+    if (!pointers.size) zoomDrag = false;
     // Let go while moving and the map glides on a little, then settles.
-    if (!still && !pointers.size && speed && moved >= 7 && e.timeStamp - speed.t < 110 && Math.hypot(speed.x, speed.y) > .3) glide = {x: Math.max(-.8, Math.min(.8, speed.x * .45)), y: Math.max(-.8, Math.min(.8, speed.y * .45)), free: speed.free};
+    if (!still && !pointers.size && speed && moved >= 7 && e.timeStamp - speed.t < 110 && Math.hypot(speed.x, speed.y) > .3) glide = {x: Math.max(-.8, Math.min(.8, speed.x * .45)), y: Math.max(-.8, Math.min(.8, speed.y * .45))};
     speed = null;
     if (moved >= 7 || e.type !== 'pointerup' || e.button === 2) return;
     const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
@@ -558,7 +581,7 @@ function build() {
   };
   el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
   const full = () => stage.classList.contains('is-full');
-  el.addEventListener('wheel', e => { if (!e.ctrlKey && !full() && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = near(cam.goalDist * (1 + e.deltaY * .0012)); dirty = true; }, {passive: false});
+  stage.addEventListener('wheel', e => { if (!e.ctrlKey && !full() && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = near(cam.goalDist * (1 + e.deltaY * .0012)); dirty = true; }, {passive: false});
   const zoom = f => { cam.goalDist = near(cam.goalDist * f); dirty = true; };
   const turn = by => { cam.az += by; dirty = true; };
   $('map-in').addEventListener('click', () => zoom(.62)); $('map-out').addEventListener('click', () => zoom(1.6));
@@ -625,7 +648,7 @@ function build() {
     const dt = Math.min(.06, Math.max(.001, (now - last) / 1000));
     last = now; dirty = false;
     time.value = still ? 0 : (now - start) / 1000;
-    if (glide) { drag(glide.x * dt * 1000, glide.y * dt * 1000, glide.free); const fade = Math.exp(-dt * 6.5); glide.x *= fade; glide.y *= fade; if (Math.hypot(glide.x, glide.y) < .02) glide = null; }
+    if (glide) { slide(glide.x * dt * 1000, glide.y * dt * 1000); const fade = Math.exp(-dt * 6.5); glide.x *= fade; glide.y *= fade; if (Math.hypot(glide.x, glide.y) < .02) glide = null; }
     const ease = still ? 1 : 1 - Math.exp(-dt * (pointers.size || glide ? 17 : 9));   // close under your finger, softer when it flies on its own
     if (!mid.dist) mid.dist = cam.dist;
     const high = cam.target.y;
@@ -700,7 +723,7 @@ function build() {
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
-    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), dim: runs.filter(r => r.dim).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), dim: runs.filter(r => r.dim).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, goalDist: cam.goalDist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
