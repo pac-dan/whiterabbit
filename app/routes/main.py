@@ -11,7 +11,8 @@ from sqlalchemy.exc import IntegrityError
 from datetime import datetime
 from app.utils.clock import utc_now
 from app.utils.faq import FAQ_ENTRIES, faq_for
-from app.utils.seo import business_data, faq_data, offers_data, site_root, website_data
+from app.utils.seo import (article_data, business_data, faq_data, film_data, offers_data, package_data,
+                           site_root, website_data)
 import re
 import hashlib
 
@@ -121,7 +122,8 @@ def video_detail(video_id):
     return render_template(
         'gallery/video_detail.html',
         video=video,
-        related_videos=related_videos
+        related_videos=related_videos,
+        structured_data=[film_data(video)]
     )
 
 
@@ -152,7 +154,8 @@ def package_detail(package_id):
     return render_template(
         'package_detail.html',
         package=package,
-        sample_videos=sample_videos
+        sample_videos=sample_videos,
+        structured_data=[package_data(package)]
     )
 
 
@@ -523,14 +526,14 @@ TIPS_PAGES = (
 )
 
 
-def _tips_view(template):
+def _tips_view(template, path, label):
     def view():
-        return render_template(template, tips_pages=TIPS_PAGES)
+        return render_template(template, tips_pages=TIPS_PAGES, structured_data=[article_data(label, path)])
     return view
 
 
 for _endpoint, _path, _template, _label in TIPS_PAGES:
-    main_bp.add_url_rule(_path, _endpoint, _tips_view(_template))
+    main_bp.add_url_rule(_path, _endpoint, _tips_view(_template, _path, _label))
 
 
 @main_bp.route('/booking-terms')

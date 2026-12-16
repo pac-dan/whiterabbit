@@ -32,6 +32,9 @@ def robots_header(response, path):
 # given here: the business has none it can stand behind on the page.
 
 BUSINESS_NAME = 'Momentum Crew'
+# The same words as the home page description, so the business reads the same in both places.
+BUSINESS_DESCRIPTION = ('A snowboard crew in Bansko. Ride with us for free, watch our films, find your way on '
+                        'the 3D map and join us for live music at night.')
 # The web address and the social accounts still say Momentum Clips, so searches for that name must land here.
 ALSO_KNOWN_AS = ['Momentum Clips', 'Momentum Clips Bansko']
 # The picture link previews show (app/static/images), with its real size.
@@ -85,7 +88,7 @@ def business_data():
         'url': site + '/',
         'logo': site + url_for('static', filename=LOGO_IMAGE),
         'image': site + url_for('static', filename=PREVIEW_IMAGE),
-        'description': 'Snowboard filming in Bansko: your own film crew for the day on the mountain.',
+        'description': BUSINESS_DESCRIPTION,
         'areaServed': AREA_SERVED,
     }
     links = [social_link(current_app.config, key) for key in SOCIAL_LINKS]  # the same links the pages show
@@ -162,3 +165,72 @@ def faq_data(entries):
             'acceptedAnswer': {'@type': 'Answer', 'text': e['answer']},
         } for e in entries],
     }
+
+
+def _publisher():
+    """The crew as the one behind a page, by reference to the business on the home page."""
+    site = site_root()
+    return {'@type': 'LocalBusiness', '@id': site + '/#business', 'name': BUSINESS_NAME, 'url': site + '/'}
+
+
+def film_data(video):
+    """One film as a video: the name, the picture, the day it went up and where it plays.
+
+    Google asks for a name, a description, a picture and an upload date before it shows a video in results.
+    """
+    from flask import url_for
+    site = site_root()
+    data = {
+        '@context': 'https://schema.org',
+        '@type': 'VideoObject',
+        'name': video.title,
+        'description': (video.description or '').strip() or video.title + ': a film shot in Bansko by Momentum Crew.',
+        'thumbnailUrl': [video.thumbnail_url or 'https://img.youtube.com/vi/%s/hqdefault.jpg' % video.youtube_id],
+        'uploadDate': (video.created_at or video.updated_at).strftime('%Y-%m-%dT%H:%M:%S+00:00'),
+        'embedUrl': 'https://www.youtube-nocookie.com/embed/%s' % video.youtube_id,
+        'contentUrl': 'https://www.youtube.com/watch?v=%s' % video.youtube_id,
+        'url': site + url_for('main.video_detail', video_id=video.id),
+        'publisher': _publisher(),
+    }
+    if video.duration:
+        minutes, seconds = divmod(int(video.duration), 60)
+        data['duration'] = 'PT%dM%dS' % (minutes, seconds)
+    return data
+
+
+def article_data(headline, path):
+    """A tips page as an article by the crew."""
+    from flask import url_for
+    site = site_root()
+    return {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        'headline': headline,
+        'url': site + path,
+        'mainEntityOfPage': site + path,
+        'image': site + url_for('static', filename=PREVIEW_IMAGE),
+        'author': _publisher(),
+        'publisher': _publisher(),
+    }
+
+
+def package_data(package):
+    """One package as a service of the crew. A price is given only when prices are shown on the page."""
+    from flask import url_for, current_app
+    site = site_root()
+    address = site + url_for('main.package_detail', package_id=package.id)
+    data = {
+        '@context': 'https://schema.org',
+        '@type': 'Service',
+        'name': package.name,
+        'serviceType': 'Snowboard and ski filming',
+        'url': address,
+        'provider': _publisher(),
+        'areaServed': AREA_SERVED,
+    }
+    if package.description:
+        data['description'] = package.description
+    if not current_app.config.get('PRICES_ON_REQUEST') and priced_packages([package]):
+        data['offers'] = {'@type': 'Offer', 'price': '%.2f' % float(package.price), 'priceCurrency': 'EUR',
+                          'url': address, 'availability': 'https://schema.org/InStock'}
+    return data

@@ -33,7 +33,7 @@ def test_booking_terms_page_answers_with_the_g10_wording(client, app):
     response = client.get('/booking-terms')
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert re.search(r'<title>\s*Booking terms\s*</title>', html)
+    assert re.search(r'<title>\s*Booking Terms \| Momentum Crew\s*</title>', html)
     assert re.search(r'<h1>\s*Booking terms\s*</h1>', html)
     section = re.search(r'<section\b[^>]*data-booking-terms[^>]*>(.*?)</section>', html, re.S).group(1)
     paragraphs = [_text(p) for p in re.findall(r'<p>(.*?)</p>', section, re.S)]

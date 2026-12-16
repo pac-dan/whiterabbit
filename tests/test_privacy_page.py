@@ -49,7 +49,7 @@ def test_privacy_page_answers_with_title_and_heading(client):
     response = client.get('/privacy')
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    assert re.search(r'<title>\s*Privacy\s*</title>', html)
+    assert re.search(r'<title>\s*Privacy \| Momentum Crew\s*</title>', html)
     assert re.search(r'<h1>\s*Privacy\s*</h1>', html)
 
 
