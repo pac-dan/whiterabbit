@@ -319,7 +319,7 @@ def test_data_json_ld_cannot_be_broken_by_package_text(client, app):
 
 
 def test_data_only_on_the_pages_g18_names_and_never_on_the_showcase(client, sample_package):
-    for path in ['/about', '/contact', '/gallery', '/testimonials', '/booking-terms', '/privacy',
-                 f'/packages/{sample_package.id}', '/showcase']:
+    # 16 Dec 2026: a package page now says it is a service (tests/test_search_polish.py), so it left this list.
+    for path in ['/about', '/contact', '/gallery', '/testimonials', '/booking-terms', '/privacy', '/showcase']:
         html = client.get(path).get_data(as_text=True)
         assert _ld_blocks(html) == [], path

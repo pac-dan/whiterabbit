@@ -229,7 +229,19 @@ def create_app(config_name=None, config_overrides=None):
     logger.info("[8/10] Registering error handlers...")
     @app.errorhandler(404)
     def not_found_error(error):
-        from flask import render_template
+        from flask import redirect, render_template
+        from werkzeug.exceptions import HTTPException
+        from werkzeug.routing import RoutingException
+        trimmed = request.path.rstrip('/')
+        if request.method in ('GET', 'HEAD') and request.path.endswith('/') and trimmed and not trimmed.startswith('//'):
+            # /about/ is /about with a stray slash: send it to the real page when there is one.
+            try:
+                app.url_map.bind_to_environ(request.environ).match(trimmed, method='GET')
+            except (HTTPException, RoutingException):
+                pass
+            else:
+                query = request.query_string.decode('utf-8', 'replace')
+                return redirect(trimmed + ('?' + query if query else ''), code=301)
         return render_template('errors/404.html'), 404
 
     @app.errorhandler(500)
