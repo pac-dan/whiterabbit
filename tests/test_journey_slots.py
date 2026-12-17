@@ -81,5 +81,8 @@ def test_nothing_too_big_for_the_app_is_under_static():
 
 
 def test_public_media_holds_exactly_the_crew_films():
-    films = {'/media/' + p.name for p in (PUBLIC / 'media').iterdir()}
+    films = {'/media/' + p.name for p in (PUBLIC / 'media').iterdir() if p.is_file()}
     assert films == FILMS
+    # The carousel's nine short clips sit beside them, in their own folder (17 Dec 2026).
+    clips = sorted(p.name for p in (PUBLIC / 'media' / 'clips').iterdir())
+    assert len(clips) == 9 and all(name.endswith('-v1.mp4') for name in clips), clips

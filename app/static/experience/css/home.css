@@ -347,3 +347,51 @@ body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
  body:not(.flow-still) .flow-site[data-opening=clean] .flow-picture{right:calc(50vw - var(--film-w)/2)}
 }
 @media(min-width:768px) and (prefers-reduced-motion:reduce){body:not(.flow-still) .flow-site[data-opening] .flow-picture{transition:none}}
+
+/* 17 Dec 2026. The clip carousel: it moves by itself and follows a drag. The script sets --card-x, --card-s and --card-o
+   on each card; the card's size comes from --film-w, so one number fits it to a phone, a tablet and a laptop. */
+.flow-site .flow-films{overflow-x:clip}
+.flow-site .film-stage{--film-w:clamp(200px,min(62vw,44svh),330px);height:calc(var(--film-w)*1.5 + 10px);perspective:none;transform:none;transition:none;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.flow-site .is-dragging .film-stage{cursor:grabbing}
+.flow-site .floating-film{width:var(--film-w);margin-left:calc(var(--film-w)/-2);top:0;opacity:0;visibility:hidden;transform:translate3d(var(--card-x,0px),0,0) scale(var(--card-s,1));transition:opacity .3s ease;will-change:transform}
+.flow-site .floating-film.is-near,.flow-site .floating-film.is-selected{opacity:var(--card-o,1);visibility:visible}
+.flow-site .film-select{height:calc(var(--film-w)*1.5);padding:0;border-radius:14px;animation:none}
+.flow-site .film-select img{border-radius:0;pointer-events:none}
+.flow-site .film-select::after{inset:0;border-radius:0;background:linear-gradient(transparent 62%,#12051a7a)}
+.flow-site .film-select video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .45s ease;pointer-events:none}
+.flow-site .floating-film.is-playing video{opacity:1}
+.flow-site .floating-film h3{display:none}
+.flow-site .film-navigation{margin:18px 0 26px}
+@media(prefers-reduced-motion:reduce){.flow-site .floating-film,.flow-site .film-select video{transition:none}}
+
+/* The sign-in box: opens on the home page, and from the map section. */
+.flow-site .home-signin-open{margin:14px 0 0;padding:0;border:0;background:none;color:#ff9479;font:600 .95rem/1.4 Montserrat,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#ff947966}
+.flow-site .home-signin-open[hidden]{display:none}
+.flow-site .home-signin-open:hover{text-decoration-color:#ff9479}
+.flow-site .home-signin-open .ui-arrow{width:16px;height:16px}
+.home-signin{width:min(440px,calc(100vw - 32px));max-height:calc(100svh - 32px);overflow:auto;margin:auto;padding:34px 30px 22px;border:1px solid #ff947940;border-radius:18px;background:#1a0d22;color:#f6f1f4;box-shadow:0 40px 90px -20px #000d;text-align:left}
+.home-signin::backdrop{background:#0c0511b8;backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.home-signin[open]{animation:home-signin-in .45s cubic-bezier(.16,1,.3,1)}
+@keyframes home-signin-in{from{opacity:0;transform:translateY(18px) scale(.97)}}
+
+.home-signin h2{margin:0 36px 14px 0;font:800 clamp(1.55rem,5.4vw,2rem)/1.08 Montserrat,sans-serif;letter-spacing:-.025em;text-wrap:balance}
+.home-signin-now{margin:0 0 10px;font:600 .95rem/1.4 Montserrat,sans-serif;color:#ff9479}
+.home-signin-line{margin:0 0 22px;font-size:.98rem;line-height:1.55;color:#cdbfc8}
+.home-signin-google{min-height:44px;margin:0 0 10px}
+.home-signin-small{margin:0 0 6px;font-size:.8rem;line-height:1.5;color:#a898a3}
+.home-signin-join{display:grid;gap:8px;margin:0 0 6px}
+.home-signin-join label{font:600 .8rem/1.3 Montserrat,sans-serif;color:#cdbfc8}
+.home-signin-join input{width:100%;box-sizing:border-box;padding:14px 16px;border-radius:10px;border:1px solid #f6f1f444;background:#120818;color:#f6f1f4;font:500 1rem/1.2 Inter,sans-serif}
+.home-signin-join input:focus-visible{outline:2px solid #ff9479;outline-offset:2px}
+.home-signin-join #home-signin-code{display:grid;gap:8px}.home-signin-join #home-signin-code[hidden]{display:none}
+.home-signin-join .exp-button{margin-top:8px;justify-content:center;width:100%;cursor:pointer}
+.home-signin #home-signin-out{margin:0 0 16px;font-size:.9rem;line-height:1.5;color:#cdbfc8}
+.home-signin-error{margin:10px 0 0;font-size:.9rem;color:#ffb4a2}
+.home-signin-foot{display:flex;justify-content:space-between;align-items:center;gap:16px;margin:18px 0 0;padding-top:14px;border-top:1px solid #f6f1f41c;font-size:.85rem}
+.home-signin-foot a{color:#a898a3}
+.home-signin-later{padding:8px 0;border:0;background:none;color:#cdbfc8;font:600 .85rem/1 Montserrat,sans-serif;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.home-signin-close{position:absolute;top:12px;right:12px;width:40px;height:40px;border:0;border-radius:50%;background:#f6f1f414;color:#f6f1f4;font-size:1.4rem;line-height:1;cursor:pointer}
+.home-signin-close:hover,.home-signin-later:hover{color:#ff9479}
+@media(prefers-reduced-motion:reduce){.home-signin[open]{animation:none}}
+.flow-site .home-wide-go{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+@media(max-width:900px){.flow-site .home-wide-go{align-items:flex-start}}
