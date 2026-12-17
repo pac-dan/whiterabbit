@@ -40,6 +40,12 @@ def cookie_value(rider):
     return _signer().dumps(rider.id)
 
 
+def whatsapp_link():
+    """The crew's WhatsApp invite (setting WHATSAPP_LINK). Only members are shown it."""
+    link = (os.environ.get('WHATSAPP_LINK') or '').strip()
+    return link if re.fullmatch(r'https://(chat\.whatsapp\.com|whatsapp\.com|wa\.me)/[A-Za-z0-9/_\-?=&.%]{4,200}', link) else ''
+
+
 def google_client_id():
     """Set GOOGLE_CLIENT_ID and the map is members only: sign in with Google, nothing else."""
     return (os.environ.get('GOOGLE_CLIENT_ID') or '').strip()
@@ -247,7 +253,7 @@ def state(rider, staff=False):
     return {
         'me': {'id': rider.id, 'name': rider.name, 'party': in_party(rider) and bool(party),
                'google': bool(rider.google_sub), 'news': rider.news_ok, 'picture': rider.picture or ''},
-        'meetups': meetups.coming(rider), 'spots': tricks.spots(rider),
+        'meetups': meetups.coming(rider), 'spots': tricks.spots(rider), 'whatsapp': whatsapp_link(),
         'pings': [{'id': p.id, 'rider': p.rider_id, 'name': p.rider.name, 'kind': p.kind, 'note': p.note or '', 'lat': p.lat, 'lon': p.lon,
                    'left': max(1, round((p.expires_at - now).total_seconds() / 60)), 'mine': p.rider_id == rider.id,
                    'mate': p.rider_id in mates, 'asked': mine[p.id].status if p.id in mine else ''} for p in pings],

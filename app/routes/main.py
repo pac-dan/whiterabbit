@@ -262,7 +262,7 @@ def mountain_map():
     config['staff'] = staff
     if staff:
         config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-8'), 'state': url_for('main.crew_state'),
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-9'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT'), 'google': crew.google_client_id(),
                       'members': url_for('static', filename='js/mountain-members.js', v='map-1'),
                       'tricks': url_for('main.map_tricks', what='WHAT'), 'meetups': url_for('main.map_meetups', what='WHAT'),

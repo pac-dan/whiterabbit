@@ -136,3 +136,24 @@ def test_page_content_policy_lets_google_sign_in_run(monkeypatch, tmp_path):
     finally:
         monkeypatch.undo()
         importlib.reload(config)
+
+
+# ---- launch day: WhatsApp link, stickers, the way out of Instagram's browser ------------------
+def test_page_members_get_the_whatsapp_link_and_visitors_do_not(app, client, monkeypatch):
+    google_on(monkeypatch)
+    monkeypatch.setenv('WHATSAPP_LINK', 'https://chat.whatsapp.com/AbCdEf123456')
+    assert member(app, 'Kev').get('/map/crew.json').get_json()['whatsapp'] == 'https://chat.whatsapp.com/AbCdEf123456'
+    assert 'whatsapp' not in client.get('/map/crew.json').get_json()
+    monkeypatch.setenv('WHATSAPP_LINK', 'javascript:alert(1)')
+    assert member(app, 'Dan').get('/map/crew.json').get_json()['whatsapp'] == ''
+
+
+def test_page_a_scanned_sticker_opens_the_map(client):
+    answer = client.get('/s/tipsy-01')
+    assert answer.status_code == 302 and answer.headers['Location'].endswith('/map')
+
+
+def test_page_script_offers_the_way_out_of_an_in_app_browser():
+    from pathlib import Path
+    js = Path('app/static/js/mountain-crew.js').read_text(encoding='utf-8')
+    assert 'x-safari-https://' in js and 'intent://' in js and 'Open in my browser' in js and 'Instagram' in js

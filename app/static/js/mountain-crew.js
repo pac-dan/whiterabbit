@@ -17,10 +17,15 @@ export function start(api) {
 
   // ---- sign in with Google: the only way in once the site has a Google client id --------------
   const loadGoogle = () => gis || (gis = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { gis = null; no(); }; document.head.append(s); }));
-  const signInHtml = why => `<div class="map-signin"><p>${esc(why)}</p>${inApp ? '<p class="map-crew-error">Google sign-in does not work inside Instagram, TikTok or Facebook. Tap the three dots at the top and choose "Open in browser", then sign in there.</p>' : ''}<div class="map-google" data-google></div><p class="map-crew-small">One tap with your Google account. We keep your name and email, nothing else. <a href="${esc(cfg.crew.privacy || '/privacy')}">Privacy</a></p></div>`;
+  // Inside Instagram, TikTok or Facebook the page runs in their own browser, where Google refuses to sign anyone in.
+  // The way out: the same page in the phone's real browser. Android takes an intent link; iPhone takes x-safari-https.
+  const outside = () => { const u = new URL(location.href); u.searchParams.set('crew', '1'); const rest = u.host + u.pathname + u.search; return /Android/i.test(navigator.userAgent) ? `intent://${rest}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(u.href)};end` : `x-safari-https://${rest}`; };
+  const escape = () => inApp ? `<div class="map-crew-ask map-inapp"><p><strong>One step first.</strong> Google sign-in does not work inside Instagram, TikTok or Facebook. Open this page in your own browser and sign in there.</p><p><a class="exp-button" data-outside href="${esc(outside())}">Open in my browser</a> <button type="button" class="exp-button exp-button-quiet" data-copy>Copy the link</button></p><p class="map-crew-small">Nothing happened? Tap the three dots at the top and choose "Open in browser".</p></div>` : '';
+  const signInHtml = why => `<div class="map-signin"><p>${esc(why)}</p>${escape()}<div class="map-google" data-google></div><p class="map-crew-small">One tap with your Google account. We keep your name and email, nothing else. <a href="${esc(cfg.crew.privacy || '/privacy')}">Privacy</a></p></div>`;
   function signIn(el, why) {      // put the sign-in block into el
     if (!cfg.crew.google) { el.innerHTML = `<p>${esc(why)}</p><p><button type="button" class="exp-button" data-join-open>Join the crew map</button></p>`; el.querySelector('[data-join-open]').addEventListener('click', openBox); return; }
     el.innerHTML = signInHtml(why);
+    el.querySelector('[data-copy]')?.addEventListener('click', e => { navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Copied. Paste it in Safari or Chrome'; }, () => { e.target.textContent = location.host + location.pathname; }); });
     const slot = el.querySelector('[data-google]');
     loadGoogle().then(() => {
       const g = window.google.accounts.id;
@@ -174,6 +179,7 @@ export function start(api) {
     const ping = mine(), others = (state.pings || []).filter(p => !p.mine), party = state.party || [];
     const news = state.me.google && state.me.news === null ? '<p class="map-crew-ask">Want crew news by email? Meetups, nights out, new spots. <button type="button" class="exp-button" data-news="yes">Yes</button> <button type="button" class="exp-button exp-button-quiet" data-news="no">No thanks</button></p>' : '';
     box.innerHTML = `<h2>Crew pings</h2><p class="map-crew-me">You are on the crew map as <strong>${esc(state.me.name)}</strong>. <button type="button" class="map-link" data-rename>Change name</button>${state.me.google ? ' <button type="button" class="map-link" data-out>Sign out</button>' : ''}</p>
+     ${state.whatsapp ? `<p class="map-crew-chat">The crew chat is on WhatsApp. <a class="exp-button exp-button-quiet" href="${esc(state.whatsapp)}" target="_blank" rel="noopener">Join the WhatsApp</a></p>` : ''}
      <form id="crew-name" hidden><label>Your rider name<input name="name" required minlength="2" maxlength="24" value="${esc(state.me.name)}" autocomplete="nickname"></label><button class="exp-button">Save name</button></form>${news}${oops}
      ${(state.asks || []).map(a => `<p class="map-crew-ask"><strong>${esc(a.name)}</strong> wants to link up. <button type="button" class="exp-button" data-yes="${a.id}">Link up</button> <button type="button" class="exp-button exp-button-quiet" data-no="${a.id}">Not now</button></p>`).join('')}
      ${party.length ? `<p class="map-crew-party">Your party: <strong>${party.map(m => esc(m.name)).join(', ')}</strong>. <button type="button" class="exp-button" data-meet>Best place to meet</button> <button type="button" class="exp-button exp-button-quiet" data-leave>Leave the party</button></p>` : ''}
