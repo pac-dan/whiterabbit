@@ -205,6 +205,21 @@ def test_private_sitemap_lists_every_indexable_page_and_nothing_else(client, app
     assert f'{SITE}/packages/{hidden.id}' not in locs
 
 
+def test_private_sitemap_dates_only_where_a_real_change_date_exists(client, app, seo_site):
+    """A fixed page carries no date; a package carries the day it last changed."""
+    from datetime import datetime
+    from app import db as _db
+    from app.models.package import Package as _Package
+    package = _Package.query.filter_by(is_active=True).first()
+    package.updated_at = datetime(2026, 3, 3, 12, 0, 0)
+    _db.session.commit()
+    body = client.get('/sitemap.xml').get_data(as_text=True)
+    entries = dict(re.findall(r'<url>\s*<loc>([^<]*)</loc>(.*?)</url>', body, re.S))
+    assert '<lastmod>' not in entries[SITE + '/about']
+    assert '<lastmod>' not in entries[SITE + '/']
+    assert '<lastmod>2026-03-03</lastmod>' in entries[f'{SITE}/packages/{package.id}']
+
+
 # ---- Run with -k data: the JSON-LD blocks (G-18), real values only ----
 
 import json  # noqa: E402

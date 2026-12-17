@@ -43,7 +43,8 @@ def _day(value):
 
 def indexable_urls():
     """Every indexable public page as (path, lastmod, priority, changefreq)."""
-    today = _day(None)
+    # A date is given only where one is known (a package's or a film's last change). A fixed page that
+    # claimed today's date every day would teach Google to ignore every date in the list.
     # The films and stories pages say "Nothing here yet" until there is something to show. An empty page
     # in the list teaches a search engine the site is thin, so each joins the list with its first entry.
     empty = set()
@@ -51,7 +52,7 @@ def indexable_urls():
         empty.add('main.gallery')
     if not Testimonial.get_recent_testimonials(limit=1):
         empty.add('main.testimonials')
-    pages = [(url_for(endpoint), today, priority, freq) for endpoint, priority, freq in STATIC_PAGES
+    pages = [(url_for(endpoint), None, priority, freq) for endpoint, priority, freq in STATIC_PAGES
              if endpoint not in empty]
     for package in Package.get_active_packages():
         pages.append((url_for('main.package_detail', package_id=package.id),
