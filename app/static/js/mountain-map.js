@@ -174,19 +174,32 @@ function drawTags() {
 // ---- spots: a named place with a rider's clip; the newest clip holds the spot ----
 const esc = t => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const spots = cfg.spots || [], spotById = Object.fromEntries(spots.map(s => [String(s.id), s]));
+let spotView = null;   // the members part draws the spot panel once it has loaded (clips, battles, votes, sign-in)
 function openSpot(id, fly = true, note = '') {
   const s = spotById[id]; if (!s) return;
-  const [now, ...old] = s.clips, by = s.sponsor ? ` Brought to you by ${s.sponsorUrl ? `<a href="${esc(s.sponsorUrl)}" target="_blank" rel="noopener sponsored">${esc(s.sponsor)}</a>` : esc(s.sponsor)}.` : '';
-  selected = null; panel.hidden = false; say(`${s.name}. Held by ${s.clips[0].rider}.`);
-  panel.innerHTML = `<p class="map-run-tag map-spot-tag">Spot</p><h2>${esc(s.name)}</h2>${note ? `<p class="map-spot-note">${note}</p>` : ''}
-   <p class="map-spot-holder">Held by <strong>${esc(now.rider)}</strong>${now.trick ? `: ${esc(now.trick)}` : ''}.${by}</p>
-   <div class="map-clip"><iframe src="https://www.youtube-nocookie.com/embed/${esc(now.video)}" title="${esc(now.rider)} at ${esc(s.name)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
-   ${old.length ? `<h3>Who held it before</h3><ul class="map-spot-past">${old.map(c => `<li><a href="https://youtu.be/${esc(c.video)}" target="_blank" rel="noopener">${esc(c.rider)}${c.trick ? `, ${esc(c.trick)}` : ''}</a></li>`).join('')}</ul>` : ''}`;
-  const claim = $('map-claim')?.content.cloneNode(true);
-  if (claim) { claim.querySelector('form').action = cfg.claim.replace('/0/', `/${s.id}/`); panel.append(claim); }
+  selected = null; panel.hidden = false; say(`${s.name}. Held by ${s.holder}.`);
+  if (spotView) spotView(s, note);
+  else {
+    const [now, ...old] = s.clips, by = s.sponsor ? ` Brought to you by ${s.sponsorUrl ? `<a href="${esc(s.sponsorUrl)}" target="_blank" rel="noopener sponsored">${esc(s.sponsor)}</a>` : esc(s.sponsor)}.` : '';
+    panel.innerHTML = `<p class="map-run-tag map-spot-tag">Spot</p><h2>${esc(s.name)}</h2>${note ? `<p class="map-spot-note">${note}</p>` : ''}
+     <p class="map-spot-holder">Held by <strong>${esc(s.holder)}</strong>${now?.trick ? `: ${esc(now.trick)}` : ''}.${by}</p>
+     ${now ? `<div class="map-clip"><iframe src="https://www.youtube-nocookie.com/embed/${esc(now.video)}" title="${esc(now.rider)} at ${esc(s.name)}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` : '<p class="map-crew-small">Sign in to watch the clip.</p>'}
+     ${old.length ? `<h3>Who held it before</h3><ul class="map-spot-past">${old.map(c => `<li><a href="https://youtu.be/${esc(c.video)}" target="_blank" rel="noopener">${esc(c.rider)}${c.trick ? `, ${esc(c.trick)}` : ''}</a></li>`).join('')}</ul>` : ''}`;
+  }
   document.querySelectorAll('[data-run]').forEach(b => b.setAttribute('aria-pressed', 'false'));
   document.querySelectorAll('[data-spot]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.spot === String(id))));
   view?.showSpot(s, fly);
+}
+// Fresh spots from the site (after a sign-in, a vote, a new clip). True if one is new to this page, which needs a reload for its flag.
+function freshSpots(list) {
+  let added = false;
+  for (const fresh of list || []) {
+    const old = spotById[String(fresh.id)];
+    if (!old) { added = true; continue; }
+    delete old.locked; delete old.battle; Object.assign(old, fresh);
+    const row = document.querySelector(`[data-spot="${fresh.id}"] .map-list-note`); if (row) row.textContent = fresh.holder + (fresh.battle ? ' · battle on' : '');
+  }
+  return added;
 }
 document.querySelectorAll('[data-spot]').forEach(b => b.addEventListener('click', () => { openSpot(b.dataset.spot); stage.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }));
 // Staff picking the place for a new spot (the link is in admin).
@@ -455,7 +468,7 @@ function build() {
   const flagpole = new T.MeshBasicMaterial({color: 0xff2f7a});
   for (const s of spots) {
     const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'map-pin'; btn.textContent = s.name;
-    btn.setAttribute('aria-label', `Spot: ${s.name}, held by ${s.clips[0].rider}`); btn.addEventListener('click', () => openSpot(String(s.id))); badges.append(btn);
+    btn.setAttribute('aria-label', `Spot: ${s.name}, held by ${s.holder}`); btn.addEventListener('click', () => openSpot(String(s.id))); badges.append(btn);
     s.pin = btn; s.at = world(s.lon, s.lat, .8); s.wide = s.name.length * 7 + 40;
     const pole = new T.Mesh(new T.CylinderGeometry(.02, .02, .8, 5), flagpole); pole.position.copy(world(s.lon, s.lat, .4)); scene.add(pole);
   }
@@ -739,6 +752,10 @@ if (spotById[asked.get('spot')]) openSpot(asked.get('spot'), true, {yes: 'Got it
 const at = asked.get('at')?.split(',').map(Number);
 if (at?.length === 2 && at.every(Number.isFinite)) place('friend', at[1], at[0]);
 if (cfg.clips) import(cfg.clips.js).then(m => { window.__map.clips = m.start({cfg, view: () => view, dots, describe, inBox, esc, say, status, stage, $}); }).catch(error => console.warn('Add a clip unavailable', error));
-if (cfg.crew) import(cfg.crew.js).then(m => { window.__map.crew = m.start({cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $}); }).catch(error => console.warn('Crew pings unavailable', error));
+if (cfg.crew) import(cfg.crew.js).then(async m => {
+  const api = {cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $};
+  const crew = window.__map.crew = m.start(api);
+  if (cfg.crew.members) window.__map.members = (await import(cfg.crew.members)).start({...api, crew, spotById, openSpot, freshSpots, setSpotView: fn => { spotView = fn; }, shownSpot: () => document.querySelector('[data-spot][aria-pressed=true]')?.dataset.spot || ''});
+}).catch(error => console.warn('Crew pings unavailable', error));
 window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get tags() { return tags; }, filterRuns, get view() { return view?.state; }};
 root.dataset.ready = 'true';

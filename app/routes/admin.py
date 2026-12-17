@@ -239,6 +239,59 @@ def crew_map():
                            live_tags=run_tags.live(), runs=data.runs(), reports=rider_reports.live_reports())
 
 
+@admin_bp.route('/members', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def members():
+    """Who has signed in to the map, what members have flagged, battles running, and meetups. Ban, pull, put back."""
+    from datetime import timedelta
+    from app.models.crew_ping import CrewRider
+    from app.models.map_spot import SpotClip
+    from app.models.members import SpotBattle, Meetup
+    from app.services import crew, tricks, meetups
+    if request.method == 'POST':
+        action, number = request.form.get('action'), request.form.get('id', type=int) or 0
+        rider = db.session.get(CrewRider, number) if action in ('ban', 'unban') else None
+        clip = db.session.get(SpotClip, number) if action in ('pull-clip', 'keep-clip') else None
+        if rider:
+            crew.ban(rider, action == 'ban')
+            flash(f'{rider.name} is off the map.' if action == 'ban' else f'{rider.name} is back on the map.', 'success')
+        elif clip:
+            if action == 'pull-clip':
+                tricks.hide_clip(clip, 'staff')
+                tricks.MemberReport.query.filter_by(kind='clip', target_id=clip.id, status='new').update({'status': 'pulled'})
+                db.session.commit()
+            else:
+                tricks.show_clip(clip)
+            flash('Clip pulled.' if action == 'pull-clip' else 'Clip is back up.', 'success')
+        elif action in ('pull-meetup', 'keep-meetup') and meetups.staff_set(number, 'pulled' if action == 'pull-meetup' else 'live'):
+            flash('Meetup pulled.' if action == 'pull-meetup' else 'Meetup is back up.', 'success')
+        elif action == 'end-battle' and tricks.end_now(number):
+            flash('Battle ended and counted.', 'success')
+        return redirect(url_for('admin.members'))
+    tricks.settle()
+    everyone = CrewRider.query.filter(CrewRider.google_sub.isnot(None)).order_by(CrewRider.id.desc()).all()
+    if request.args.get('csv'):
+        import csv, io
+        out = io.StringIO()
+        sheet = csv.writer(out)
+        sheet.writerow(['name', 'email', 'joined', 'last sign-in', 'news by email', 'banned'])
+        for r in everyone:
+            sheet.writerow([r.name, r.email, r.created_at.strftime('%Y-%m-%d'), r.login_at.strftime('%Y-%m-%d') if r.login_at else '',
+                            'yes' if r.news_ok else 'no', 'yes' if r.banned_at else ''])
+        return current_app.response_class(out.getvalue(), mimetype='text/csv', headers={
+            'Content-Disposition': 'attachment; filename=crew-members.csv', 'Cache-Control': 'no-store'})
+    week = utc_now() - timedelta(days=7)
+    counts = {'all': len(everyone), 'week': sum(1 for r in everyone if r.created_at > week),
+              'news': sum(1 for r in everyone if r.news_ok), 'back': sum(1 for r in everyone if r.login_at and r.login_at > week),
+              'old': CrewRider.query.filter(CrewRider.google_sub.is_(None)).count()}
+    return render_template('admin/members.html', members=everyone, counts=counts, google=bool(crew.google_client_id()),
+                           reports=tricks.waiting_reports(), battles=SpotBattle.query.filter_by(status='open').all(),
+                           meetups=Meetup.query.filter(Meetup.starts_at > utc_now() - timedelta(hours=3)).order_by(Meetup.starts_at).all(),
+                           hidden=SpotClip.query.filter(SpotClip.hidden.isnot(None)).order_by(SpotClip.id.desc()).limit(30).all(),
+                           days=tricks.battle_days(), votes=tricks._votes)
+
+
 @admin_bp.route('/spots', methods=['GET', 'POST'])
 @admin_bp.route('/spots/<int:spot_id>', methods=['GET', 'POST'])
 @login_required

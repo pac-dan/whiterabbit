@@ -3,7 +3,8 @@ from app.utils.clock import utc_now
 
 
 class CrewRider(db.Model):
-    """Someone who joined the crew map on their phone: a name, kept by a signed cookie."""
+    """A crew member on the map. Signed in with Google (google_sub set), kept by a signed cookie.
+    Rows without google_sub are riders who joined by name before Google sign-in was switched on."""
 
     __tablename__ = 'crew_riders'
 
@@ -15,6 +16,13 @@ class CrewRider(db.Model):
     lon = db.Column(db.Float, nullable=True)
     seen_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    google_sub = db.Column(db.String(40), nullable=True, index=True)   # Google's id for the account
+    email = db.Column(db.String(120), nullable=True)
+    picture = db.Column(db.String(300), nullable=True)
+    news_ok = db.Column(db.Boolean, nullable=True)                # said yes to crew news by email
+    news_at = db.Column(db.DateTime, nullable=True)
+    banned_at = db.Column(db.DateTime, nullable=True)
+    login_at = db.Column(db.DateTime, nullable=True)
 
 
 class CrewPing(db.Model):

@@ -141,12 +141,14 @@ def create_app(config_name=None, config_overrides=None):
                 "https://js.stripe.com",
                 "https://player.vimeo.com",
                 "https://assets.calendly.com",
-                "https://cdn.tailwindcss.com"  # Tailwind CDN
+                "https://cdn.tailwindcss.com",  # Tailwind CDN
+                "https://accounts.google.com/gsi/client"  # Sign in with Google on the mountain map
             ],
             'style-src': [
                 "'self'",
                 "'unsafe-inline'",  # Required for inline styles
-                "https://fonts.googleapis.com"
+                "https://fonts.googleapis.com",
+                "https://accounts.google.com/gsi/style"
             ],
             'font-src': [
                 "'self'",
@@ -163,11 +165,13 @@ def create_app(config_name=None, config_overrides=None):
                 "https://js.stripe.com",
                 "https://player.vimeo.com",
                 "https://calendly.com",
-                "https://www.youtube-nocookie.com"
+                "https://www.youtube-nocookie.com",
+                "https://accounts.google.com/gsi/"
             ],
             'connect-src': [
                 "'self'",
                 "https://api.stripe.com",
+                "https://accounts.google.com/gsi/",
                 "wss://*",  # WebSocket connections (Retell voice widget)
                 "ws://*"
             ]

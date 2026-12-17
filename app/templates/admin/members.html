@@ -1,0 +1,34 @@
+{% extends 'admin/base.html' %}
+{% macro act(action, id, label) %}<form method="post" class="workflow-inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="id" value="{{ id }}"><button class="workflow-small" name="action" value="{{ action }}">{{ label }}</button></form>{% endmacro %}
+{% block admin_content %}<h1>Members.</h1>
+<div class="workflow-panel workflow-table"><h2>{{ counts.all }} signed in with Google.</h2>
+ {% if not google %}<p><strong>Google sign-in is off.</strong> Add the setting GOOGLE_CLIENT_ID on the host and the map becomes members only. Until then riders still join the old way, with a name.{% if counts.old %} {{ counts.old }} joined by name so far.{% endif %}</p>{% endif %}
+ <p>{{ counts.week }} joined in the last 7 days. {{ counts.back }} signed in during the last 7 days. {{ counts.news }} said yes to crew news by email. <a class="ap-text-link" href="{{ url_for('admin.members', csv=1) }}">Download the list</a></p>
+ <p>Only email the members marked "yes" under news. The others signed in to use the map and did not ask for email.</p>
+ {% if members %}<table><thead><tr><th>Name</th><th>Email</th><th>Joined</th><th>Last sign-in</th><th>News</th><th></th></tr></thead><tbody>
+ {% for m in members %}<tr><td>{{ m.name }}{% if m.banned_at %} (off the map){% endif %}</td><td>{{ m.email }}</td><td>{{ m.created_at.strftime('%d %b %Y') }}</td><td>{{ m.login_at.strftime('%d %b %Y') if m.login_at else '' }}</td><td>{{ 'yes' if m.news_ok else 'no' }}</td>
+  <td>{% if m.banned_at %}{{ act('unban', m.id, 'Let back on') }}{% else %}{{ act('ban', m.id, 'Take off the map') }}{% endif %}</td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>Nobody yet.</p>{% endif %}</div>
+<div class="workflow-panel workflow-table" id="reports"><h2>Flagged by members.</h2>
+ <p>Clips and meetups go up at once. A member can flag one; three flags hide it until you look. Pull it, or keep it and the flags are cleared.</p>
+ {% if reports %}<table><thead><tr><th>What</th><th>From</th><th>Flagged by</th><th></th></tr></thead><tbody>
+ {% for r in reports %}<tr>{% if r.kind == 'clip' %}<td>Clip: {{ r.target.trick or 'no trick named' }} at {{ r.target.spot.name }} <a class="ap-text-link" href="https://youtu.be/{{ r.target.youtube_id }}">Watch</a></td><td>{{ r.target.rider }}</td>
+  {% else %}<td>Meetup: {{ r.target.title }}, {{ r.target.place }}</td><td>{{ r.target.rider.name }}</td>{% endif %}
+  <td>{% for row in r.reports %}{{ row.rider.name }}{% if row.why %} ("{{ row.why }}"){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+  <td>{{ act('pull-' ~ r.kind, r.target.id, 'Pull it') }} {{ act('keep-' ~ r.kind, r.target.id, 'Keep it') }}</td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>Nothing flagged.</p>{% endif %}
+ {% if hidden %}<h3>Clips out of sight</h3><table><thead><tr><th>Clip</th><th>From</th><th>Why</th><th></th></tr></thead><tbody>
+ {% for c in hidden %}<tr><td>{{ c.trick or '' }} at {{ c.spot.name }} <a class="ap-text-link" href="https://youtu.be/{{ c.youtube_id }}">Watch</a></td><td>{{ c.rider }}</td><td>{{ {'reports': 'three flags', 'staff': 'pulled by staff', 'ban': 'member is off the map'}[c.hidden] }}</td><td>{% if c.hidden != 'ban' %}{{ act('keep-clip', c.id, 'Put back') }}{% endif %}</td></tr>{% endfor %}
+ </tbody></table>{% endif %}</div>
+<div class="workflow-panel workflow-table" id="battles"><h2>Battles running.</h2>
+ <p>A battle runs {{ days|round(2) }} days (setting BATTLE_DAYS). More votes takes the spot; a tie keeps the holder.</p>
+ {% if battles %}<table><thead><tr><th>Spot</th><th>Holder</th><th>Challenger</th><th>Ends (UTC)</th><th></th></tr></thead><tbody>
+ {% for b in battles %}{% set v = votes(b) %}<tr><td><a class="ap-text-link" href="{{ url_for('main.mountain_map', spot=b.spot_id) }}">{{ b.spot.name }}</a></td><td>{{ b.holder_clip.rider }}: {{ v[0] }}</td><td>{{ b.challenger_clip.rider }}: {{ v[1] }}</td><td>{{ b.ends_at.strftime('%d %b, %H:%M') }}</td>
+  <td>{{ act('end-battle', b.id, 'End and count now') }} {{ act('pull-clip', b.challenger_clip_id, 'Pull the challenger') }}</td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>No battles right now.</p>{% endif %}</div>
+<div class="workflow-panel workflow-table" id="meetups"><h2>Meetups.</h2>
+ {% if meetups %}<table><thead><tr><th>What</th><th>Where</th><th>Starts (UTC)</th><th>By</th><th>In</th><th></th></tr></thead><tbody>
+ {% for m in meetups %}<tr><td>{{ m.title }}{% if m.status != 'live' %} ({{ {'off': 'called off', 'pulled': 'pulled', 'hidden': 'hidden by flags', 'banned': 'member is off the map'}[m.status] }}){% endif %}</td><td>{{ m.place }}</td><td>{{ m.starts_at.strftime('%d %b, %H:%M') }}</td><td>{{ m.rider.name }}</td><td>{{ m.going|length }}</td>
+  <td>{% if m.status == 'live' %}{{ act('pull-meetup', m.id, 'Pull it') }}{% elif m.status in ('pulled', 'hidden') %}{{ act('keep-meetup', m.id, 'Put back') }}{% endif %}</td></tr>{% endfor %}
+ </tbody></table>{% else %}<p>No meetups coming up.</p>{% endif %}</div>
+{% endblock %}

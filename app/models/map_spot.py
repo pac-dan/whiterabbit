@@ -3,7 +3,8 @@ from app.utils.clock import utc_now
 
 
 class MapSpot(db.Model):
-    """A named place on the mountain map with a clip. Whoever has the newest clip holds it."""
+    """A named place on the mountain map with a clip. The newest clip that is 'live' holds it.
+    A challenger's clip waits in a battle; if it wins it becomes live, and so the holder."""
 
     __tablename__ = 'map_spots'
 
@@ -20,20 +21,29 @@ class MapSpot(db.Model):
                             order_by='SpotClip.id.desc()', lazy='selectin')
 
     @property
+    def held(self):
+        """Clips that hold or once held the spot, newest first (not pulled, not lost, not still in a battle)."""
+        return [c for c in self.clips if (c.state or 'live') == 'live' and not c.hidden]
+
+    @property
     def holder(self):
-        """The newest clip: its rider holds the spot."""
-        return self.clips[0] if self.clips else None
+        """The newest live clip: its rider holds the spot."""
+        held = self.held
+        return held[0] if held else None
 
     def public(self):
-        clip = lambda c: {'rider': c.rider, 'trick': c.trick or '', 'video': c.youtube_id,
-                          'when': c.created_at.strftime('%d %b %Y') if c.created_at else ''}
         return {'id': self.id, 'name': self.name, 'lat': self.lat, 'lon': self.lon,
                 'sponsor': self.sponsor_name or '', 'sponsorUrl': self.sponsor_url or '',
-                'clips': [clip(c) for c in self.clips]}
+                'holder': self.holder.rider, 'clips': [c.public() for c in self.held]}
+
+    def teaser(self):
+        """What a visitor who has not signed in gets: the place and who holds it, no clips."""
+        return {'id': self.id, 'name': self.name, 'lat': self.lat, 'lon': self.lon, 'sponsor': self.sponsor_name or '',
+                'sponsorUrl': self.sponsor_url or '', 'locked': True, 'holder': self.holder.rider, 'clips': []}
 
     @staticmethod
     def live():
-        return [s for s in MapSpot.query.filter_by(is_live=True).order_by(MapSpot.id).all() if s.clips]
+        return [s for s in MapSpot.query.filter_by(is_live=True).order_by(MapSpot.id).all() if s.holder]
 
 
 class SpotClip(db.Model):
@@ -47,6 +57,13 @@ class SpotClip(db.Model):
     trick = db.Column(db.String(120), nullable=True)
     youtube_id = db.Column(db.String(11), nullable=False)
     created_at = db.Column(db.DateTime, nullable=False, default=utc_now)
+    rider_id = db.Column(db.Integer, db.ForeignKey('crew_riders.id'), nullable=True, index=True)   # None when staff added it
+    state = db.Column(db.String(10), nullable=True)   # None or 'live', 'battle' (challenging), 'lost'
+    hidden = db.Column(db.String(8), nullable=True)   # why nobody sees it: 'reports', 'staff' or 'ban'
+
+    def public(self):
+        return {'id': self.id, 'rider': self.rider, 'trick': self.trick or '', 'video': self.youtube_id,
+                'when': self.created_at.strftime('%d %b %Y') if self.created_at else ''}
 
 
 class SpotOffer(db.Model):
