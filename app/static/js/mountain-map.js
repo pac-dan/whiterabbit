@@ -324,10 +324,12 @@ function build() {
         gl_FragColor = vec4(c, alpha * (1. - smoothstep(.95, 1., a))); }`});
   const hidden = new T.MeshBasicMaterial({visible: false}), pickable = [], thin = [], wide = [];
   runs.forEach((run, i) => {
-    run.paint = [];
+    run.paint = []; run.ghosts = [];
     for (const part of run.parts) {
       const m = paint(HEX[part.colour], .28), mesh = new T.Mesh(ribbon(part.raw, .34, .05 + i * .002), m), fat = new T.Mesh(ribbon(part.raw, .8, .09 + i * .002), m);
       mesh.renderOrder = fat.renderOrder = 2; fat.visible = false; scene.add(mesh, fat); m.userData.hex = HEX[part.colour]; run.paint.push(m); thin.push(mesh); wide.push(fat);
+      // The run you picked shows faintly through trees and ridges, so you can follow its whole line from any side.
+      const ghost = new T.Mesh(mesh.geometry, paint(HEX[part.colour], 0)); ghost.material.depthTest = false; ghost.material.uniforms.alpha.value = .3; ghost.renderOrder = 1; ghost.visible = false; scene.add(ghost); run.ghosts.push(ghost);
       const touch = new T.Mesh(ribbon(part.raw, .7, .08, 2), hidden); touch.userData.run = run; pickable.push(touch);
     }
   });
@@ -430,18 +432,23 @@ function build() {
       for (let i = 0; i < cone.attributes.position.count; i++) { const k = cone.attributes.position.getY(i) + .5; shade.push(.1 + .62 * k * k * k, .3 + .5 * k * k * k, .17 + .6 * k * k * k); } // snow on the tips
       cone.setAttribute('color', new T.Float32BufferAttribute(shade, 3));
       const mesh = new T.InstancedMesh(cone, new T.MeshLambertMaterial({vertexColors: true}), want), c = new T.Color();
-      // Nothing grows on a run or under a lift.
-      const cells = new Map(), mark = (pts, clear) => { for (const p of dense(pts)) { const at = world(p[0], p[1]), key = `${Math.floor(at.x * 2)},${Math.floor(at.z * 2)}`; (cells.get(key) || cells.set(key, []).get(key)).push([at.x, at.z, clear]); } };
-      runs.forEach(r => r.parts.forEach(part => mark(part.raw, .42))); runsData.links.forEach(l => mark(l.pts, .24)); runsData.lifts.forEach(l => mark(l.pts, .16));
-      const open = (x, z) => { for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const c2 of cells.get(`${Math.floor(x * 2) + i},${Math.floor(z * 2) + j}`) || []) if (Math.hypot(c2[0] - x, c2[1] - z) < c2[2]) return true; return false; };
+      // Nothing grows on a run or under a lift, and the trees beside a run stay low: full-size trees at the edge hid
+      // whole stretches of a narrow road through the forest, which read as a break in the run.
+      const cells = new Map(), key = (i, j) => (i + 4096) * 8192 + j + 4096, mark = (pts, clear) => { for (const p of dense(pts)) { const at = world(p[0], p[1]), k = key(Math.floor(at.x * 2), Math.floor(at.z * 2)); (cells.get(k) || cells.set(k, []).get(k)).push([at.x, at.z, clear]); } };
+      runs.forEach(r => r.parts.forEach(part => mark(part.raw, .5))); runsData.links.forEach(l => mark(l.pts, .24)); runsData.lifts.forEach(l => mark(l.pts, .16));
+      const edge = (x, z) => {   // how far past the edge of the nearest run or lift: under 0 is on it
+        let best = 9; const a = Math.floor(x * 2), b2 = Math.floor(z * 2);
+        for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const c2 of cells.get(key(a + i, b2 + j)) || []) { const d = Math.hypot(c2[0] - x, c2[1] - z) - c2[2]; if (d < 0) return d; if (d < best) best = d; }
+        return best;
+      };
       let made = 0;
       for (let tries = 0; made < want && tries < want * 14; tries++) {
         const local = rnd() < .72, u = local ? box[0] + rnd() * (box[2] - box[0]) : .05 + rnd() * .9, v = local ? box[1] + rnd() * (box[3] - box[1]) : .05 + rnd() * .9;
         if (u < .05 || u > .95 || v < .05 || v > .95) continue;
         const cover = mask[(Math.floor(v * 512) * 512 + Math.floor(u * 512)) * 4];
         if (rnd() * 255 > cover) continue;
-        const x = u * W - W / 2, z = v * H - H / 2; if (open(x, z)) continue;
-        const bush = cover < 140, tall = bush ? .05 + rnd() * .05 : .2 + rnd() * .17, wide = bush ? tall * 1.5 : tall * (.36 + rnd() * .14);
+        const x = u * W - W / 2, z = v * H - H / 2, gap = edge(x, z); if (gap < 0) continue;
+        const bush = cover < 140, tall = (bush ? .05 + rnd() * .05 : .2 + rnd() * .17) * Math.min(1, .3 + .7 * gap / .9), wide = bush ? tall * 1.5 : tall * (.36 + rnd() * .14);
         mesh.setMatrixAt(made, m4.compose(vec.set(x, groundY(x, z) + tall / 2 - .01, z), quat.setFromAxisAngle(up, rnd() * 6.3), new T.Vector3(wide, tall, wide)));
         mesh.setColorAt(made++, c.setScalar((.55 + .6 * sunlight(x, z)) * (.82 + rnd() * .36)));
       }
@@ -502,13 +509,26 @@ function build() {
     return {point: null, ray};
   }
   // The same moves as Google Maps, so nobody has to learn this map. One finger drags it. Two fingers: a pinch zooms, a twist turns,
-  // and both sliding up or down together tilts. Two quick taps fly in, a tap with two fingers flies out, and a second tap held and
-  // dragged zooms. With a mouse: drag moves the map, and right-drag (or Ctrl or Shift and drag) turns and tilts it.
+  // and both sliding up or down together tilts. Two quick taps fly in, and a tap with two fingers flies out.
+  // One thing is ours: a second tap (or click) held and dragged grabs the map and turns and tilts it, because riders asked for
+  // a way to turn it with one hand. With a mouse: drag moves the map, and right-drag (or Ctrl or Shift and drag) turns it too.
   const pointers = new Map(); let moved = 0, tapped = 0, tapHook = null, speed = null, glide = null;
   const TURN = .0045, LEAN = .0045, FLAT = .2, STEEP = 1.3;   // how far a pixel of drag turns or tilts the map, and how far the tilt goes: nearly straight down to nearly side-on
   const tilt = by => { cam.pol = Math.min(STEEP, Math.max(FLAT, cam.pol + by)); dirty = true; };
-  let grip = null, duo = 0, pair = null, zoomDrag = false;     // what two fingers have done so far; a look at them waiting for the next picture; a tap with two fingers in the making; a second tap being held
+  let grip = null, duo = 0, pair = null, turnDrag = false;     // what two fingers have done so far; a look at them waiting for the next picture; a tap with two fingers in the making; a second tap being held
   const el = renderer.domElement; el.style.touchAction = 'none';
+  // A tip for anyone who has not found how to turn the map: after two plain drags or two taps on bare snow it says how,
+  // in the words for a finger or a mouse. It goes the moment they turn the map, and a phone that has turned it once is not told again.
+  const tip = $('map-tip'); let many = false, fumbles = 0, tips = 0, tipTimer = 0, knows = false;
+  try { knows = localStorage.getItem('map-turned') === '1'; } catch { /* private mode */ }
+  const hideTip = () => { clearTimeout(tipTimer); if (tip) tip.hidden = true; };
+  function fumble(kind) {
+    if (knows || !tip || ++fumbles < 2 || tips >= 2 || !tip.hidden) return;
+    fumbles = 0; tips++;
+    tip.textContent = kind === 'mouse' ? 'Double click and hold, then drag to turn the map.' : 'Tap twice and hold, then drag to turn the map. Or twist it with two fingers.';
+    tip.hidden = false; tipTimer = setTimeout(hideTip, 9000);
+  }
+  function turned() { hideTip(); if (knows) return; knows = true; try { localStorage.setItem('map-turned', '1'); } catch { /* private mode */ } }
   function slide(dx, dy) {   // move the place we look at across the ground, by screen pixels
     const k = 2 * cam.dist * Math.tan(20 * Math.PI / 180) / stage.clientHeight, deep = k / Math.max(.4, Math.cos(cam.pol));
     cam.goal.x = Math.min(W / 2, Math.max(-W / 2, cam.goal.x - Math.cos(cam.az) * dx * k - Math.sin(cam.az) * dy * deep));
@@ -527,8 +547,8 @@ function build() {
   for (const kind of ['pointerup', 'pointercancel']) document.addEventListener(kind, () => { held = null; }, true);
   el.addEventListener('pointerdown', e => {
     pointers.set(e.pointerId, [e.clientX, e.clientY]); grip = null; speed = glide = null;
-    if (pointers.size === 1) { moved = 0; zoomDrag = e.pointerType !== 'mouse' && e.timeStamp - tapped < 340; }
-    else { zoomDrag = false; moved = 99; pair = pointers.size === 2 ? {t: e.timeStamp, moved: 0} : null; }   // more than one finger is never a tap on a run
+    if (pointers.size === 1) { moved = 0; many = false; turnDrag = e.button !== 2 && e.timeStamp - tapped < 340; el.style.cursor = turnDrag ? 'grabbing' : ''; }
+    else { turnDrag = false; many = true; moved = 99; pair = pointers.size === 2 ? {t: e.timeStamp, moved: 0} : null; }   // more than one finger is never a tap on a run
     el.setPointerCapture(e.pointerId);
   });
   el.addEventListener('pointermove', e => {
@@ -537,8 +557,8 @@ function build() {
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
       const spin = e.pointerType === 'mouse' && (e.buttons === 2 || e.ctrlKey || e.shiftKey), ms = Math.max(4, e.timeStamp - (speed?.t ?? e.timeStamp - 16));
-      if (zoomDrag) { if (moved >= 7) cam.goalDist = near(cam.goalDist * Math.exp(-dy * .009)); speed = null; }   // second tap held: down flies in, up flies out
-      else if (spin) { cam.az -= dx * TURN; tilt(dy * LEAN); speed = null; }
+      if (turnDrag) { if (moved >= 7) { cam.az -= dx * TURN; tilt(dy * LEAN); turned(); } speed = null; }   // second tap held: the map is grabbed and turns with the drag
+      else if (spin) { cam.az -= dx * TURN; tilt(dy * LEAN); speed = null; turned(); }
       else { slide(dx, dy); speed = {x: (speed?.x || 0) * .7 + dx / ms * .3, y: (speed?.y || 0) * .7 + dy / ms * .3, t: e.timeStamp}; }
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
@@ -564,14 +584,14 @@ function build() {
       if (together && level && spread < .08 && swung < 12) grip.mode = 'tilt';
       else if (spread > .06 || swung > 16 || Math.hypot(ax + bx, ay + by) / 2 > 14) grip.mode = 'move';
     }
-    if (grip.mode === 'tilt') tilt((my - grip.last.my) * LEAN * 1.4);          // Google's way round: fingers down tips the map over to look across the mountain, fingers up brings back the view from above
+    if (grip.mode === 'tilt') { tilt((my - grip.last.my) * LEAN * 1.4); turned(); }          // Google's way round: fingers down tips the map over to look across the mountain, fingers up brings back the view from above
     else if (grip.mode === 'move') {
       // They only zoom once they have clearly spread or closed, and only turn once they have clearly twisted,
       // so fingers that are just dragging do not make the map twitch.
       if (!grip.zoom && spread > .06) grip.zoom = true;
       if (grip.zoom) cam.goalDist = near(cam.goalDist * grip.last.d / d);
       if (!grip.turn && swung > 16) grip.turn = true;
-      if (grip.turn) cam.az -= turn;
+      if (grip.turn) { cam.az -= turn; turned(); }
       slide(mx - grip.last.mx, my - grip.last.my);   // both fingers dragging the same way moves the map; a pinch cancels itself out
     }
     grip.last = {d, angle, mx, my}; dirty = true;
@@ -580,10 +600,12 @@ function build() {
     const two = pointers.size === 2 && pointers.has(e.pointerId);
     pointers.delete(e.pointerId); grip = null;
     if (two) { if (pair && e.type === 'pointerup' && e.timeStamp - pair.t < 320 && pair.moved < 16) zoom(1.9); pair = null; }   // a tap with two fingers flies out
-    if (!pointers.size) zoomDrag = false;
+    const grabbed = turnDrag && moved >= 7;
+    if (!pointers.size) { turnDrag = false; el.style.cursor = ''; }
     // Let go while moving and the map glides on a little, then settles.
     if (!still && !pointers.size && speed && moved >= 7 && e.timeStamp - speed.t < 110 && Math.hypot(speed.x, speed.y) > .3) glide = {x: Math.max(-.8, Math.min(.8, speed.x * .45)), y: Math.max(-.8, Math.min(.8, speed.y * .45))};
     speed = null;
+    if (moved >= 7 && !many && !grabbed && !pointers.size && e.type === 'pointerup' && e.button !== 2 && !e.ctrlKey && !e.shiftKey) fumble(e.pointerType);   // a plain drag
     if (moved >= 7 || e.type !== 'pointerup' || e.button === 2) return;
     const {point, ray} = groundAt(e.clientX, e.clientY), hit = ray.intersectObjects(pickable)[0];
     const twice = e.timeStamp - tapped < 340; tapped = e.timeStamp;
@@ -591,15 +613,16 @@ function build() {
     if (cfg.pick && point && !twice) return picked(lonOf(point.x), latOf(point.z));
     if (twice && point) { cam.goal.copy(point); cam.goalDist = near(cam.goalDist * .5); dirty = true; }
     else if (hit && (!point || hit.distance < ray.ray.origin.distanceTo(point) + 1.5)) select(hit.object.userData.run.ref, false);
+    else fumble(e.pointerType);   // a tap on bare snow
   };
   el.addEventListener('pointerup', lift); el.addEventListener('pointercancel', lift);
   const full = () => stage.classList.contains('is-full');
   stage.addEventListener('wheel', e => { if (!e.ctrlKey && !full() && document.activeElement !== stage) return; e.preventDefault(); cam.goalDist = near(cam.goalDist * (1 + e.deltaY * .0012)); dirty = true; }, {passive: false});
   const zoom = f => { cam.goalDist = near(cam.goalDist * f); dirty = true; };
-  const turn = by => { cam.az += by; dirty = true; };
+  const turn = by => { cam.az += by; dirty = true; turned(); };
   $('map-in').addEventListener('click', () => zoom(.62)); $('map-out').addEventListener('click', () => zoom(1.6));
   $('map-left')?.addEventListener('click', () => turn(-.5)); $('map-right')?.addEventListener('click', () => turn(.5));
-  $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; });
+  $('map-tilt').addEventListener('click', () => { cam.pol = cam.pol > .7 ? .38 : HOME.pol; dirty = true; hideTip(); });
   $('map-reset').addEventListener('click', () => { glide = null; Object.assign(cam, HOME); cam.azNow = HOME.az + Math.atan2(Math.sin(cam.azNow - HOME.az), Math.cos(cam.azNow - HOME.az)); mid.az = cam.azNow; cam.goal.copy(centre); dirty = true; }); // turn back the short way
   // Arrow buttons: one press moves the view a step, holding one keeps it moving. Same directions as the arrow keys.
   let panning = null;
@@ -701,12 +724,12 @@ function build() {
   return {
     highlight(run, fly) {
       spots.forEach(s => s.pin.classList.remove('is-on'));
-      for (const r of runs) { const on = r === run; r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : r.dim ? .16 : .62; m.uniforms.flow.value = on ? .85 : 0; }); r.badge.classList.toggle('is-on', on); }
+      for (const r of runs) { const on = r === run; r.paint.forEach(m => { m.uniforms.alpha.value = on ? 1 : r.dim ? .16 : .62; m.uniforms.flow.value = on ? .85 : 0; }); r.ghosts.forEach(g => { g.visible = on; }); r.badge.classList.toggle('is-on', on); }
       if (fly) { cam.goal.copy(run.anchor); cam.goalDist = Math.min(cam.goalDist, 34); }
       dirty = true;
     },
     showSpot(spot, fly) {
-      for (const r of runs) { r.paint.forEach(m => { m.uniforms.alpha.value = r.dim ? .16 : 1; m.uniforms.flow.value = .28; }); r.badge.classList.remove('is-on'); }
+      for (const r of runs) { r.paint.forEach(m => { m.uniforms.alpha.value = r.dim ? .16 : 1; m.uniforms.flow.value = .28; }); r.ghosts.forEach(g => { g.visible = false; }); r.badge.classList.remove('is-on'); }
       spots.forEach(s => s.pin.classList.toggle('is-on', s === spot));
       if (fly) { cam.goal.copy(spot.at); cam.goalDist = Math.min(cam.goalDist, 20); }
       dirty = true;
@@ -736,7 +759,7 @@ function build() {
       dirty = true;
     },
     spot(run) { spotRun = run; glow.visible = true; glow.position.copy(run.anchor); glow.position.y -= .3; dirty = true; },
-    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), dim: runs.filter(r => r.dim).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, goalDist: cam.goalDist, spot: spotRun?.ref || null, dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
+    get state() { return {az: cam.az, pol: cam.pol, at: [cam.goal.x, cam.goal.z], full: full(), marks: marks.size, route: routeBits.children.length, shut: Object.entries(liftBits).filter(b => b[1].route.off).map(b => b[0]), shutRuns: runs.filter(r => r.shut).map(r => r.ref), dim: runs.filter(r => r.dim).map(r => r.ref), gliding: Boolean(glide), eye: camera.position.toArray(), look: cam.target.toArray(), azNow: cam.azNow, frames, dist: cam.dist, goalDist: cam.goalDist, spot: spotRun?.ref || null, tip: tip && !tip.hidden ? tip.textContent : '', dots: Object.keys(dotMeshes), ...count, surface: ground.uniforms.ready.value === 1, small, lite}; },
   };
 }
 
@@ -757,5 +780,5 @@ if (cfg.crew) import(cfg.crew.js).then(async m => {
   const crew = window.__map.crew = m.start(api);
   if (cfg.crew.members) window.__map.members = (await import(cfg.crew.members)).start({...api, crew, spotById, openSpot, freshSpots, setSpotView: fn => { spotView = fn; }, shownSpot: () => document.querySelector('[data-spot][aria-pressed=true]')?.dataset.spot || ''});
 }).catch(error => console.warn('Crew pings unavailable', error));
-window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, describe, get selected() { return selected?.ref || null; }, get tags() { return tags; }, filterRuns, get view() { return view?.state; }};
+window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, look: (lon, lat, dist) => view?.look(lon, lat, dist), describe, get selected() { return selected?.ref || null; }, get tags() { return tags; }, filterRuns, get view() { return view?.state; }};
 root.dataset.ready = 'true';
