@@ -1,4 +1,4 @@
-// Crew pings on the mountain map: join with a name, ping a place for half an hour,
+// Crew pings on the mountain map: sign in with Google, ping a place for half an hour,
 // link up with another rider, and get the way over runs and lifts to meet them.
 // Travel times are rough guesses. Not for navigation or safety.
 
@@ -10,7 +10,31 @@ export function start(api) {
   const {cfg, runs, runsData, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $} = api;
   const view = () => api.view(), box = $('map-crew'), openBtn = $('map-crew-open');
   const token = document.querySelector('meta[name=csrf-token]')?.content || '';
-  let state = {me: null, out: 0, closed: cfg.closed || [], closedRuns: cfg.closedRuns || []}, shown = '', way = null, trouble = '', sentHere = 0, graph = null, graphFor = '';
+  let state = {me: cfg.crew.me || null, out: 0, closed: cfg.closed || [], closedRuns: cfg.closedRuns || []}, shown = '', way = null, trouble = '', sentHere = 0, graph = null, graphFor = '';
+  const heard = [], more = [];        // the members part listens for fresh state and adds its own pins
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Snapchat/i.test(navigator.userAgent);
+  let gis = null, gisReady = false;
+
+  // ---- sign in with Google: the only way in once the site has a Google client id --------------
+  const loadGoogle = () => gis || (gis = new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true; s.onload = ok; s.onerror = () => { gis = null; no(); }; document.head.append(s); }));
+  // Inside Instagram, TikTok or Facebook the page runs in their own browser, where Google refuses to sign anyone in.
+  // The way out: the same page in the phone's real browser. Android takes an intent link; iPhone takes x-safari-https.
+  const outside = () => { const u = new URL(location.href); u.searchParams.set('crew', '1'); const rest = u.host + u.pathname + u.search; return /Android/i.test(navigator.userAgent) ? `intent://${rest}#Intent;scheme=https;S.browser_fallback_url=${encodeURIComponent(u.href)};end` : `x-safari-https://${rest}`; };
+  const escape = () => inApp ? `<div class="map-crew-ask map-inapp"><p><strong>One step first.</strong> Google sign-in does not work inside Instagram, TikTok or Facebook. Open this page in your own browser and sign in there.</p><p><a class="exp-button" data-outside href="${esc(outside())}">Open in my browser</a> <button type="button" class="exp-button exp-button-quiet" data-copy>Copy the link</button></p><p class="map-crew-small">Nothing happened? Tap the three dots at the top and choose "Open in browser".</p></div>` : '';
+  const signInHtml = why => `<div class="map-signin"><p>${esc(why)}</p>${escape()}<div class="map-google" data-google></div><p class="map-crew-small">One tap with your Google account. We keep your name and email, nothing else. <a href="${esc(cfg.crew.privacy || '/privacy')}">Privacy</a></p></div>`;
+  function signIn(el, why) {      // put the sign-in block into el
+    if (!cfg.crew.google) { el.innerHTML = `<p>${esc(why)}</p><p><button type="button" class="exp-button" data-join-open>Join the crew map</button></p>`; el.querySelector('[data-join-open]').addEventListener('click', openBox); return; }
+    el.innerHTML = signInHtml(why);
+    el.querySelector('[data-copy]')?.addEventListener('click', e => { navigator.clipboard?.writeText(location.href).then(() => { e.target.textContent = 'Copied. Paste it in Safari or Chrome'; }, () => { e.target.textContent = location.host + location.pathname; }); });
+    const slot = el.querySelector('[data-google]');
+    loadGoogle().then(() => {
+      const g = window.google.accounts.id;
+      if (!gisReady) { g.initialize({client_id: cfg.crew.google, callback: r => send('google', {credential: r.credential}), auto_select: true, itp_support: true, use_fedcm_for_prompt: true}); gisReady = true; }
+      g.renderButton(slot, {theme: 'filled_black', size: 'large', shape: 'pill', text: 'continue_with', width: Math.min(320, Math.max(220, slot.clientWidth || 280))});
+      g.prompt();
+    }).catch(() => { slot.innerHTML = '<p class="map-crew-error">Google sign-in could not load. Check your signal, or open this page in Safari or Chrome.</p>'; });
+  }
+  function openBox() { box.hidden = false; openBtn?.setAttribute('aria-expanded', 'true'); draw(true); box.scrollIntoView({behavior: 'smooth', block: 'nearest'}); }
 
   // ---- the mountain as a net of runs, tracks and lifts ---------------------
   function net(closed, shutRuns) {
@@ -119,7 +143,7 @@ export function start(api) {
     const mark = s => JSON.stringify([s.closed || [], s.closedRuns || [], s.reports || {}]), before = mark(state);
     state = next;
     if (mark(state) !== before) { setClosed(state.closed || [], state.closedRuns || [], state); if (way) showWay(way.to, false); }
-    draw(); pins();
+    draw(); pins(); heard.forEach(fn => fn(state));
     if (shown && state.pings && !state.pings.some(p => `p${p.id}` === shown) && !way) { shown = ''; }
   }
   async function send(what, body) {
@@ -144,13 +168,19 @@ export function start(api) {
     if (!force && box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; // do not wipe what is being typed
     const oops = trouble ? `<p class="map-crew-error" role="alert">${esc(trouble)}</p>` : '';
     if (!state.me) {
-      box.innerHTML = `<h2>Crew pings</h2><p>Ping where you are so the crew can find you, and see who else is out. A ping lasts 30 minutes, then it is gone. Only riders who joined can see pings.${state.out ? ` <strong>${state.out} ${state.out === 1 ? 'rider is' : 'riders are'} out now.</strong>` : ''}</p>
+      const lead = `Ping where you are so the crew can find you, and see who else is out. A ping lasts 30 minutes, then it is gone. Only signed-in members can see pings.`;
+      const out = state.out ? ` <strong>${state.out} ${state.out === 1 ? 'rider is' : 'riders are'} out now.</strong>` : '';
+      if (cfg.crew.google) { box.innerHTML = `<h2>Crew pings</h2><div data-signin></div>${oops}`; signIn(box.querySelector('[data-signin]'), ''); box.querySelector('.map-signin p').innerHTML = lead + out; return; }
+      box.innerHTML = `<h2>Crew pings</h2><p>${lead}${out}</p>
        <form id="crew-join"><label>Your rider name<input name="name" required minlength="2" maxlength="24" autocomplete="nickname"></label>${state.needsCode ? '<label>Crew code<input name="code" required maxlength="40" autocomplete="off"></label>' : ''}<button class="exp-button">Join the crew map</button></form>${oops}`;
       box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target); send('join', {name: f.get('name'), code: f.get('code') || ''}); });
       return;
     }
     const ping = mine(), others = (state.pings || []).filter(p => !p.mine), party = state.party || [];
-    box.innerHTML = `<h2>Crew pings</h2><p class="map-crew-me">You are on the crew map as <strong>${esc(state.me.name)}</strong>.</p>${oops}
+    const news = state.me.google && state.me.news === null ? '<p class="map-crew-ask">Want crew news by email? Meetups, nights out, new spots. <button type="button" class="exp-button" data-news="yes">Yes</button> <button type="button" class="exp-button exp-button-quiet" data-news="no">No thanks</button></p>' : '';
+    box.innerHTML = `<h2>Crew pings</h2><p class="map-crew-me">You are on the crew map as <strong>${esc(state.me.name)}</strong>. <button type="button" class="map-link" data-rename>Change name</button>${state.me.google ? ' <button type="button" class="map-link" data-out>Sign out</button>' : ''}</p>
+     ${state.whatsapp ? `<p class="map-crew-chat">The crew chat is on WhatsApp. <a class="exp-button exp-button-quiet" href="${esc(state.whatsapp)}" target="_blank" rel="noopener">Join the WhatsApp</a></p>` : ''}
+     <form id="crew-name" hidden><label>Your rider name<input name="name" required minlength="2" maxlength="24" value="${esc(state.me.name)}" autocomplete="nickname"></label><button class="exp-button">Save name</button></form>${news}${oops}
      ${(state.asks || []).map(a => `<p class="map-crew-ask"><strong>${esc(a.name)}</strong> wants to link up. <button type="button" class="exp-button" data-yes="${a.id}">Link up</button> <button type="button" class="exp-button exp-button-quiet" data-no="${a.id}">Not now</button></p>`).join('')}
      ${party.length ? `<p class="map-crew-party">Your party: <strong>${party.map(m => esc(m.name)).join(', ')}</strong>. <button type="button" class="exp-button" data-meet>Best place to meet</button> <button type="button" class="exp-button exp-button-quiet" data-leave>Leave the party</button></p>` : ''}
      ${ping ? `<p class="map-crew-live">Your ping is live for ${ping.left} more ${ping.left === 1 ? 'minute' : 'minutes'}: ${esc(KIND[ping.kind])}. <button type="button" class="exp-button exp-button-quiet" data-stop>Stop my ping</button></p>` : ''}
@@ -159,6 +189,10 @@ export function start(api) {
       <label>Note (optional)<input name="note" maxlength="60" placeholder="Doing laps on Run 5"></label>
       <button type="button" class="exp-button" data-ping="gps">Ping where I am</button> <button type="button" class="exp-button exp-button-quiet" data-ping="tap">Ping a place I tap</button></fieldset></form>
      ${others.length ? `<h3>Out now</h3><ul class="map-crew-out">${others.map(p => `<li><button type="button" data-open="${p.id}"><strong>${esc(p.name)}</strong> · ${esc(KIND[p.kind])}${p.mate ? ' · in your party' : ''} · ${p.left} min left</button></li>`).join('')}</ul>` : '<p class="map-crew-none">Nobody else has a ping out right now.</p>'}`;
+    box.querySelectorAll('[data-news]').forEach(b => b.addEventListener('click', () => send('news', {yes: b.dataset.news === 'yes'})));
+    box.querySelector('[data-rename]')?.addEventListener('click', () => { const f = box.querySelector('#crew-name'); f.hidden = !f.hidden; if (!f.hidden) f.name.focus(); });
+    box.querySelector('#crew-name')?.addEventListener('submit', e => { e.preventDefault(); send('name', {name: new FormData(e.target).get('name')}).then(ok => { if (ok) draw(true); }); });
+    box.querySelector('[data-out]')?.addEventListener('click', () => { window.google?.accounts.id.disableAutoSelect(); send('out'); });
     box.querySelectorAll('[data-yes]').forEach(b => b.addEventListener('click', () => send('answer', {ask: Number(b.dataset.yes), yes: true})));
     box.querySelectorAll('[data-no]').forEach(b => b.addEventListener('click', () => send('answer', {ask: Number(b.dataset.no), yes: false})));
     box.querySelector('[data-stop]')?.addEventListener('click', () => send('stop'));
@@ -184,6 +218,7 @@ export function start(api) {
       label: `${p.mine ? 'Your ping' : `Ping from ${p.name}`}: ${KIND[p.kind]}`, click: () => openPing(p.id)}));
     const pinged = new Set((state.pings || []).filter(p => p.mate).map(p => p.rider));
     for (const m of state.party || []) if (m.lat !== null && !pinged.has(m.id)) list.push({id: `m${m.id}`, lon: m.lon, lat: m.lat, cls: 'map-ping-mate', text: `${m.name} · ${m.ago <= 1 ? 'now' : `${m.ago} min ago`}`, click: () => showWay({name: m.name, lon: m.lon, lat: m.lat})});
+    for (const fn of more) list.push(...fn());
     if (way?.found) list.push({id: 'meet', lon: way.found.p[0], lat: way.found.p[1], cls: 'map-ping-meet', text: 'Meet here', click: () => panel.scrollIntoView({behavior: 'smooth', block: 'nearest'})});
     v.marks(list);
   }
@@ -249,5 +284,5 @@ export function start(api) {
   }, 20000);
   setInterval(() => { if (!document.hidden && !state.me && box.hidden) refresh(); }, 300000); // closed lifts, for everyone
 
-  return {meet, refresh, openPing, showWay, get state() { return state; }, get way() { return way?.found || null; }};
+  return {meet, refresh, openPing, showWay, signIn, pins, use, tell, token, on: fn => heard.push(fn), marks: fn => more.push(fn), get state() { return state; }, get way() { return way?.found || null; }};
 }

@@ -8,7 +8,7 @@ from copy import deepcopy
 VERSION = 'crew-19'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
-STICKER_TARGET = '/'
+STICKER_TARGET = '/map'   # a scanned sticker opens the 3D map (17 Dec 2026)
 # The scroll film lives in public/media so the CDN serves it (it is too big for the app).
 FILM = '/media/crew-film-720-v1.mp4'
 FILM_MOBILE = '/media/crew-film-540-v1.mp4'

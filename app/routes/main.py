@@ -244,30 +244,35 @@ def mountain_map():
               'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
               'forest': static('bansko-forest.png'), 'places': static('bansko-places.json'),
               'spot': {'ref': spot.run_ref, 'note': spot.note or ''} if spot else None}
-    spots = [s.public() for s in MapSpot.live()]
+    from app.services import lift_status, crew, run_tags, rider_reports, tricks
+    rider = crew.current_rider()
+    staff = _staff()  # staff also keep the older tools: add a clip for a rider, pick a place for a sponsored spot
+    spots = tricks.spots(rider, staff)   # a member gets the clips and battles; a visitor gets the place and the holder's name
     config['spots'] = spots
-    staff = _staff()  # visitors look; only staff add a clip, challenge for a spot or pick a new one
     if staff:
         config['claim'] = url_for('main.claim_spot', spot_id=0)
     if staff and request.args.get('pick'):
         config['pick'] = url_for('admin.spots')
-    from app.services import lift_status, crew, run_tags, rider_reports
-    config.update(rider_reports.closed_now(crew.current_rider()))   # closed, closedRuns, resort, reports
+    config.update(rider_reports.closed_now(rider))   # closed, closedRuns, resort, reports
     config['resortRead'] = bool(lift_status.checked_at())
     config['reportsUrl'] = url_for('main.map_reports', what='WHAT')
-    config['tags'] = run_tags.live(crew.current_rider())
+    config['tags'] = run_tags.live(rider)
     config['tagWords'] = run_tags.suggestions()
     config['tagsUrl'] = url_for('main.map_tags', what='WHAT')
     config['staff'] = staff
     if staff:
         config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-7'), 'state': url_for('main.crew_state'),
-                      'do': url_for('main.crew_do', what='WHAT')}
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-9'), 'state': url_for('main.crew_state'),
+                      'do': url_for('main.crew_do', what='WHAT'), 'google': crew.google_client_id(),
+                      'members': url_for('static', filename='js/mountain-members.js', v='map-1'),
+                      'tricks': url_for('main.map_tricks', what='WHAT'), 'meetups': url_for('main.map_meetups', what='WHAT'),
+                      'privacy': url_for('main.privacy'), 'battleDays': tricks.battle_days(),
+                      'me': {'id': rider.id, 'name': rider.name, 'google': bool(rider.google_sub), 'news': rider.news_ok} if rider else None}
     response = current_app.make_response(render_template(
         'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
-        spots=spots, credit=data.map_data()['credit'], staff=staff))
-    if staff:
-        response.headers['Cache-Control'] = 'private, no-store'  # the staff view is never kept by a shared cache
+        spots=spots, credit=data.map_data()['credit'], staff=staff, member=bool(rider)))
+    if staff or rider:
+        response.headers['Cache-Control'] = 'private, no-store'  # a member's or staff view is never kept by a shared cache
     return response
 
 
@@ -329,7 +334,7 @@ def offer_clip():
 def crew_state():
     """What a rider sees on the map right now: pings, asks to link up, their party, closed lifts."""
     from app.services import crew
-    response = jsonify(crew.state(crew.current_rider()))
+    response = jsonify(crew.state(crew.current_rider(), _staff()))
     response.headers['Cache-Control'] = 'no-store'
     return response
 
@@ -337,19 +342,29 @@ def crew_state():
 @main_bp.route('/map/crew/<what>', methods=['POST'])
 @limiter.limit('300 per hour')
 def crew_do(what):
-    """Join the crew map, ping, stop a ping, ask to link up, answer, share a place, leave a party."""
+    """Sign in, ping, stop a ping, ask to link up, answer, share a place, leave a party, change name, news, sign out."""
     from app.services import crew
     data = request.get_json(silent=True) or {}
     rider = crew.current_rider()
     fresh = None
-    if what == 'join':
+    if what == 'google':
+        rider, why = crew.sign_in(data.get('credential'))
+        if not rider:
+            return jsonify({'error': why}), 400
+        fresh = rider
+    elif what == 'out':
+        response = jsonify(crew.state(None, _staff()))
+        response.headers['Cache-Control'] = 'no-store'
+        response.delete_cookie(crew.COOKIE)
+        return response
+    elif what == 'join':
         if not rider:
             rider, why = crew.join(data.get('name'), data.get('code'))
             if not rider:
                 return jsonify({'error': why}), 400
             fresh = rider
     elif not rider:
-        return jsonify({'error': 'Join the crew map first.'}), 403
+        return jsonify({'error': 'Sign in to the crew map first.', 'join': True}), 403
     elif what == 'ping':
         place = crew.place_from(data)
         if not place:
@@ -369,13 +384,86 @@ def crew_do(what):
             crew.here(rider, place)
     elif what == 'leave':
         crew.leave(rider)
+    elif what == 'name':
+        why = crew.rename(rider, data.get('name'))
+        if why:
+            return jsonify({'error': why}), 400
+    elif what == 'news':
+        crew.news(rider, data.get('yes') is True)
     else:
         abort(404)
-    response = jsonify(crew.state(rider))
+    response = jsonify(crew.state(rider, _staff()))
     response.headers['Cache-Control'] = 'no-store'
     if fresh:
         response.set_cookie(crew.COOKIE, crew.cookie_value(fresh), max_age=crew.COOKIE_AGE, httponly=True,
                             secure=request.is_secure, samesite='Lax')
+    return response
+
+
+@main_bp.route('/map/tricks/<what>', methods=['POST'])
+@limiter.limit('120 per hour')
+def map_tricks(what):
+    """Members only: claim a spot with a clip, go for someone's spot, vote in a battle, report a clip."""
+    from app.services import crew, tricks
+    data = request.get_json(silent=True) or {}
+    rider = crew.current_rider()
+    if not rider:
+        return jsonify({'error': 'Sign in to the crew map first.', 'join': True}), 403
+    number = lambda key: data.get(key) if isinstance(data.get(key), int) else 0
+    message, spot_id = '', number('spot')
+    if what == 'claim':
+        spot, why, near = tricks.claim(rider, crew.place_from(data), data.get('video'), data.get('trick'), data.get('name'))
+        if not spot:
+            return jsonify({'error': why, 'near': near}), 400
+        message, spot_id = 'The spot is yours. Anyone can go for it now.', spot.id
+    elif what == 'challenge':
+        battle, why = tricks.challenge(rider, spot_id, data.get('video'), data.get('trick'))
+        if not battle:
+            return jsonify({'error': why}), 400
+        message = 'Your clip is up. The crew votes now.'
+    elif what == 'vote':
+        battle, why = tricks.vote(rider, number('battle'), data.get('side'))
+        if not battle:
+            return jsonify({'error': why}), 400
+        message, spot_id = 'Vote counted.', battle.spot_id
+    elif what == 'report':
+        if not tricks.report(rider, 'clip', number('clip'), data.get('why')):
+            return jsonify({'error': 'That clip has gone.'}), 404
+        message = 'Thanks. Dan or Kevin will look at it.'
+    else:
+        abort(404)
+    response = jsonify({'spots': tricks.spots(rider), 'spot': spot_id, 'message': message})
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/map/meetups/<what>', methods=['POST'])
+@limiter.limit('120 per hour')
+def map_meetups(what):
+    """Members only: make a meetup, say you are in or out, call your own off, report one."""
+    from app.services import crew, meetups, tricks
+    data = request.get_json(silent=True) or {}
+    rider = crew.current_rider()
+    if not rider:
+        return jsonify({'error': 'Sign in to the crew map first.', 'join': True}), 403
+    number = data.get('meetup') if isinstance(data.get('meetup'), int) else 0
+    if what == 'make':
+        row, why = meetups.make(rider, data, crew.place_from(data), staff=_staff())
+        if not row:
+            return jsonify({'error': why}), 400
+    elif what in ('in', 'out'):
+        if not meetups.going(rider, number, what == 'in'):
+            return jsonify({'error': 'That meetup has gone.'}), 404
+    elif what == 'off':
+        if not meetups.call_off(rider, number):
+            return jsonify({'error': 'That meetup has gone.'}), 404
+    elif what == 'report':
+        if not tricks.report(rider, 'meetup', number, data.get('why')):
+            return jsonify({'error': 'That meetup has gone.'}), 404
+    else:
+        abort(404)
+    response = jsonify(crew.state(rider, _staff()))
+    response.headers['Cache-Control'] = 'no-store'
     return response
 
 

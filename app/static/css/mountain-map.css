@@ -127,3 +127,24 @@ html.map-is-full{overflow:hidden}
 .map-report-pick p{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 0}
 .map-report-pick p span{min-width:120px;color:#93a9bb}
 .map-report-msg{margin:10px 0 0;color:#ffd27a}.map-report-msg:empty{display:none}
+/* Members: sign-in, meetups, claim a spot, battles */
+.map-signin{max-width:520px}
+.map-google{min-height:44px;margin:4px 0 12px;color-scheme:light}
+.map-link{appearance:none;background:none;border:0;padding:0 2px;min-height:44px;color:#ffc46b;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.map-crew select,.map-crew input[type=datetime-local]{color-scheme:dark}
+.map-meet-list{margin:0 0 6px;padding:0;list-style:none;display:grid;gap:10px}
+.map-meet-list li{padding:14px 16px;border:1px solid #2c3a52;border-radius:8px;background:#080e17}
+.map-meet-list li.is-in{border-color:#ffc46b}
+.map-meet-list h3{margin:2px 0 6px;font:800 1.1rem Montserrat,sans-serif;letter-spacing:-.02em;text-transform:none;color:#edf5fa}
+.map-meet-list p{margin:0 0 6px}
+.map-meet-when{color:#ffc46b;font-weight:700;font-size:.9rem}
+.map-meet-crew{padding:2px 8px;border-radius:99px;background:#ffc46b;color:#050816;font-size:.75rem}
+.map-trick-place{min-height:1.6em}
+.map-battle{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0 0 14px}
+.map-battle-side{padding:12px;border:1px solid #2c3a52;border-radius:8px}
+.map-battle-side.is-voted{border-color:#ffc46b}
+.map-battle-who{margin:0 0 10px;color:#edf5fa}
+.map-battle-who span{display:block;font:700 .72rem Montserrat,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#93a9bb}
+.map-battle-count{display:inline-block;padding:10px 0;color:#ffc46b;font-weight:700}
+.map-battle .exp-button{width:100%;margin:10px 0 0}
+.map-inapp{margin:0 0 14px}.map-crew-chat{margin:0 0 12px}
