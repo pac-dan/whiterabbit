@@ -56,3 +56,38 @@ def test_the_painted_mountain_and_its_places_are_built(client):
     for name in ('bansko-surface-2048.webp', 'bansko-forest.png', 'bansko-places.json', 'bansko-height.bin'):
         assert name in html
         assert client.get(f'/static/experience/terrain/{name}').status_code == 200
+
+
+def _metres(a, b):
+    import math
+    kx = 111320 * math.cos(math.radians((a[1] + b[1]) / 2))
+    return math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * 110540)
+
+
+def test_the_ski_road_reaches_the_gondola_station_in_town():
+    """Run 17 is ridden all the way to the gondola base (Dan, 17 Dec 2026); the map used to stop 2 km short."""
+    from app.services.mountain_map import map_data
+    data = map_data()
+    base = next(lift for lift in data['lifts'] if lift['name'] == 'Bansko to Chalin Valog')['bottom']
+    road = next(run for run in data['runs'] if run['ref'] == '17')
+    assert min(_metres(p, base) for part in road['parts'] for p in part['pts']) < 40
+    assert road['bottomM'] < 1000 and road['lengthM'] > 5500
+
+
+def test_no_run_has_a_loose_end():
+    """Every piece of a run ends on another piece, a neighbouring run, or a lift station (within 15 m)."""
+    import sys
+    from pathlib import Path
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
+    from build_piste_map import off_line
+    from app.services.mountain_map import map_data
+    data = map_data()
+    stations = [lift[end] for lift in data['lifts'] for end in ('bottom', 'top')]
+    pieces = [(run['ref'], i, part['pts']) for run in data['runs'] for i, part in enumerate(run['parts'])]
+    loose = []
+    for ref, i, pts in pieces:
+        for end in (pts[0], pts[-1]):
+            near = min([off_line(end, other)[0] for r, j, other in pieces if (r, j) != (ref, i)] + [_metres(end, s) for s in stations])
+            if near > 15:
+                loose.append((ref, end, round(near)))
+    assert not loose, loose

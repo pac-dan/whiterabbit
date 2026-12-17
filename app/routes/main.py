@@ -239,7 +239,8 @@ def mountain_map():
     if spot and spot.run_ref not in data.run_refs():
         spot = None
     static = lambda name: url_for('static', filename=f'experience/terrain/{name}', v='map-6')
-    config = {'runs': static('bansko-runs.json'), 'meta': static('bansko-height.json'),
+    config = {'runs': url_for('static', filename='experience/terrain/bansko-runs.json', v='map-7'),   # the runs were rejoined on 17 Dec 2026: a new address so phones fetch them
+              'meta': static('bansko-height.json'),
               'heights': static('bansko-height-256.bin'), 'heightsBig': static('bansko-height.bin'),
               'surface': static('bansko-surface-2048.webp'), 'surfaceSmall': static('bansko-surface-1024.webp'),
               'forest': static('bansko-forest.png'), 'places': static('bansko-places.json'),

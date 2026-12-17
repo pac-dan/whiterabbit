@@ -39,17 +39,17 @@
 .map-label-town{font-size:13px;font-weight:800}
 .map-label-run{border:1.5px solid #fff;font-weight:800}
 .map-clip-ways{display:flex;flex-wrap:wrap;gap:4px}
-.map-tools{position:absolute;right:12px;top:12px;display:grid;gap:8px;z-index:4}
-.map-tools button{min-width:48px;height:48px;border-radius:8px;border:1px solid #ffffff40;background:#050816d9;color:#fff;font:700 13px Montserrat,sans-serif;cursor:pointer}
-.map-tools #map-in,.map-tools #map-out{font-size:22px}
+.map-tools{position:absolute;right:12px;top:12px;display:grid;grid-template-columns:repeat(2,40px);gap:6px;z-index:4}
+.map-tools button{min-width:40px;height:40px;padding:0;border-radius:8px;border:1px solid #ffffff40;background:#050816d9;color:#fff;font:700 11px Montserrat,sans-serif;cursor:pointer}
+.map-tools #map-in,.map-tools #map-out{font-size:20px}
 /* Arrow buttons that move the view (13 Dec 2026): a cross in the bottom right corner. The gaps let a drag through to the map. */
-.map-pan{position:absolute;right:12px;bottom:12px;z-index:4;display:grid;grid-template:repeat(3,46px)/repeat(3,46px);gap:2px;pointer-events:none}
+.map-pan{position:absolute;right:12px;bottom:12px;z-index:4;display:grid;grid-template:repeat(3,40px)/repeat(3,40px);gap:2px;pointer-events:none}
 .map-pan button{display:grid;place-items:center;padding:0;border-radius:8px;border:1px solid #ffffff40;background:#050816d9;color:#fff;cursor:pointer;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .map-pan button:active{background:#ffc46b;border-color:#ffc46b;color:#050816}
 .map-pan button:focus-visible{outline:2px solid #ffc46b;outline-offset:2px}
 #map-pan-up{grid-area:1/2}#map-pan-left{grid-area:2/1}#map-pan-right{grid-area:2/3}#map-pan-down{grid-area:3/2}
 .mountain-map.no-3d .map-pan{display:none}
-.map-key{z-index:4;position:absolute;left:12px;right:164px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
+.map-key{z-index:4;position:absolute;left:12px;right:148px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0;list-style:none}
 .map-key li{padding:4px 10px;border-radius:10px;border:1px solid #fffc;box-shadow:0 2px 8px #0005;font:700 11px/1.4 Montserrat,sans-serif;color:#fff}
 .map-key .map-lift{background:#050816cc;border-color:#ffd27a;color:#ffd27a}
 .map-fallback{position:absolute;inset:0;display:grid;place-items:center;margin:0;padding:24px;text-align:center;color:#c3d3df;background:#050816}
@@ -70,8 +70,12 @@
 /* The page sets the map's height with a stronger rule (pages.css), so full screen has to say it as strongly: it filled 540 of 844 px on a phone until 13 Dec 2026. */
 .map-stage.is-full,body.alpine-page .pg-map .map-stage.is-full{position:fixed;inset:0;z-index:9999;height:100dvh;min-height:0;max-height:none;border-radius:0;border:0}
 html.map-is-full{overflow:hidden}
-.map-caption{position:absolute;left:12px;right:164px;bottom:48px;z-index:4;margin:0;padding:10px 14px;border-radius:8px;background:#050816e6;color:#fff;font:600 .9rem/1.4 Montserrat,sans-serif;display:none}
+.map-caption{position:absolute;left:12px;right:148px;bottom:48px;z-index:4;margin:0;padding:10px 14px;border-radius:8px;background:#050816e6;color:#fff;font:600 .9rem/1.4 Montserrat,sans-serif;display:none}
 .map-stage.is-full .map-caption:not([hidden]){display:block}
+.map-tip{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;margin:0;max-width:min(420px,calc(100% - 220px));padding:10px 16px;border-radius:999px;background:#050816eb;border:1px solid #ff9479;color:#fff;font:600 .88rem/1.35 Montserrat,sans-serif;text-align:center;pointer-events:none;box-shadow:0 6px 24px #0007}
+.map-tip[hidden]{display:none}
+@media(prefers-reduced-motion:no-preference){.map-tip{animation:map-tip-in .35s ease-out}}
+@keyframes map-tip-in{from{opacity:0;transform:translate(-50%,-8px)}}
 .map-label.is-shut{background:#3a3f4ad0;color:#d5dae2}
 .mountain-map .map-badge.is-shut{background:#8d94a0;color:#1b2430;text-decoration:line-through}
 .map-list-shut{color:#ffb38a;font-weight:700}
@@ -99,7 +103,7 @@ html.map-is-full{overflow:hidden}
 .map-crew-none,.map-crew-small{color:#93a9bb;font-size:.9rem;line-height:1.6}
 .map-crew-linked{display:inline-block;padding:10px 0;color:#ffc46b;font-weight:600}
 .map-way{margin:0 0 6px;padding-left:22px;line-height:1.9;color:#edf5fa}
-@media(max-width:600px){.map-tools #map-left,.map-tools #map-right{display:none}.map-caption{right:12px;bottom:166px}.map-tools{grid-auto-flow:column;right:auto;left:12px}.map-label{font-size:10px;padding:2px 6px}.map-stage{height:64svh;min-height:380px}.mountain-map .map-badge{min-width:26px;height:26px;max-height:26px;font-size:11px}}
+@media(max-width:600px){.map-tools #map-left,.map-tools #map-right{display:none}.map-caption{right:12px;bottom:150px}.map-tools{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:42px;right:auto;left:12px}.map-tools button{height:42px}.map-tip{top:66px;max-width:calc(100% - 24px);width:max-content;border-radius:14px}.map-label{font-size:10px;padding:2px 6px}.map-stage{height:64svh;min-height:380px}.mountain-map .map-badge{min-width:26px;height:26px;max-height:26px;font-size:11px}}
 /* run tags: what each run is good for (chips under the map filter the runs) */
 .map-tags{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
 .map-tags button,.map-tags-run li button{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid #2c3a52;background:#0b1226;color:#edf5fa;font:600 .88rem Montserrat,sans-serif;cursor:pointer}

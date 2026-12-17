@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TERRAIN = ROOT / 'app/static/experience/terrain'
 OUT = TERRAIN / 'bansko-runs.json'
 QUERY = ('[out:json][timeout:90];(way["piste:type"="downhill"]({s},{w},{n},{e});'
-         'way["aerialway"]({s},{w},{n},{e}););out geom tags;')
+         'way["aerialway"]({s},{w},{n},{e});way(id:72664157,1211660346););out geom tags;')
 COLOUR = {'novice': 'green', 'easy': 'blue', 'intermediate': 'red', 'advanced': 'black', 'expert': 'black'}
 RANK = ['green', 'blue', 'red', 'black']
 LIFT_KIND = {'gondola': 'Gondola', 'chair_lift': 'Chairlift', 'drag_lift': 'Drag lift', 'platter': 'Drag lift',
@@ -43,6 +43,12 @@ OFFICIAL = {'1': ('Kolarski', 'blue'), '2': ('Banderitsa', 'red'), '3': ('Plato 
 # OpenStreetMap still uses the old numbers for the two ski roads (1a and part of 2), and leaves some of the road unnumbered.
 OLD_REF = {'1a': '17'}
 WAY_REF = {945029795: '17', 605934726: '17', 605934727: '17', 945029796: '17', 472694162: '17', 28007931: '18'}
+# Run 17 goes all the way to the gondola station in town, but OpenStreetMap has no piste tagged on two stretches of it.
+# These two ways lie on the road's line: way id -> (run, from, to), and only the stretch between the two points is used.
+# 72664157 is the lit, groomed track (piste:difficulty easy) across the break above Chalin Valog. 1211660346 is the path
+# from the bottom of the drawn road down to the gondola base; the map tags it for mountain bikes, closed to them in winter.
+EXTRA = {72664157: ('17', [23.4557, 41.7974], [23.4565, 41.7999]),
+         1211660346: ('17', [23.46317, 41.81188], [23.47701, 41.82682])}
 RUN_LIFT = {'12': 'Shiligarnik', '17': '', '18': ''}
 # Lift names spelt the way the resort spells them.
 LIFT_NAME = {'Banderitza 1': 'Banderitsa 1', 'Banderitza 2': 'Banderitsa 2', 'Chalin valog': 'Chalin Valog',
@@ -70,6 +76,72 @@ def metres(a, b):
     """Distance on the ground between two [lon, lat] points."""
     kx = 111320 * math.cos(math.radians((a[1] + b[1]) / 2))
     return math.hypot((a[0] - b[0]) * kx, (a[1] - b[1]) * 110540)
+
+
+def off_line(p, pts):
+    """How far a point is from a line, in metres, and the place on the line nearest to it."""
+    best = (1e9, pts[0])
+    kx = 111320 * math.cos(math.radians(p[1]))
+    for a, b in zip(pts, pts[1:]):
+        ax, ay, bx, by = (a[0] - p[0]) * kx, (a[1] - p[1]) * 110540, (b[0] - p[0]) * kx, (b[1] - p[1]) * 110540
+        dx, dy = bx - ax, by - ay
+        t = 0 if dx == dy == 0 else max(0, min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy)))
+        d = math.hypot(ax + t * dx, ay + t * dy)
+        if d < best[0]:
+            best = (d, [round(a[0] + (b[0] - a[0]) * t, 6), round(a[1] + (b[1] - a[1]) * t, 6)])
+    return best
+
+
+def stretch(pts, start, end):
+    """The piece of a line between the corners nearest two places."""
+    i, j = (min(range(len(pts)), key=lambda k: metres(pts[k], at)) for at in (start, end))
+    return pts[i:j + 1] if i <= j else pts[j:i + 1][::-1]
+
+
+def stitch(runs, lifts, reach=150, close=15):
+    """Join up loose ends. OpenStreetMap draws a run as several pieces whose ends do not always meet; an end left
+    hanging within reach of its own run, a run beside it, or a lift station is carried on to that place."""
+    stations = [lift[end] for lift in lifts for end in ('bottom', 'top')]
+    joined = 0
+    for run in runs:
+        for i, part in enumerate(run['parts']):
+            for at in (0, -1):
+                p = part['pts'][at]
+                own = [off_line(p, other['pts']) for j, other in enumerate(run['parts']) if j != i]
+                others = [off_line(p, other['pts']) for r in runs if r is not run for other in r['parts']]
+                huts = [(metres(p, s), s) for s in stations]
+                if min((d for d, _ in own + others + huts), default=1e9) <= close:
+                    continue
+                # its own run first, then whatever else is nearest (a neighbour or a station), never further than reach
+                target = min(own, default=(1e9, None))
+                if target[0] > reach:
+                    target = min(others + huts, default=(1e9, None))
+                if target[0] <= reach and target[1] != p:
+                    part['pts'].insert(0 if at == 0 else len(part['pts']), target[1])
+                    joined += 1
+    return joined
+
+
+def chain(parts):
+    """Pieces of one colour that meet end to end become one line, so the map draws a run without seams.
+    A place where three or more ends meet is a fork and is left alone."""
+    parts = [dict(part, pts=list(part['pts'])) for part in parts if len(part['pts']) > 1]
+    while True:
+        ends = {}
+        for part in parts:
+            if part['pts'][0] == part['pts'][-1]:
+                continue                       # a loop stays as it is
+            for at in (0, -1):
+                ends.setdefault(tuple(part['pts'][at]), []).append((part, at))
+        pair = next((v for v in ends.values() if len(v) == 2 and v[0][0] is not v[1][0]
+                     and v[0][0]['colour'] == v[1][0]['colour']), None)
+        if not pair:
+            return parts
+        (a, a_at), (b, b_at) = pair
+        first = a['pts'] if a_at == -1 else a['pts'][::-1]
+        second = b['pts'] if b_at == 0 else b['pts'][::-1]
+        a['pts'] = first + second[1:]
+        parts = [part for part in parts if part is not b]
 
 
 class Heights:
@@ -111,9 +183,14 @@ def build(source):
     runs, links = {}, []
     for way in elements:
         tags = way['tags']
-        if tags.get('piste:type') != 'downhill' or tags.get('area') == 'yes':
+        extra = EXTRA.get(way['id'])
+        if not extra and (tags.get('piste:type') != 'downhill' or tags.get('area') == 'yes'):
             continue
         pts = [point(g) for g in way['geometry']]
+        if extra:
+            run = runs.setdefault(extra[0], {'ref': extra[0], 'names': [], 'parts': []})
+            run['parts'].append({'colour': None, 'pts': stretch(pts, extra[1], extra[2])})   # takes the run's own colour below
+            continue
         if len(pts) < 2:
             continue
         ref = (tags.get('piste:ref') or tags.get('ref') or '').replace('а', 'a').strip()
@@ -140,6 +217,8 @@ def build(source):
                       'bottom': ends[0], 'top': ends[1],
                       'bottomM': round(heights.at(*ends[0])), 'topM': round(heights.at(*ends[1]))})
 
+    joined = stitch(list(runs.values()), lifts)
+
     def order(ref):
         digits = ''.join(ch for ch in ref if ch.isdigit())
         return (int(digits) if digits else 999, ref)
@@ -153,6 +232,8 @@ def build(source):
         length = sum(metres(a, b) for part in run['parts'] for a, b in zip(part['pts'], part['pts'][1:]))
         by_colour = {}
         for part in run['parts']:
+            if not part['colour']:
+                continue
             by_colour[part['colour']] = by_colour.get(part['colour'], 0) + sum(
                 metres(a, b) for a, b in zip(part['pts'], part['pts'][1:]))
         colour = max(by_colour, key=by_colour.get)
@@ -161,11 +242,16 @@ def build(source):
             name, official = OFFICIAL[ref]
             if official != colour:      # the resort's colour wins: the main stretch takes it, easier run-outs keep theirs
                 for part in run['parts']:
+                    if not part['colour']:
+                        continue
                     if part['colour'] == colour or RANK.index(part['colour']) > RANK.index(official):
                         part['colour'] = official
-                by_colour = {part['colour']: 1 for part in run['parts']}
+                by_colour = {part['colour']: 1 for part in run['parts'] if part['colour']}
                 colour = official
+        for part in run['parts']:
+            part['colour'] = part['colour'] or colour
         hardest = max(by_colour, key=RANK.index)
+        run['parts'] = chain(run['parts'])
         near = sorted((metres(lift['top'], top), lift['name']) for lift in lifts if lift['kind'] in ('Gondola', 'Chairlift'))
         lift = RUN_LIFT[ref] if ref in RUN_LIFT else near[0][1] if near and near[0][0] < 450 else ''
         out.append({'ref': ref, 'name': name, 'colour': colour, 'hardest': hardest,
@@ -173,7 +259,7 @@ def build(source):
                     'top': top, 'lift': lift,
                     'parts': run['parts']})
     return {'bbox': heights.meta['bbox'], 'runs': out, 'links': links, 'lifts': lifts,
-            'credit': 'Runs and lifts: (c) OpenStreetMap contributors (ODbL).'}
+            'joined': joined, 'credit': 'Runs and lifts: (c) OpenStreetMap contributors (ODbL).'}
 
 
 if __name__ == '__main__':
@@ -181,7 +267,8 @@ if __name__ == '__main__':
     raw = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8')) if len(sys.argv) > 1 else fetch(heights_bbox)
     data = build(raw)
     OUT.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
-    print(f'{OUT}: {OUT.stat().st_size} bytes, {len(data["runs"])} runs, {len(data["links"])} link trails, {len(data["lifts"])} lifts')
+    print(f'{OUT}: {OUT.stat().st_size} bytes, {len(data["runs"])} runs, {len(data["links"])} link trails, {len(data["lifts"])} lifts, '
+          f'{data["joined"]} loose ends joined')
     for run in data['runs']:
         print(f'  Run {run["ref"]:>3} {run["colour"]:<6} (hardest {run["hardest"]:<5}) {run["lengthM"]:>5} m  '
               f'{run["topM"]} -> {run["bottomM"]} m  lift: {run["lift"] or "-"}  {run["name"]}')
