@@ -7,7 +7,7 @@
  <p class="home-signin-line">{{ s.line }}</p>
  <div id="home-signin-out" hidden></div>
  {% if google_client_id %}<div id="home-signin-google" class="home-signin-google"></div><p class="home-signin-small">{{ s.google_note }}</p>
- {% else %}<form id="home-signin-join" class="home-signin-join"><label for="home-signin-name">{{ s.name_label }}</label><input id="home-signin-name" name="name" required minlength="2" maxlength="24" autocomplete="given-name"><div id="home-signin-code" hidden><label for="home-signin-code-in">{{ s.code_label }}</label><input id="home-signin-code-in" name="code" maxlength="40" autocomplete="off"></div><button class="exp-button" type="submit">{{ s.join }}</button></form>{% endif %}
+ {% else %}<form id="home-signin-join" class="home-signin-join"><label for="home-signin-name">{{ s.name_label }}</label><input id="home-signin-name" name="name" required minlength="2" maxlength="24" autocomplete="given-name"><label for="home-signin-email">{{ s.email_label }}</label><input id="home-signin-email" name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email"><div id="home-signin-code" hidden><label for="home-signin-code-in">{{ s.code_label }}</label><input id="home-signin-code-in" name="code" maxlength="40" autocomplete="off"></div><button class="exp-button" type="submit">{{ s.join }}</button></form>{% endif %}
  <p id="home-signin-error" class="home-signin-error" role="alert" hidden></p>
  <p class="home-signin-foot"><button type="button" class="home-signin-later" data-signin-later>{{ s.later }}</button><a href="{{ url_for('main.privacy') }}">{{ s.privacy }}</a></p>
 </dialog>

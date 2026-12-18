@@ -275,12 +275,12 @@ def mountain_map():
     config['staff'] = staff
     if staff:
         config['clips'] = {'js': url_for('static', filename='js/mountain-clips.js', v='map-6'), 'send': url_for('main.offer_clip')}
-    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-9'), 'state': url_for('main.crew_state'),
+    config['crew'] = {'js': url_for('static', filename='js/mountain-crew.js', v='map-10'), 'state': url_for('main.crew_state'),
                       'do': url_for('main.crew_do', what='WHAT'), 'google': crew.google_client_id(),
                       'members': url_for('static', filename='js/mountain-members.js', v='map-1'),
                       'tricks': url_for('main.map_tricks', what='WHAT'), 'meetups': url_for('main.map_meetups', what='WHAT'),
                       'privacy': url_for('main.privacy'), 'battleDays': tricks.battle_days(),
-                      'me': {'id': rider.id, 'name': rider.name, 'google': bool(rider.google_sub), 'news': rider.news_ok} if rider else None}
+                      'me': {'id': rider.id, 'name': rider.name, 'google': bool(rider.google_sub), 'email': bool(rider.email), 'news': rider.news_ok} if rider else None}
     response = current_app.make_response(render_template(
         'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
         spots=spots, credit=data.map_data()['credit'], staff=staff, member=bool(rider),
@@ -373,7 +373,7 @@ def crew_do(what):
         return response
     elif what == 'join':
         if not rider:
-            rider, why = crew.join(data.get('name'), data.get('code'))
+            rider, why = crew.join(data.get('name'), data.get('code'), data.get('email'))
             if not rider:
                 return jsonify({'error': why}), 400
             fresh = rider

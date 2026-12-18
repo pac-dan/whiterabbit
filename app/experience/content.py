@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-20'
+VERSION = 'crew-21'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/map'   # a scanned sticker opens the 3D map (17 Dec 2026)
@@ -160,7 +160,7 @@ EXPERIENCE = {
     'signin': {'title': 'Sign in to see who is on the mountain.',
                'line': 'Riders out now, meetups and trick spots are for members. It is free.',
                'google_note': 'One tap with your Google account. We keep your name and email, nothing else.',
-               'name_label': 'Your name', 'code_label': "Today's crew code", 'join': 'Join the crew map',
+               'name_label': 'Your name', 'email_label': 'Your email', 'code_label': "Today's crew code", 'join': 'Join the crew map',
                'later': 'Not now', 'privacy': 'Privacy'},
     'wordmark': 'Momentum Crew',
     # The page for Bansko businesses (/partners). DRAFT wording, rewritten 12 Dec 2026 from the claims the page

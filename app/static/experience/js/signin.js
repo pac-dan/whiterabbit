@@ -59,7 +59,7 @@ function start() {
   box.querySelectorAll('[data-signin-later]').forEach(b => b.addEventListener('click', () => box.close()));
   box.addEventListener('close', later);
   box.addEventListener('click', e => { if (e.target === box) box.close(); });     // a tap on the dark part round the box
-  $('home-signin-join')?.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target); send('join', {name: f.get('name'), code: f.get('code') || ''}); });
+  $('home-signin-join')?.addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target); send('join', {name: f.get('name'), email: f.get('email'), code: f.get('code') || ''}); });
   openers.forEach(b => b.addEventListener('click', open));
 
   // Who is looking? A member gets no box and no "sign in" buttons. A visitor gets today's real numbers.
