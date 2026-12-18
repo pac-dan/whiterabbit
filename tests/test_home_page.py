@@ -163,3 +163,11 @@ def test_loader_is_the_box_not_a_count(html):
     cover = between(html, 'id="look-loader"', 'id="exp-track"')
     assert '<canvas id="look-box"' in cover and 'Bansko' in cover
     assert 'look-count' not in html and '%</span>' not in cover
+
+
+def test_loading_box_draws_cheaply():
+    """The box shows while the page loads: no canvas blur, no wall rings, drawn from a worker where it can be."""
+    from pathlib import Path
+    src = (Path(__file__).resolve().parents[1] / 'app/static/experience/js/look-boot.js').read_text(encoding='utf-8')
+    assert 'shadowBlur' not in src and 'rings on the wall' not in src
+    assert 'transferControlToOffscreen' in src and 'new Worker(src)' in src
