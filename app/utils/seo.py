@@ -38,9 +38,9 @@ BUSINESS_DESCRIPTION = ('A snowboard crew in Bansko. Ride with us for free, watc
 # The web address and the social accounts still say Momentum Clips, so searches for that name must land here.
 ALSO_KNOWN_AS = ['Momentum Clips', 'Momentum Clips Bansko']
 # The picture link previews show (app/static/images), with its real size.
-PREVIEW_IMAGE = 'images/hero_2.jpg'
-PREVIEW_IMAGE_SIZE = (1600, 896)
-PREVIEW_IMAGE_ALT = 'A snowboarder in the air above the mountains at sunset'
+PREVIEW_IMAGE = 'images/share.jpg'
+PREVIEW_IMAGE_SIZE = (1200, 630)
+PREVIEW_IMAGE_ALT = 'The Momentum Crew logo beside a crew rider on the mountain in Bansko'
 LOGO_IMAGE = 'images/logo.png'
 # IndexNow (Bing, Yandex, Seznam, Naver): the key file proves the address list comes from the site.
 # It is public by design. scripts/indexnow.py sends the list.
