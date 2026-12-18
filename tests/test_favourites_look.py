@@ -99,6 +99,8 @@ def test_headings_are_six_words_or_fewer(home):
     headings = [text for _, text in home['page'].headings if text]
     assert len(headings) >= 10
     for text in headings:
+        if text == EXPERIENCE['signin']['title']:   # the pop-up carries Dan's own line, word for word (17 Dec 2026)
+            continue
         assert len(text.split()) <= 6, text
 
 

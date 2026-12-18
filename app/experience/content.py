@@ -5,11 +5,11 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-19'
+VERSION = 'crew-20'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/map'   # a scanned sticker opens the 3D map (17 Dec 2026)
-# The scroll film lives in public/media so the CDN serves it (it is too big for the app).
+# The home film lives in public/media so the CDN serves it (it is too big for the app).
 FILM = '/media/crew-film-720-v1.mp4'
 FILM_MOBILE = '/media/crew-film-540-v1.mp4'
 FILM_HD = '/media/crew-film-1080-v1.mp4'
@@ -126,24 +126,27 @@ EXPERIENCE = {
     'films': {'label': 'The films', 'title': 'Watch a day with us.', 'subline': 'Filmed on the mountain in Bansko.',
               # The headline as it is set: two words each side of the film window.
               'title_sides': [['Watch', 'a day'], ['with', 'us.']], 'window': 'Play the film', 'more': 'See all the films',
-              'note': 'Five moments from our film. More films are coming.',
+              'note': 'Clips from this winter in Bansko.',
               'concept': {'title': 'A day with the crew', 'label': 'Momentum Crew film',
                           'poster': 'experience/media/crew-stop-1.webp',
                           'src': FILM},
+              # The carousel: short clips the crew shot this winter (cut by the run ledger's clips.sh, 17 Dec 2026).
+              # Each plays on its own in the middle of the carousel. 'moments' is the name older code reads.
               'moments': [
-                  {'title': 'Right behind you', 'start': 0.3, 'poster': 'experience/media/moments/crew-moment-1.webp'},
-                  {'title': 'Strap in', 'start': 3.6, 'poster': 'experience/media/moments/crew-moment-2.webp'},
-                  {'title': 'Top of the lift', 'start': 5.4, 'poster': 'experience/media/moments/crew-moment-3.webp'},
-                  {'title': 'Follow-cam', 'start': 12.2, 'poster': 'experience/media/moments/crew-moment-4.webp'},
-                  {'title': 'Last run', 'start': 18.4, 'poster': 'experience/media/moments/crew-moment-5.webp'},
-              ],
+                  {'title': title, 'start': 0, 'src': f'/media/clips/{name}-v1.mp4',
+                   'poster': f'experience/media/clips/{name}.webp'}
+                  for name, title in (('street-laps', 'Street laps'), ('storm-day', 'Storm day'),
+                                      ('first-tracks', 'First tracks'), ('main-road', 'Down the main road'),
+                                      ('town-snow', 'Town under snow'), ('tree-run', 'Tree run'),
+                                      ('powder-line', 'Powder line'), ('no-strap', 'No-strap trick'),
+                                      ('night-snow', 'Night snow'))],
               'missing_poster_label': 'Film preview unavailable'},
     # The 3D map of the runs and lifts (the /map page), shown as a way in from the homepage.
     'mountain': {'label': 'The map', 'title': 'Find us up there.',
                  # The headline as it is set: pinned to the two edges of the picture.
                  'title_sides': [['Find', 'us'], ['up', 'there.']],
                  'line': 'Every run and lift in 3D. We pin where the crew is riding, and Where am I puts you on the map too.',
-                 'button': 'Open the map', 'free': 'Free. No account.',
+                 'button': 'Open the map', 'members': 'Sign in to see who is riding',
                  'limit': 'Our own drawing from open map data. It is for finding your friends, not for safety.',
                  'image': 'experience/media/bansko-map.webp'},
     # Where the crew meets, said to riders (Dan, 12 Dec 2026). 'locals' above stays the wording for businesses.
@@ -152,6 +155,13 @@ EXPERIENCE = {
              'link': 'Ask where today',
              'places': [{'name': 'Tipsy Bar', 'facts': ['Drinks after the last run', 'Live music']},
                         {'name': 'Sky Bansko', 'facts': ['Where the morning starts', 'Food and live music']}]},
+    # The pop-up on opening the home page, and the same box from the map section (Dan, 17 Dec 2026).
+    # With GOOGLE_CLIENT_ID set it holds Google's button; without it, a name is enough.
+    'signin': {'title': 'Sign in to see who is on the mountain.',
+               'line': 'Riders out now, meetups and trick spots are for members. It is free.',
+               'google_note': 'One tap with your Google account. We keep your name and email, nothing else.',
+               'name_label': 'Your name', 'code_label': "Today's crew code", 'join': 'Join the crew map',
+               'later': 'Not now', 'privacy': 'Privacy'},
     'wordmark': 'Momentum Crew',
     # The page for Bansko businesses (/partners). DRAFT wording, rewritten 12 Dec 2026 from the claims the page
     # already made. It sells nothing: no figures, no terms. 'locals' above holds its label, title and first line.
@@ -274,7 +284,7 @@ def build_experience(videos, packages, gallery_url, package_url):
     # to pad a carousel. Seeded YouTube artwork is not presented as client imagery.
     concept = data['films']['concept']
     films = [dict(title=m['title'], tags=concept['label'],
-                  poster=m['poster'], src=concept['src'], start=m['start'], youtube_id=None,
+                  poster=m['poster'], src=m.get('src') or concept['src'], start=m['start'], youtube_id=None,
                   link=gallery_url, concept=True, fallback=concept['poster'], missing=False)
              for m in data['films']['moments']]
     for i, video in enumerate(videos):

@@ -1,5 +1,5 @@
 import {createDocumentScroll,clamp} from './scroll.js?v=crew-9';
-import {createVideoClock,interpolate} from './video-clock.js?v=bansko-stops-2';
+import {createFilmPlayer,interpolate} from './video-clock.js?v=crew-20';
 import {createDebug} from './debug.js?v=bansko-video-2';
 import {createPageMotion} from './page-motion.js?v=crew-4';
 import {createDay} from './day.js?v=crew-4';
@@ -29,9 +29,9 @@ const setStatus=status=>{root.dataset.mediaStatus=status;if(status==='error'||st
 function start(){
  if(enabled)return;const token=++generation;enabled=true;root.dataset.mediaStatus='loading';document.body.classList.remove('flow-still');
  scroll?.destroy();scroll=createDocumentScroll(document.getElementById('exp-track'),sections,true,stopEls);
- clock=createVideoClock(video,config,status=>{setStatus(status);if(status==='error')console.warn('[Momentum] Film unavailable; the posters and booking remain available.');});
+ clock=createFilmPlayer(video,status=>{setStatus(status);if(status==='error')console.warn('[Momentum] Film unavailable; the posters and booking remain available.');});
  filmBegun=false;const begin=()=>{if(!enabled||token!==generation||filmBegun)return;filmBegun=true;clock.source(sourceOf(scroll.stop<0?0:scroll.stop));
-  // Only a film that never showed a frame is slow: readyState also dips below 2 while seeking.
+  // Only a film that never showed a frame is slow.
   loadTimer=setTimeout(()=>{if(root.dataset.frame!=='true'&&video.readyState<2){setStatus('poster');console.warn('[Momentum] Slow film; showing the poster.');}},6000);};
  // Prioritize the single sharp opening image over motion and portfolio downloads.
  if(poster.complete)requestAnimationFrame(()=>requestAnimationFrame(begin));else {poster.addEventListener('load',begin,{once:true});poster.addEventListener('error',begin,{once:true});}
@@ -45,7 +45,7 @@ document.getElementById('static-toggle').addEventListener('click',()=>{still();s
 document.getElementById('play-descent').addEventListener('click',()=>{scrollTo({top:0,behavior:'instant'});start();});
 motion.addEventListener('change',e=>{if(e.matches)still();});
 async function bootGallery(){if(loadingGallery||gallery)return;loadingGallery=true;
- try{const {createFloatingGallery}=await import('./floating-gallery.js?v=crew-4');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
+ try{const {createFloatingGallery}=await import('./floating-gallery.js?v=crew-20');if(!closed)gallery=createFloatingGallery(data.films.cards,asset);}catch(e){console.warn('[Momentum] Open the collection to watch films.',e.message);}}
 const galleryObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting)){bootGallery();galleryObserver.disconnect();}},{rootMargin:'450px'});
 galleryObserver.observe(document.getElementById('ring'));
 markers.forEach(b=>b.addEventListener('click',()=>scroll?.goCard(Number(b.dataset.goStop))));
@@ -70,9 +70,10 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
  const label=(inFilm&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');
  if(status.textContent!==label)status.textContent=label;
  const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*local;
- const duration=video.duration||21;style('--journey-x',`${interpolate(config.framing,clamp(target/duration)).toFixed(3)}%`);
+ const duration=video.duration||21;style('--journey-x',`${interpolate(config.framing,clamp(video.currentTime/duration)).toFixed(3)}%`);
  style('--stage-alpha',(1-smooth((scrollY-galleryTop)/(innerHeight*.6))).toFixed(4));
- if(clock&&filmBegun){clock.source(sourceOf(stop));clock.seek(target,start,end,time);}
+ // The film plays by itself (Dan, 17 Dec 2026). It rests only once the page has scrolled past it.
+ if(clock&&filmBegun)clock.run(scrollY<galleryTop+innerHeight*.6);
  document.getElementById('mainNav').classList.toggle('is-scrolled',scrollY>30);
  const dt=last?time-last:16.67;last=time;frames++;
  state={mode:enabled?'video':'static',flow:true,progress:scroll.progress,filmProgress:scroll.filmProgress,journeyRange:scroll.journeyRange,chapter,

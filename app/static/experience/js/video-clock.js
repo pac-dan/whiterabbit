@@ -87,3 +87,28 @@ export function createVideoClock(video,config,onStatus) {
             source='';video.removeAttribute('src');video.load();}
     };
 }
+// The home film since 17 Dec 2026: it simply plays, on a loop, without sound. Scrolling does not move it.
+// run(true) each frame keeps it playing while it is on screen; run(false) rests it when it is not.
+export function createFilmPlayer(video,onStatus){
+    let disposed=false,source='',ready=false,failed=false,want=true,asking=false,retryAt=0;
+    const metadata=()=>{ready=true;onStatus('ready');go();};
+    const error=()=>{failed=true;onStatus('error');};
+    function go(){
+        if(disposed||!ready||failed)return;
+        if(!want){if(!video.paused)video.pause();return;}
+        if(!video.paused||asking||performance.now()<retryAt)return;
+        asking=true;
+        Promise.resolve(video.play()).catch(()=>{retryAt=performance.now()+1000;}).finally(()=>{asking=false;});
+    }
+    video.addEventListener('loadedmetadata',metadata);
+    video.addEventListener('error',error);
+    video.muted=true;video.defaultMuted=true;video.loop=true;video.playsInline=true;
+    return {
+        source(url){if(disposed||source===url)return;source=url;ready=false;failed=false;video.src=url;video.load();},
+        run(on){want=on;go();},
+        get state(){return {ready,failed,duration:Number.isFinite(video.duration)?video.duration:0,current:video.currentTime,
+            displayed:video.currentTime,seeking:false,paused:video.paused,playing:true};},
+        dispose(){disposed=true;video.pause();video.removeEventListener('loadedmetadata',metadata);video.removeEventListener('error',error);
+            source='';video.removeAttribute('src');video.load();}
+    };
+}

@@ -108,7 +108,7 @@
   <section id="mountain" class="flow-section look-mountain home-wide" data-chapter="4" data-look-section aria-labelledby="mountain-title">
    <figure class="look-mountain-map home-wide-pic"><a href="{{ url_for('main.mountain_map') }}" aria-label="{{ experience.mountain.button }}"><img src="{{ media_url(experience.mountain.image) }}" alt="A 3D model of the Bansko mountain with every run drawn in its colour and marked with its number" loading="lazy" decoding="async" width="1600" height="936"></a><figcaption>{{ experience.mountain.limit }}</figcaption></figure>
    <div class="home-wide-top" data-look-rise><p class="look-label">{{ experience.mountain.label }}</p><h2 id="mountain-title" class="home-wide-title">{% for side in experience.mountain.title_sides %}<span class="home-side">{% for part in side %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}</h2></div>
-   <div class="home-wide-foot"><div><p class="home-mono">{{ experience.hero.coordinates }} / {{ experience.labels.range }}</p><p class="look-line">{{ experience.mountain.line }}</p></div><div class="home-wide-go"><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><p class="look-free">{{ experience.mountain.free }}</p></div></div>
+   <div class="home-wide-foot"><div><p class="home-mono">{{ experience.hero.coordinates }} / {{ experience.labels.range }}</p><p class="look-line">{{ experience.mountain.line }}</p></div><div class="home-wide-go"><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><button type="button" class="home-signin-open" data-signin-open hidden>{{ experience.mountain.members }} {{ arrow() }}</button></div></div>
   </section>
    {# Where the crew meets, said to riders. Businesses get one line at the foot. #}
    <section id="locals" class="flow-section flow-locals home-places" data-look-section aria-labelledby="locals-title">
@@ -160,10 +160,23 @@
  </div>
  <nav class="flow-progress" aria-label="Journey chapters">{% for chapter in experience.chapters %}<button type="button" data-go-chapter="{{ loop.index0 }}" aria-label="Go to {{ chapter }}"><span>{{ '%02d'|format(loop.index) }}</span></button>{% endfor %}</nav>
  <div class="flow-status"><span id="chapter-status">THE OPENING</span><button id="static-toggle" type="button">Still View</button><button id="play-descent" type="button" hidden>Play the descent</button></div>
- {% if not experience.showcase %}{% include 'includes/look_snow.html' %}{% endif %}
+ {% if not experience.showcase %}{% include 'includes/look_snow.html' %}
+ {# The pop-up on opening the page (Dan, 17 Dec 2026). signin.js asks the site who is looking: a member never sees it. #}
+ {% set s = experience.signin %}
+ <dialog id="home-signin" class="home-signin" aria-labelledby="home-signin-title" data-state="{{ url_for('main.crew_state') }}" data-do="{{ url_for('main.crew_do', what='WHAT') }}" data-map="{{ url_for('main.mountain_map') }}" data-google="{{ google_client_id }}" data-token="{{ csrf_token() }}">
+  <button type="button" class="home-signin-close" data-signin-later aria-label="{{ s.later }}">&times;</button>
+  <h2 id="home-signin-title">{{ s.title }}</h2>
+  <p id="home-signin-now" class="home-signin-now" hidden></p>
+  <p class="home-signin-line">{{ s.line }}</p>
+  <div id="home-signin-out" hidden></div>
+  {% if google_client_id %}<div id="home-signin-google" class="home-signin-google"></div><p class="home-signin-small">{{ s.google_note }}</p>
+  {% else %}<form id="home-signin-join" class="home-signin-join"><label for="home-signin-name">{{ s.name_label }}</label><input id="home-signin-name" name="name" required minlength="2" maxlength="24" autocomplete="given-name"><div id="home-signin-code" hidden><label for="home-signin-code-in">{{ s.code_label }}</label><input id="home-signin-code-in" name="code" maxlength="40" autocomplete="off"></div><button class="exp-button" type="submit">{{ s.join }}</button></form>{% endif %}
+  <p id="home-signin-error" class="home-signin-error" role="alert" hidden></p>
+  <p class="home-signin-foot"><button type="button" class="home-signin-later" data-signin-later>{{ s.later }}</button><a href="{{ url_for('main.privacy') }}">{{ s.privacy }}</a></p>
+ </dialog>{% endif %}
  <p class="terrain-credit">Film: Momentum Crew, on the mountain in Bansko.</p>
  <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-dialog-title"><div class="film-dialog-head"><h2 id="film-dialog-title">Your film</h2><button type="button" id="close-film" aria-label="Close film">Close ×</button></div><div id="film-player"></div><p><a id="film-source-link" href="{{ url_for('main.gallery') }}">View film details {{ arrow() }}</a></p></dialog>
 </div>
 <script type="application/json" id="experience-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ experience|tojson }}</script>
 {% endblock %}
-{% block extra_js %}<script type="module" src="{{ url_for('static', filename='experience/js/main.js', v=experience_version) }}"></script>{% if not experience.showcase %}<script type="module" src="{{ url_for('static', filename='experience/js/look.js', v=experience_version) }}"></script>{% endif %}{% endblock %}
+{% block extra_js %}<script type="module" src="{{ url_for('static', filename='experience/js/main.js', v=experience_version) }}"></script>{% if not experience.showcase %}<script type="module" src="{{ url_for('static', filename='experience/js/look.js', v=experience_version) }}"></script><script type="module" src="{{ url_for('static', filename='experience/js/signin.js', v=experience_version) }}"></script>{% endif %}{% endblock %}

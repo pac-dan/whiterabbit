@@ -41,6 +41,11 @@ def sticker(code):
     return redirect(STICKER_TARGET, code=302)
 
 
+def _google_client_id():
+    from app.services import crew
+    return crew.google_client_id()
+
+
 @main_bp.route('/')
 def index():
     """Homepage"""
@@ -66,6 +71,7 @@ def index():
         experience=experience,
         experience_version=VERSION,
         structured_data=[website_data(), business_data()],
+        google_client_id=_google_client_id(),
     )
 
 

@@ -5,6 +5,9 @@ import re
 from pathlib import Path
 from app import db
 from app.experience.content import EXPERIENCE, VERSION, build_experience
+from pathlib import Path
+
+PUBLIC_MEDIA = Path(__file__).resolve().parents[1] / 'public' / 'media'
 
 
 def manifest(response):
@@ -131,7 +134,7 @@ def test_refinement_order_and_empty_film_collection(client):
     sections = re.findall(r'<section id="([^"]+)"[^>]*data-chapter=', text)
     assert sections == ['summit', 'journey', 'ring', 'mountain', 'bansko']
     data = manifest(response)
-    assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 5
+    assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 9
     assert data['films']['cards'][0]['concept'] is True
     assert 'Generated concept film' not in text
     assert 'id="hero-book"' in text
@@ -142,7 +145,7 @@ def test_refinement_database_films_are_not_padded(client, sample_video):
     sample_video.thumbnail_url = '/static/images/hero_1.jpg'
     db.session.commit()
     cards = manifest(client.get('/'))['films']['cards']
-    assert len(cards) == 6
+    assert len(cards) == 10
     assert cards[-1]['title'] == sample_video.title
     assert cards[-1]['link'] == f'/gallery/{sample_video.id}'
 
@@ -150,7 +153,7 @@ def test_refinement_database_films_are_not_padded(client, sample_video):
 def test_a_film_with_no_poster_of_its_own_shows_youtubes_picture_of_it(client, sample_video):
     # Changed 15 Dec 2026: the crew adds films by YouTube link, and each one arrives with YouTube's own picture.
     cards = manifest(client.get('/'))['films']['cards']
-    assert len(cards) == 6 and all(c['concept'] for c in cards[:5])
+    assert len(cards) == 10 and all(c['concept'] for c in cards[:9])
     assert cards[-1]['poster'] == f'https://img.youtube.com/vi/{sample_video.youtube_id}/hqdefault.jpg'
     assert cards[-1]['youtube_id'] == sample_video.youtube_id and not cards[-1]['missing']
     assert client.get(f'/gallery/{sample_video.id}').status_code == 200
@@ -158,9 +161,11 @@ def test_a_film_with_no_poster_of_its_own_shows_youtubes_picture_of_it(client, s
 
 def test_concept_moments_have_real_posters_and_valid_start_times(client):
     cards = manifest(client.get('/'))['films']['cards']
-    assert len({c['poster'] for c in cards}) == 5
+    # Since 17 Dec 2026 each card is its own short clip (nine of them), not a moment inside the one film.
+    assert len({c['poster'] for c in cards}) == len({c['src'] for c in cards}) == 9
     assert [c['start'] for c in cards] == sorted(c['start'] for c in cards)
     for card in cards:
+        assert (PUBLIC_MEDIA / card['src'].removeprefix('/media/')).is_file(), card['src']
         assert 0 <= card['start'] < 21
         assert client.get('/static/' + card['poster']).status_code == 200
         assert card['missing'] is False
