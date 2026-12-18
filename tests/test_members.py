@@ -51,7 +51,7 @@ def test_signin_token_meant_for_another_site_or_unverified_email_is_refused(app,
 def test_signin_off_until_the_setting_exists(client, monkeypatch):
     monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
     assert client.post('/map/crew/google', json={'credential': 'Kev'}).status_code == 400
-    assert client.post('/map/crew/join', json={'name': 'Kev'}).status_code == 200   # the old way still works
+    assert client.post('/map/crew/join', json={'name': 'Kev', 'email': 'kev@example.com'}).status_code == 200   # the old way still works
 
 
 def test_signin_then_sign_out_name_and_news(app, monkeypatch):
@@ -69,12 +69,12 @@ def test_signin_then_sign_out_name_and_news(app, monkeypatch):
 def test_gate_a_name_only_rider_stops_counting_once_google_is_on(app, monkeypatch):
     monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
     old = app.test_client()
-    assert old.post('/map/crew/join', json={'name': 'Old'}).status_code == 200
+    assert old.post('/map/crew/join', json={'name': 'Old', 'email': 'old@example.com'}).status_code == 200
     assert old.post('/map/crew/ping', json=PLATO).status_code == 200
     google_on(monkeypatch)
     assert old.get('/map/crew.json').get_json()['me'] is None
     assert old.post('/map/crew/ping', json=PLATO).status_code == 403
-    assert old.post('/map/crew/join', json={'name': 'Again'}).status_code == 400
+    assert old.post('/map/crew/join', json={'name': 'Again', 'email': 'again@example.com'}).status_code == 400
     assert old.post('/map/tags/suggest', json={'run': '1', 'text': 'Side hits'}).status_code == 403
     assert old.post('/map/reports/report', json={'target': 'run:1', 'says': 'closed'}).status_code == 403
     assert old.post('/map/tricks/vote', json={'battle': 1, 'side': 'holder'}).status_code == 403

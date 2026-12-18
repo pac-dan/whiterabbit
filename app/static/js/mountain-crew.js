@@ -172,12 +172,12 @@ export function start(api) {
       const out = state.out ? ` <strong>${state.out} ${state.out === 1 ? 'rider is' : 'riders are'} out now.</strong>` : '';
       if (cfg.crew.google) { box.innerHTML = `<h2>Crew pings</h2><div data-signin></div>${oops}`; signIn(box.querySelector('[data-signin]'), ''); box.querySelector('.map-signin p').innerHTML = lead + out; return; }
       box.innerHTML = `<h2>Crew pings</h2><p>${lead}${out}</p>
-       <form id="crew-join"><label>Your rider name<input name="name" required minlength="2" maxlength="24" autocomplete="nickname"></label>${state.needsCode ? '<label>Crew code<input name="code" required maxlength="40" autocomplete="off"></label>' : ''}<button class="exp-button">Join the crew map</button></form>${oops}`;
-      box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target); send('join', {name: f.get('name'), code: f.get('code') || ''}); });
+       <form id="crew-join"><label>Your rider name<input name="name" required minlength="2" maxlength="24" autocomplete="nickname"></label><label>Your email<input name="email" type="email" required maxlength="120" autocomplete="email" inputmode="email"></label>${state.needsCode ? '<label>Crew code<input name="code" required maxlength="40" autocomplete="off"></label>' : ''}<button class="exp-button">Join the crew map</button></form>${oops}`;
+      box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const f = new FormData(e.target); send('join', {name: f.get('name'), email: f.get('email'), code: f.get('code') || ''}); });
       return;
     }
     const ping = mine(), others = (state.pings || []).filter(p => !p.mine), party = state.party || [];
-    const news = state.me.google && state.me.news === null ? '<p class="map-crew-ask">Want crew news by email? Meetups, nights out, new spots. <button type="button" class="exp-button" data-news="yes">Yes</button> <button type="button" class="exp-button exp-button-quiet" data-news="no">No thanks</button></p>' : '';
+    const news = (state.me.google || state.me.email) && state.me.news === null ? '<p class="map-crew-ask">Want crew news by email? Meetups, nights out, new spots. <button type="button" class="exp-button" data-news="yes">Yes</button> <button type="button" class="exp-button exp-button-quiet" data-news="no">No thanks</button></p>' : '';
     box.innerHTML = `<h2>Crew pings</h2><p class="map-crew-me">You are on the crew map as <strong>${esc(state.me.name)}</strong>. <button type="button" class="map-link" data-rename>Change name</button>${state.me.google ? ' <button type="button" class="map-link" data-out>Sign out</button>' : ''}</p>
      ${state.whatsapp ? `<p class="map-crew-chat">The crew chat is on WhatsApp. <a class="exp-button exp-button-quiet" href="${esc(state.whatsapp)}" target="_blank" rel="noopener">Join the WhatsApp</a></p>` : ''}
      <form id="crew-name" hidden><label>Your rider name<input name="name" required minlength="2" maxlength="24" value="${esc(state.me.name)}" autocomplete="nickname"></label><button class="exp-button">Save name</button></form>${news}${oops}

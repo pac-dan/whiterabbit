@@ -45,4 +45,4 @@
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
 {# A visitor is asked to sign in as the map opens (Dan, 18 Dec 2026). Members and staff never see it. It sits outside the page's own words. #}
-{% block extra_js %}{% if signin %}{% set s = signin %}{% include 'includes/signin_box.html' %}{% endif %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-16') }}"></script>{% if signin %}<script type="module" src="{{ url_for('static', filename='experience/js/signin.js', v='map-17') }}"></script>{% endif %}{% endblock %}
+{% block extra_js %}{% if signin %}{% set s = signin %}{% include 'includes/signin_box.html' %}{% endif %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-16') }}"></script>{% if signin %}<script type="module" src="{{ url_for('static', filename='experience/js/signin.js', v='map-18') }}"></script>{% endif %}{% endblock %}

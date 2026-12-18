@@ -25,6 +25,7 @@ PARTY_HOURS = 12
 SEEN_MINUTES = 45          # a party member's place is shown for this long after they last shared it
 KINDS = {'riders': 'Looking for riders', 'here': 'On the mountain'}
 _NAME = re.compile(r"[A-Za-z0-9À-ɏЀ-ӿ][A-Za-z0-9À-ɏЀ-ӿ '.\-]{1,23}")
+_EMAIL = re.compile(r"[^@\s]+@[^@\s.]+(\.[^@\s.]+)+")
 
 
 def crew_code():
@@ -129,17 +130,28 @@ def ban(rider, yes=True):
     meetups.on_ban(rider, yes)
 
 
-def join(name, code=''):
-    """A new rider by name (only while Google sign-in is off), or None with the reason it was refused."""
+def join(name, code='', email=''):
+    """A rider by name and email (only while Google sign-in is off), or None with the reason it was refused.
+    The email is typed, not proven: nobody is sent a link. The same email on another phone is the same member."""
     if google_client_id():
         return None, 'Sign in with Google to join the crew map.'
     name = ' '.join((name or '').split())
     if not _NAME.fullmatch(name):
         return None, 'Use a name of 2 to 24 letters or numbers.'
+    email = (email or '').strip().lower()
+    if len(email) > 120 or not _EMAIL.fullmatch(email):
+        return None, 'Type your email address to join.'
     if crew_code() and (code or '').strip().lower() != crew_code().lower():
         return None, 'That crew code is not right. Ask the crew for today\'s code.'
-    rider = CrewRider(name=name)
-    db.session.add(rider)
+    rider = CrewRider.query.filter_by(email=email).first()
+    if rider and rider.banned_at:
+        return None, 'This account has been taken off the crew map.'
+    if rider and rider.google_sub:      # a Google member's email cannot be borrowed by typing it
+        return None, 'That email belongs to a Google sign-in. Use a different one.'
+    if not rider:
+        rider = CrewRider(name=name, email=email)
+        db.session.add(rider)
+    rider.name, rider.login_at = name, utc_now()
     db.session.commit()
     return rider, ''
 
@@ -252,7 +264,7 @@ def state(rider, staff=False):
     fresh = now - timedelta(minutes=SEEN_MINUTES)
     return {
         'me': {'id': rider.id, 'name': rider.name, 'party': in_party(rider) and bool(party),
-               'google': bool(rider.google_sub), 'news': rider.news_ok, 'picture': rider.picture or ''},
+               'google': bool(rider.google_sub), 'email': bool(rider.email), 'news': rider.news_ok, 'picture': rider.picture or ''},
         'meetups': meetups.coming(rider), 'spots': tricks.spots(rider), 'whatsapp': whatsapp_link(),
         'pings': [{'id': p.id, 'rider': p.rider_id, 'name': p.rider.name, 'kind': p.kind, 'note': p.note or '', 'lat': p.lat, 'lon': p.lon,
                    'left': max(1, round((p.expires_at - now).total_seconds() / 60)), 'mine': p.rider_id == rider.id,

@@ -15,7 +15,7 @@ BASE = {'lat': 41.7805, 'lon': 23.4390}
 def rider(app, name):
     """A separate phone: its own cookies."""
     phone = app.test_client()
-    answer = phone.post('/map/crew/join', json={'name': name})
+    answer = phone.post('/map/crew/join', json={'name': name, 'email': f'{name.lower().replace(" ", "")}@example.com'})
     assert answer.status_code == 200 and answer.get_json()['me']['name'] == name
     return phone
 
@@ -40,15 +40,15 @@ def test_someone_who_has_not_joined_sees_no_pings(app, client):
 
 def test_a_name_is_needed_to_join(client):
     for bad in ['', 'K', 'x' * 25, '<b>Kev</b>']:
-        assert client.post('/map/crew/join', json={'name': bad}).status_code == 400
+        assert client.post('/map/crew/join', json={'name': bad, 'email': 'bad@example.com'}).status_code == 400
     assert CrewRider.query.count() == 0
 
 
 def test_a_crew_code_can_be_asked_for(app, client, monkeypatch):
     monkeypatch.setenv('CREW_CODE', 'powder')
     assert state(client)['needsCode'] is True
-    assert client.post('/map/crew/join', json={'name': 'Kev', 'code': 'wrong'}).status_code == 400
-    assert client.post('/map/crew/join', json={'name': 'Kev', 'code': 'Powder'}).status_code == 200
+    assert client.post('/map/crew/join', json={'name': 'Kev', 'email': 'kev@example.com', 'code': 'wrong'}).status_code == 400
+    assert client.post('/map/crew/join', json={'name': 'Kev', 'email': 'kev@example.com', 'code': 'Powder'}).status_code == 200
 
 
 def test_a_ping_shows_to_other_riders_and_fades_after_half_an_hour(app):

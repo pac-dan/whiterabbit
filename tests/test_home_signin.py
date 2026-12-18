@@ -37,21 +37,21 @@ def test_a_name_from_the_box_makes_a_member(client, monkeypatch):
     monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
     monkeypatch.delenv('CREW_CODE', raising=False)
     assert client.get('/map/crew.json').get_json()['me'] is None
-    answer = client.post('/map/crew/join', json={'name': 'Aoife', 'code': ''})
+    answer = client.post('/map/crew/join', json={'name': 'Aoife', 'email': 'aoife@example.com', 'code': ''})
     assert answer.status_code == 200 and answer.get_json()['me']['name'] == 'Aoife'
     assert client.get('/map/crew.json').get_json()['me']['name'] == 'Aoife'      # the cookie holds
 
 
 def test_a_bad_name_is_refused_with_a_reason(client, monkeypatch):
     monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
-    answer = client.post('/map/crew/join', json={'name': '!', 'code': ''})
+    answer = client.post('/map/crew/join', json={'name': '!', 'email': 'x@example.com', 'code': ''})
     assert answer.status_code == 400 and answer.get_json()['error']
     assert client.get('/map/crew.json').get_json()['me'] is None
 
 
 def test_google_sign_in_from_the_box_makes_a_member_and_a_name_alone_no_longer_does(client, monkeypatch):
     google_on(monkeypatch)
-    assert client.post('/map/crew/join', json={'name': 'Aoife'}).status_code == 400
+    assert client.post('/map/crew/join', json={'name': 'Aoife', 'email': 'aoife@example.com'}).status_code == 400
     assert client.post('/map/crew/google', json={'credential': 'bad-token'}).status_code == 400
     answer = client.post('/map/crew/google', json={'credential': 'Kevin'})
     assert answer.status_code == 200 and answer.get_json()['me']['google'] is True
@@ -94,7 +94,7 @@ def test_the_map_box_holds_googles_button_once_google_is_on(client, monkeypatch)
 def test_a_member_gets_no_box_on_the_map(client, monkeypatch):
     monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
     monkeypatch.delenv('CREW_CODE', raising=False)
-    client.post('/map/crew/join', json={'name': 'Aoife', 'code': ''})
+    client.post('/map/crew/join', json={'name': 'Aoife', 'email': 'aoife@example.com', 'code': ''})
     html = client.get('/map').get_data(as_text=True)
     assert 'id="home-signin"' not in html and 'experience/js/signin.js' not in html
 
@@ -108,3 +108,58 @@ def test_the_home_page_still_gets_the_box_styles(client):
     assert 'css/signin-box.css' in client.get('/').get_data(as_text=True)
     css = (JS.parents[1] / 'css' / 'signin-box.css').read_text(encoding='utf-8')
     assert '.home-signin{' in css and '.home-signin::backdrop' in css
+
+
+# ---- 18 Dec 2026 (Dan): a name alone is not enough, the email is needed too ----
+def _off(monkeypatch):
+    monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
+    monkeypatch.delenv('CREW_CODE', raising=False)
+
+
+def test_a_name_without_an_email_is_refused(client, monkeypatch):
+    _off(monkeypatch)
+    for email in (None, '', 'aoife', 'aoife@', 'aoife@example', 'a b@example.com', 'x' * 120 + '@example.com'):
+        answer = client.post('/map/crew/join', json={'name': 'Aoife', 'email': email})
+        assert answer.status_code == 400 and 'email' in answer.get_json()['error'].lower(), email
+    assert client.get('/map/crew.json').get_json()['me'] is None
+
+
+def test_the_email_is_kept_in_small_letters_and_shows_in_the_members_list(app, client, monkeypatch):
+    _off(monkeypatch)
+    assert client.post('/map/crew/join', json={'name': 'Aoife', 'email': ' Aoife@Example.COM '}).status_code == 200
+    from app.models.crew_ping import CrewRider
+    with app.app_context():
+        assert [r.email for r in CrewRider.query.all()] == ['aoife@example.com']
+
+
+def test_the_same_email_on_another_phone_is_the_same_member(app, monkeypatch):
+    _off(monkeypatch)
+    one, two = app.test_client(), app.test_client()
+    a = one.post('/map/crew/join', json={'name': 'Aoife', 'email': 'aoife@example.com'}).get_json()['me']
+    b = two.post('/map/crew/join', json={'name': 'Aoife', 'email': 'aoife@example.com'}).get_json()['me']
+    assert a['id'] == b['id']
+
+
+def test_typing_a_google_members_email_does_not_get_in_as_them(app, client, monkeypatch):
+    google_on(monkeypatch)
+    kevin = app.test_client()
+    assert kevin.post('/map/crew/google', json={'credential': 'Kevin'}).status_code == 200
+    from app.models.crew_ping import CrewRider
+    with app.app_context():
+        email = CrewRider.query.one().email
+    monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
+    assert client.post('/map/crew/join', json={'name': 'Kevin', 'email': email}).status_code == 400
+
+
+def test_both_forms_ask_for_the_email(client, monkeypatch):
+    _off(monkeypatch)
+    for page in ('/', '/map'):
+        html = client.get(page).get_data(as_text=True)
+        assert 'id="home-signin-email"' in html and 'type="email" required' in html, page
+    crew_js = (JS.parents[1] / 'js' / 'mountain-crew.js').read_text(encoding='utf-8')
+    assert 'name="email" type="email" required' in crew_js and "email: f.get('email')" in crew_js
+    assert "email: f.get('email')" in (JS / 'signin.js').read_text(encoding='utf-8')
+
+
+def test_the_privacy_page_says_the_email_is_kept(client):
+    assert 'rider name and email address you type' in client.get('/privacy').get_data(as_text=True)
