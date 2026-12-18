@@ -75,3 +75,36 @@ def test_the_film_plays_by_itself_and_scrolling_no_longer_seeks_it():
     assert 'createFilmPlayer' in journey and 'clock.seek(' not in journey and 'createVideoClock' not in journey
     player = (JS / 'video-clock.js').read_text(encoding='utf-8')
     assert 'video.loop=true' in player and 'video.play()' in player
+
+
+# ---- 18 Dec 2026 (Dan): the same box opens by itself on the map page, where the Instagram link lands ----
+def test_the_map_page_holds_the_same_box_for_a_visitor(client, monkeypatch):
+    monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
+    html = client.get('/map').get_data(as_text=True)
+    assert 'id="home-signin"' in html and 'Sign in to see who is on the mountain.' in html
+    assert 'id="home-signin-join"' in html and 'experience/js/signin.js' in html and 'css/signin-box.css' in html
+
+
+def test_the_map_box_holds_googles_button_once_google_is_on(client, monkeypatch):
+    google_on(monkeypatch)
+    html = client.get('/map').get_data(as_text=True)
+    assert f'data-google="{CLIENT}"' in html and 'id="home-signin-google"' in html and 'id="home-signin-join"' not in html
+
+
+def test_a_member_gets_no_box_on_the_map(client, monkeypatch):
+    monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
+    monkeypatch.delenv('CREW_CODE', raising=False)
+    client.post('/map/crew/join', json={'name': 'Aoife', 'code': ''})
+    html = client.get('/map').get_data(as_text=True)
+    assert 'id="home-signin"' not in html and 'experience/js/signin.js' not in html
+
+
+def test_the_box_opens_by_itself_once_a_visit_and_never_for_a_member():
+    js = (JS / 'signin.js').read_text(encoding='utf-8')
+    assert 'if (state.me)' in js and 'if (!said()) open()' in js and 'box.showModal()' in js
+
+
+def test_the_home_page_still_gets_the_box_styles(client):
+    assert 'css/signin-box.css' in client.get('/').get_data(as_text=True)
+    css = (JS.parents[1] / 'css' / 'signin-box.css').read_text(encoding='utf-8')
+    assert '.home-signin{' in css and '.home-signin::backdrop' in css

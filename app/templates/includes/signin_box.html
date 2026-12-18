@@ -1,0 +1,13 @@
+{# The sign-in box that opens by itself (home page: Dan, 17 Dec 2026; map page: 18 Dec 2026).
+   signin.js asks the site who is looking: a member never sees it. Needs `s` (the words) and `google_client_id`. #}
+<dialog id="home-signin" class="home-signin" aria-labelledby="home-signin-title" data-state="{{ url_for('main.crew_state') }}" data-do="{{ url_for('main.crew_do', what='WHAT') }}" data-map="{{ url_for('main.mountain_map') }}" data-google="{{ google_client_id }}" data-token="{{ csrf_token() }}">
+ <button type="button" class="home-signin-close" data-signin-later aria-label="{{ s.later }}">&times;</button>
+ <h2 id="home-signin-title">{{ s.title }}</h2>
+ <p id="home-signin-now" class="home-signin-now" hidden></p>
+ <p class="home-signin-line">{{ s.line }}</p>
+ <div id="home-signin-out" hidden></div>
+ {% if google_client_id %}<div id="home-signin-google" class="home-signin-google"></div><p class="home-signin-small">{{ s.google_note }}</p>
+ {% else %}<form id="home-signin-join" class="home-signin-join"><label for="home-signin-name">{{ s.name_label }}</label><input id="home-signin-name" name="name" required minlength="2" maxlength="24" autocomplete="given-name"><div id="home-signin-code" hidden><label for="home-signin-code-in">{{ s.code_label }}</label><input id="home-signin-code-in" name="code" maxlength="40" autocomplete="off"></div><button class="exp-button" type="submit">{{ s.join }}</button></form>{% endif %}
+ <p id="home-signin-error" class="home-signin-error" role="alert" hidden></p>
+ <p class="home-signin-foot"><button type="button" class="home-signin-later" data-signin-later>{{ s.later }}</button><a href="{{ url_for('main.privacy') }}">{{ s.privacy }}</a></p>
+</dialog>

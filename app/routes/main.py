@@ -41,6 +41,12 @@ def sticker(code):
     return redirect(STICKER_TARGET, code=302)
 
 
+def _signin_words():
+    """The words in the sign-in box that opens by itself on the home page and the map page."""
+    from app.experience.content import EXPERIENCE
+    return EXPERIENCE['signin']
+
+
 def _google_client_id():
     from app.services import crew
     return crew.google_client_id()
@@ -277,7 +283,8 @@ def mountain_map():
                       'me': {'id': rider.id, 'name': rider.name, 'google': bool(rider.google_sub), 'news': rider.news_ok} if rider else None}
     response = current_app.make_response(render_template(
         'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
-        spots=spots, credit=data.map_data()['credit'], staff=staff, member=bool(rider)))
+        spots=spots, credit=data.map_data()['credit'], staff=staff, member=bool(rider),
+        signin=None if (staff or rider) else _signin_words(), google_client_id=crew.google_client_id()))
     if staff or rider:
         response.headers['Cache-Control'] = 'private, no-store'  # a member's or staff view is never kept by a shared cache
     return response
