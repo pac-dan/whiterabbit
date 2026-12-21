@@ -288,21 +288,42 @@ function build() {
     return Math.max(0, (-gx * sunDir.x + sunDir.y - gz * sunDir.z) / Math.hypot(gx, 1, gz));
   }
 
-  // ---- runs: wide ribbons lying on the snow, arrows drifting downhill -------
-  function ribbon(lonlat, half, lift, across = 4) {
+  // ---- runs: bands lying on the snow, arrows drifting downhill ---------------
+  // The line of a run from the top down, a point every 10 m, with which way it heads and how hard it bends at each point.
+  function spine(lonlat) {
     const pts = lonlat.map(p => world(p[0], p[1]));
     if (pts[0].y < pts.at(-1).y) pts.reverse();
     const curve = new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p.x, 0, p.z)), false, 'centripetal');
-    const n = Math.max(2, Math.ceil(curve.getLength() / .12)), line = curve.getSpacedPoints(n), at = [], uv = [], index = [];
+    const n = Math.max(2, Math.ceil(curve.getLength() / .1)), line = curve.getSpacedPoints(n), tan = [], bend = [];
+    for (let i = 0; i <= n; i++) { const a = line[Math.max(i - 1, 0)], b = line[Math.min(i + 1, n)], len = Math.hypot(b.x - a.x, b.z - a.z) || 1; tan.push([(b.x - a.x) / len, (b.z - a.z) / len]); }
+    for (let i = 0; i <= n; i++) { const a = tan[Math.max(i - 1, 0)], b = tan[Math.min(i + 1, n)], d = line[Math.min(i + 1, n)].distanceTo(line[Math.max(i - 1, 0)]) || 1; bend.push(Math.atan2(a[0] * b[1] - a[1] * b[0], a[0] * b[0] + a[1] * b[1]) / d); }
+    return {line, tan, bend, n};
+  }
+  // A strip along that line with round ends. On the inside of a tight bend the edge is held back to the middle of the bend:
+  // pushed out the full width it crossed over itself, which showed as torn, doubled pieces at hairpins.
+  function ribbon(lonlat, half, lift, across = 4) {
+    const {line, tan, bend, n} = spine(lonlat), reach = Math.ceil(half / .1), at = [], uv = [], index = [];
+    const put = (x, z, u, s) => { at.push(x, groundY(x, z) + lift, z); uv.push(u, s); return at.length / 3 - 1; };
     let along = 0;
     for (let i = 0; i <= n; i++) {
-      const a = line[Math.max(i - 1, 0)], b = line[Math.min(i + 1, n)], len = Math.hypot(b.x - a.x, b.z - a.z) || 1, tx = (b.x - a.x) / len, tz = (b.z - a.z) / len;
+      let left = half, right = half;   // how far each edge may go here: the tighter and nearer a bend, the less
+      for (let k = Math.max(0, i - reach); k <= Math.min(n, i + reach); k++) { const far = Math.abs(i - k) * .1; if (bend[k] > 0) left = Math.min(left, .85 / bend[k] + far); else if (bend[k] < 0) right = Math.min(right, -.85 / bend[k] + far); }
       if (i) along += line[i].distanceTo(line[i - 1]);
       for (let j = 0; j <= across; j++) {
-        const s = j / across * 2 - 1, x = line[i].x - tz * half * s, z = line[i].z + tx * half * s;
-        at.push(x, groundY(x, z) + lift, z); uv.push(along, s);
+        const s = j / across * 2 - 1, d = s > 0 ? Math.min(half * s, left) : Math.max(half * s, -right);
+        put(line[i].x - tan[i][1] * d, line[i].z + tan[i][0] * d, along, s);
       }
       if (i < n) for (let j = 0; j < across; j++) { const p = i * (across + 1) + j, q = p + across + 1; index.push(p, q, p + 1, p + 1, q, q + 1); }
+    }
+    const rings = across / 2, arc = 10;
+    for (const [i, way, u] of [[0, -1, 0], [n, 1, along]]) {   // a half circle on each end, so a run never stops in a square block
+      const [tx, tz] = tan[i], mid = i * (across + 1) + rings; let inner = null;
+      for (let r = 1; r <= rings; r++) {
+        const ring = [];
+        for (let k = 0; k <= arc; k++) { const turn = -Math.PI / 2 + Math.PI * k / arc, out = Math.cos(turn) * half * r / rings * way, side = Math.sin(turn) * half * r / rings; ring.push(put(line[i].x + tx * out - tz * side, line[i].z + tz * out + tx * side, u + out, r / rings)); }
+        for (let k = 0; k < arc; k++) { if (inner) index.push(inner[k], ring[k], inner[k + 1], inner[k + 1], ring[k], ring[k + 1]); else index.push(mid, ring[k], ring[k + 1]); }
+        inner = ring;
+      }
     }
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(at, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setIndex(index);
@@ -314,26 +335,36 @@ function build() {
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform vec3 colour; uniform float alpha, flow, time; varying vec2 vUv;
       void main(){
-        float a = abs(vUv.y), rim = smoothstep(.56, .64, a);
-        vec3 c = mix(colour * (1.1 - .12 * a), vec3(1.), rim);                 // colour, a white band,
-        c = mix(c, vec3(.04, .07, .13), smoothstep(.8, .86, a));               // then a dark edge that shows on snow
-        float f = fract((vUv.x + a * .3) * 1.5 - time * .45);
-        float arrow = smoothstep(0., .1, f) * (1. - smoothstep(.26, .38, f)) * (1. - rim);
+        float a = abs(vUv.y), soft = fwidth(a) * 1.3;                         // the edge stays one pixel soft at any zoom
+        vec3 c = colour * (1.08 - .1 * a);
+        float f = fract((vUv.x + a * .18) * 1.5 - time * .45);
+        float arrow = smoothstep(0., .1, f) * (1. - smoothstep(.26, .38, f)) * (1. - smoothstep(.8, .98, a));
         arrow *= 1. - smoothstep(.12, .4, fwidth(vUv.x) * 1.5);                // too small to read from far off
         c = mix(c, vec3(1.), arrow * flow);                                    // arrows point down the run
-        gl_FragColor = vec4(c, alpha * (1. - smoothstep(.95, 1., a))); }`});
+        gl_FragColor = vec4(c, alpha * (1. - smoothstep(1. - soft, 1., a))); }`});
+  // One band is three flat strips: a dark outline, a white band, then the colour. Every outline on the mountain is drawn first,
+  // then every white band, then every colour. So where runs meet or cross they melt into one shape, and no outline cuts across a run.
+  const INK = 0x0a1221, LAYERS = [[1, INK], [.8, 0xffffff], [.6, null]];
+  function band(lonlat, half, lift, colour, flow, order = 1, across = 4) {
+    const fill = paint(colour, flow), meshes = LAYERS.map(([k, c], n) => {
+      const m = c === null ? fill : paint(c, 0); m.uniforms.alpha = fill.uniforms.alpha;   // one fade for all three
+      const mesh = new T.Mesh(ribbon(lonlat, half * k, lift, across), m); mesh.renderOrder = order + n * .1; return mesh;
+    });
+    return {fill, meshes};
+  }
   const hidden = new T.MeshBasicMaterial({visible: false}), pickable = [], thin = [], wide = [];
   runs.forEach((run, i) => {
     run.paint = []; run.ghosts = [];
     for (const part of run.parts) {
-      const m = paint(HEX[part.colour], .28), mesh = new T.Mesh(ribbon(part.raw, .34, .05 + i * .002), m), fat = new T.Mesh(ribbon(part.raw, .8, .09 + i * .002), m);
-      mesh.renderOrder = fat.renderOrder = 2; fat.visible = false; scene.add(mesh, fat); m.userData.hex = HEX[part.colour]; run.paint.push(m); thin.push(mesh); wide.push(fat);
+      const near = band(part.raw, .34, .05, HEX[part.colour], .28), far = band(part.raw, .8, .09, HEX[part.colour], .28, 1, 6), m = near.fill;
+      far.meshes.forEach((mesh, n) => { mesh.material = near.meshes[n].material; mesh.visible = false; });   // the far-off band wears the same paint
+      scene.add(...near.meshes, ...far.meshes); m.userData.hex = HEX[part.colour]; run.paint.push(m); thin.push(...near.meshes); wide.push(...far.meshes);
       // The run you picked shows faintly through trees and ridges, so you can follow its whole line from any side.
-      const ghost = new T.Mesh(mesh.geometry, paint(HEX[part.colour], 0)); ghost.material.depthTest = false; ghost.material.uniforms.alpha.value = .3; ghost.renderOrder = 1; ghost.visible = false; scene.add(ghost); run.ghosts.push(ghost);
+      const ghost = new T.Mesh(near.meshes[2].geometry, paint(HEX[part.colour], 0)); ghost.material.depthTest = false; ghost.material.uniforms.alpha.value = .3; ghost.renderOrder = .9; ghost.visible = false; scene.add(ghost); run.ghosts.push(ghost);
       const touch = new T.Mesh(ribbon(part.raw, .7, .08, 2), hidden); touch.userData.run = run; pickable.push(touch);
     }
   });
-  for (const link of runsData.links) { const mesh = new T.Mesh(ribbon(link.pts, .14, .04, 2), paint(HEX[link.colour], 0)); mesh.material.uniforms.alpha.value = .9; mesh.renderOrder = 1; scene.add(mesh); }
+  for (const link of runsData.links) scene.add(...band(link.pts, .14, .04, HEX[link.colour], 0, 1, 2).meshes);
 
   // ---- lifts: a cable on towers, a hut at each end, cabins going round -------
   const steel = new T.MeshLambertMaterial({color: 0x39414f}), amber = new T.MeshLambertMaterial({color: 0xf0a52c}), shut = new T.MeshLambertMaterial({color: 0x8d94a0});
@@ -341,7 +372,7 @@ function build() {
   const towers = [], cabins = [], cables = [], labels = [];
   const hutGeo = new T.BoxGeometry(1, 1, 1), huts = [];
   for (const lift of runsData.lifts) {
-    const big = lift.kind === 'Gondola' || lift.kind === 'Chairlift', high = big ? .17 : .05;
+    const big = lift.kind === 'Gondola' || lift.kind === 'Chairlift', high = big ? .17 : .11;   // drag lifts ride clear of the run bands: at the same height they showed through as broken orange dashes
     const ends = dense(lift.pts.at(0)[1] === lift.bottom[1] && lift.pts.at(0)[0] === lift.bottom[0] ? lift.pts : lift.pts.slice().reverse());
     const path = [], gap = big ? 5 : 3; // a tower every 125 m or so
     for (let i = 0; i < ends.length; i += gap) path.push(world(ends[i][0], ends[i][1], high));
@@ -557,8 +588,9 @@ function build() {
     const dx = e.clientX - was[0], dy = e.clientY - was[1];
     if (pointers.size === 1) {
       const spin = e.pointerType === 'mouse' && (e.buttons === 2 || e.ctrlKey || e.shiftKey), ms = Math.max(4, e.timeStamp - (speed?.t ?? e.timeStamp - 16));
-      if (turnDrag) { if (moved >= 7) { cam.az -= dx * TURN; tilt(dy * LEAN); turned(); } speed = null; }   // second tap held: the map is grabbed and turns with the drag
-      else if (spin) { cam.az -= dx * TURN; tilt(dy * LEAN); speed = null; turned(); }
+      // Turning follows the hand the way Dan asked (21 Dec 2026): drag right and the view swings right. It was the other way round before.
+      if (turnDrag) { if (moved >= 7) { cam.az += dx * TURN; tilt(dy * LEAN); turned(); } speed = null; }   // second tap held: the map is grabbed and turns with the drag
+      else if (spin) { cam.az += dx * TURN; tilt(dy * LEAN); speed = null; turned(); }
       else { slide(dx, dy); speed = {x: (speed?.x || 0) * .7 + dx / ms * .3, y: (speed?.y || 0) * .7 + dy / ms * .3, t: e.timeStamp}; }
       moved += Math.abs(dx) + Math.abs(dy);
     } else {
@@ -667,8 +699,8 @@ function build() {
       if (leg.pts.length < 2) continue;
       let mesh;
       if (leg.lift) { const up2 = leg.pts.map(p => world(p[0], p[1], .3)); mesh = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(up2, false, 'catmullrom', 0), up2.length * 3, .06, 6), gold); }
-      else { mesh = new T.Mesh(ribbon(leg.pts, .17, .16, 2), paint(0xffd21f, .9)); mesh.renderOrder = 3; }
-      routeBits.add(mesh); leg.pts.forEach(p => box.expandByPoint(world(p[0], p[1])));
+      else mesh = band(leg.pts, .2, .16, 0xffd21f, .9, 3, 2).meshes;
+      routeBits.add(...[mesh].flat()); leg.pts.forEach(p => box.expandByPoint(world(p[0], p[1])));
     }
     if (!box.isEmpty()) { box.getCenter(cam.goal); cam.goalDist = near(Math.max(14, box.getSize(vec).length() * 1.25)); }
     dirty = true;
@@ -685,7 +717,7 @@ function build() {
     last = now; dirty = false;
     time.value = still ? 0 : (now - start) / 1000;
     if (glide) { slide(glide.x * dt * 1000, glide.y * dt * 1000); const fade = Math.exp(-dt * 6.5); glide.x *= fade; glide.y *= fade; if (Math.hypot(glide.x, glide.y) < .02) glide = null; }
-    const ease = still ? 1 : 1 - Math.exp(-dt * (pointers.size || glide ? 17 : 9));   // close under your finger, softer when it flies on its own
+    const ease = still ? 1 : 1 - Math.exp(-dt * (pointers.size || glide ? 26 : 9));   // close under your finger, softer when it flies on its own
     if (!mid.dist) mid.dist = cam.dist;
     const high = cam.target.y;
     mid.target.lerp(cam.goal, ease); mid.dist += (cam.goalDist - mid.dist) * ease; mid.az += (cam.az - mid.az) * ease; mid.pol += (cam.pol - mid.pol) * ease;
