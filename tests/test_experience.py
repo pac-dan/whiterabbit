@@ -132,7 +132,7 @@ def test_refinement_order_and_empty_film_collection(client):
     response = client.get('/')
     text = response.get_data(as_text=True)
     sections = re.findall(r'<section id="([^"]+)"[^>]*data-chapter=', text)
-    assert sections == ['summit', 'journey', 'ring', 'mountain', 'bansko']
+    assert sections == ['summit', 'mountain', 'journey', 'ring', 'bansko']   # the map moved up under the hero, 22 Dec 2026
     data = manifest(response)
     assert len(data['films']['cards']) == len(EXPERIENCE['films']['moments']) == 9
     assert data['films']['cards'][0]['concept'] is True

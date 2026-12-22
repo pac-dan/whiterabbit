@@ -1,4 +1,4 @@
-import {createDocumentScroll,clamp} from './scroll.js?v=crew-9';
+import {createDocumentScroll,clamp} from './scroll.js?v=crew-24';
 import {createFilmPlayer,interpolate} from './video-clock.js?v=crew-20';
 import {createDebug} from './debug.js?v=bansko-video-2';
 import {createPageMotion} from './page-motion.js?v=crew-4';
@@ -7,7 +7,7 @@ const root=document.getElementById('experience'),data=JSON.parse(document.getEle
 const video=document.getElementById('journey-video'),poster=document.getElementById('journey-poster');
 const stops=config.stops||[],stopEls=[...document.querySelectorAll('[data-stop]')];
 const mapEl=document.getElementById('journey-map'),markers=[...document.querySelectorAll('[data-go-stop]')];
-const sections=[...document.querySelectorAll('[data-chapter]')],rail=[...document.querySelectorAll('[data-go-chapter]')];
+const sections=[...document.querySelectorAll('[data-chapter]')].sort((a,b)=>a.dataset.chapter-b.dataset.chapter),rail=[...document.querySelectorAll('[data-go-chapter]')];
 const asset=path=>{if(/^(https?:|blob:|data:)/.test(path))return path;const p=path.startsWith('/')?path:root.dataset.assetBase+path;return `${p}${p.includes('?')?'&':'?'}v=${root.dataset.version}`;};
 const motion=matchMedia('(prefers-reduced-motion: reduce)'),mobile=matchMedia('(max-width:767px)').matches;
 let filmBegun=false,clock=null,scroll=null,gallery=null,loadingGallery=false,raf=0,frames=0,last=0,enabled=false,closed=false,loadTimer=0,generation=0;
@@ -65,8 +65,9 @@ function tick(time){if(closed)return;raf=requestAnimationFrame(tick);scroll.upda
  }
  // The opening: the film alone ('clean'), then the headline ('words'), then out of the way of the first stop ('gone').
  if(opener){const open=scrollY<innerHeight*.58?'clean':scrollY<opener.offsetHeight-innerHeight?'words':'gone';if(root.dataset.opening!==open)root.dataset.opening=open;}
- // The map belongs to the journey: shown over the hero and the seven stops only.
- const inFilm=chapter===1||(chapter===0&&(!day||scrollY>=scroll.anchors[0])),onJourney=String(inFilm);const past=document.getElementById('ring'),site=document.getElementById('experience'),gone=String(!!past&&past.getBoundingClientRect().top<innerHeight*.8);if(site.dataset.pastFilm!==gone)site.dataset.pastFilm=gone;if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
+ // The journey markers belong to the film: shown over the hero and the stops, hidden while the brand strip and the map
+ // section (chapter 3, now above the day) fill the screen, and back as the first stop comes in.
+ const inFilm=!scroll.between&&(chapter===1||chapter===3||(chapter===0&&(!day||scrollY>=scroll.anchors[0]))),onJourney=String(inFilm);const past=document.getElementById('ring'),site=document.getElementById('experience'),gone=String(!!past&&past.getBoundingClientRect().top<innerHeight*.8);if(site.dataset.pastFilm!==gone)site.dataset.pastFilm=gone;if(mapEl&&mapEl.dataset.visible!==onJourney)mapEl.dataset.visible=onJourney;
  const label=(inFilm&&stops[stop]?stops[stop].map_label:data.chapters[chapter]||'').toUpperCase(),status=document.getElementById('chapter-status');
  if(status.textContent!==label)status.textContent=label;
  const start=clip.start??0,end=clip.end??start,local=scroll.stopProgress,target=start+(end-start)*local;
