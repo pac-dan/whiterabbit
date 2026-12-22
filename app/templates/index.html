@@ -104,6 +104,14 @@
    {% if has_films %}<a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>{% endif %}
   </section>
+  {% if not experience.showcase and experience.brands and experience.brands['items'] %}
+  {# The brands the crew rides with: one row of logos that keeps moving. The row is written out several times so it
+     never runs dry on a wide screen; only the first copy is read out or reached with the keyboard. #}
+  <section id="brands" class="flow-section home-brands" aria-label="{{ experience.brands.label }}">
+   <p class="home-mono home-brands-label">{{ experience.brands.label }}</p>
+   <div class="brand-run"><ul class="brand-track">{% for copy in range(8) %}{% for b in experience.brands['items'] %}<li{% if copy %} aria-hidden="true"{% endif %}><a href="{{ b.href }}" target="_blank" rel="noopener"{% if copy %} tabindex="-1"{% else %} aria-label="{{ b.name }}"{% endif %}><img src="{{ media_url(b.logo) }}" alt="{{ '' if copy else b.name }}" width="{{ b.w }}" height="{{ b.h }}" loading="lazy" decoding="async"></a></li>{% endfor %}{% endfor %}</ul></div>
+  </section>
+  {% endif %}
   {% if not experience.showcase %}
   {# Crepel's "NO PLACE / LIKE HOME": the words are pinned to the two edges of a full-screen picture. #}
   <section id="mountain" class="flow-section look-mountain home-wide" data-chapter="4" data-look-section aria-labelledby="mountain-title">

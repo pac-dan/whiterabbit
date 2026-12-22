@@ -371,3 +371,18 @@ body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
 .flow-site .home-signin-open .ui-arrow{width:16px;height:16px}
 .flow-site .home-wide-go{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
 @media(max-width:900px){.flow-site .home-wide-go{align-items:flex-start}}
+
+/* Brand strip (22 Dec 2026): one row of logos that keeps moving. The track holds the row eight times and slides
+   by half its own width, so the loop has no seam. Hover or keyboard focus holds it still. */
+.flow-site .home-brands{position:relative;z-index:1;display:block;min-height:0;padding:clamp(34px,5svh,56px) 0 clamp(40px,6svh,64px);background:#120818;border-top:1px solid #ceb4c522;border-bottom:1px solid #ceb4c522;overflow:hidden}
+.flow-site .home-brands-label{text-align:center;margin:0 0 clamp(20px,3svh,30px)}
+.flow-site .brand-run{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.flow-site .brand-track{display:flex;align-items:center;width:max-content;margin:0;padding:0;list-style:none;animation:brand-slide 48s linear infinite}
+.flow-site .brand-run:hover .brand-track,.flow-site .brand-run:focus-within .brand-track{animation-play-state:paused}
+.flow-site .brand-track li{flex:none;padding:0 clamp(26px,4.4vw,64px)}
+.flow-site .brand-track a{display:flex;align-items:center;justify-content:center;min-height:48px;opacity:.82;transition:opacity .25s ease,transform .25s ease}
+.flow-site .brand-track a:hover,.flow-site .brand-track a:focus-visible{opacity:1;transform:scale(1.06)}
+.flow-site .brand-track img{display:block;width:auto;height:clamp(54px,7vw,84px);max-width:none}
+@keyframes brand-slide{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.flow-site .brand-track{animation:none;width:auto;flex-wrap:wrap;justify-content:center;row-gap:22px}.flow-site .brand-track li[aria-hidden]{display:none}.flow-site .brand-run{-webkit-mask-image:none;mask-image:none}}
+.flow-still .brand-track{animation-play-state:paused}
