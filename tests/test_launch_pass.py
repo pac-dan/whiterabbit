@@ -68,20 +68,22 @@ def social_hrefs(page):
     return re.findall(r'href="(https://[^"]*(?:instagram|tiktok|youtube\.com/@|youtu\.be)[^"]*)"', page)
 
 
-def test_social_links_show_instagram_only_while_the_other_accounts_are_off(client):
+def test_social_links_show_the_three_accounts_dan_gave(client):
     for path in ('/', '/contact', '/about'):
         links = set(social_hrefs(client.get(path).get_data(as_text=True)))
-        assert links == {'https://www.instagram.com/momentumclipsbansko/'}, (path, links)
+        assert links == {'https://www.instagram.com/momentumclipsbansko/', 'https://www.tiktok.com/@momentumclipsbansko', 'https://www.youtube.com/@MomentumClipsBansko'}, (path, links)
 
 
 def test_social_site_data_lists_the_same_accounts_the_pages_show(client):
     page = client.get('/').get_data(as_text=True)
     blocks = [json.loads(b) for b in re.findall(r'<script type="application/ld\+json"[^>]*>(.*?)</script>', page, re.S)]
     same = [b['sameAs'] for b in blocks if isinstance(b, dict) and 'sameAs' in b]
-    assert same == [['https://www.instagram.com/momentumclipsbansko/']]
+    assert same == [['https://www.instagram.com/momentumclipsbansko/', 'https://www.tiktok.com/@momentumclipsbansko', 'https://www.youtube.com/@MomentumClipsBansko']]
 
 
-def test_social_account_comes_back_when_its_address_is_set():
+def test_social_account_setting_replaces_the_address_and_an_empty_one_is_left_off(monkeypatch):
+    from app.utils import seo
+    monkeypatch.setitem(seo.SOCIAL_LINKS, 'SOCIAL_TIKTOK', '')
     app = create_app('testing', {'SOCIAL_YOUTUBE': 'https://www.youtube.com/@momentumcrew'})
     with app.app_context():
         db.create_all()

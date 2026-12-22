@@ -34,9 +34,9 @@ def test_every_brand_is_named_and_links_to_its_own_site(home):
         assert 'alt="%s"' % brand['name'] in part
 
 
-def test_sky_bansko_buttermasterr_and_k2_are_on_the_strip():
+def test_now_coco_sky_bansko_buttermasterr_and_k2_are_on_the_strip():
     names = [brand['name'] for brand in EXPERIENCE['brands']['items']]
-    for wanted in ('Sky Bansko', 'ButterMasterr', 'K2 Snowboarding'):
+    for wanted in ('Now Coco', 'Sky Bansko', 'ButterMasterr', 'K2 Snowboarding'):
         assert wanted in names
 
 
@@ -68,7 +68,9 @@ def test_social_buttons_float_on_every_public_page(client, path):
     assert dock, path
     assert 'href="https://www.instagram.com/momentumclipsbansko/"' in dock.group(1)
     assert 'href="https://wa.me/353873684392"' in dock.group(1)
-    assert 'tiktok' not in dock.group(1) and 'youtube' not in dock.group(1)
+    assert 'href="https://www.youtube.com/@MomentumClipsBansko"' in dock.group(1)
+    assert 'href="https://www.tiktok.com/@momentumclipsbansko"' in dock.group(1)
+    assert re.findall(r'social-btn is-(\w+)', dock.group(1)) == ['instagram', 'whatsapp', 'youtube', 'tiktok']
 
 
 def test_menu_holds_no_social_buttons(home):
@@ -76,14 +78,12 @@ def test_menu_holds_no_social_buttons(home):
     assert menu and 'social-btn' not in menu.group(1) and 'social-row' not in home
 
 
-def test_all_four_accounts_show_in_the_side_box_once_set(app, client):
-    app.config.update(SOCIAL_YOUTUBE='https://www.youtube.com/@example', SOCIAL_TIKTOK='https://www.tiktok.com/@example')
-    try:
-        page = unescape(client.get('/about').get_data(as_text=True))
-    finally:
-        app.config.update(SOCIAL_YOUTUBE='', SOCIAL_TIKTOK='')
+def test_an_account_with_no_address_is_left_off(app, client, monkeypatch):
+    from app.utils import seo
+    monkeypatch.setitem(seo.SOCIAL_LINKS, 'SOCIAL_TIKTOK', '')
+    page = unescape(client.get('/about').get_data(as_text=True))
     dock = re.search(r'<aside class="social-dock"[^>]*>(.*?)</aside>', page, re.S).group(1)
-    assert re.findall(r'social-btn is-(\w+)', dock) == ['instagram', 'whatsapp', 'youtube', 'tiktok']
+    assert re.findall(r'social-btn is-(\w+)', dock) == ['instagram', 'whatsapp', 'youtube']
 
 
 def test_side_box_is_one_panel_on_the_edge():

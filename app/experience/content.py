@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-22'
+VERSION = 'crew-23'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/map'   # a scanned sticker opens the 3D map (17 Dec 2026)
@@ -145,6 +145,7 @@ EXPERIENCE = {
     # app/static/images/brands as a light logo on a clear background; w and h are its shape, not its size on the page.
     'brands': {'label': 'Riding with',
                'items': [
+                   {'name': 'Now Coco', 'href': 'https://www.drinknowcoco.com/', 'logo': 'images/brands/now-coco.svg', 'w': 123, 'h': 40},
                    {'name': 'Sky Bansko', 'href': 'https://skybansko.com/', 'logo': 'images/brands/sky-bansko.svg', 'w': 98, 'h': 98},
                    {'name': 'ButterMasterr', 'href': 'https://buttermasterr.com/', 'logo': 'images/brands/buttermasterr.png', 'w': 227, 'h': 220},
                    {'name': 'K2 Snowboarding', 'href': 'https://k2snow.com/', 'logo': 'images/brands/k2.svg', 'w': 67, 'h': 40},
