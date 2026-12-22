@@ -1,0 +1,59 @@
+{# The footer of every public page (design sweep, 22 Dec 2026). Same words and links as before; look: css/chrome.css.
+   The old Tailwind footer stays in base.html for the pages that do not wear the public look. #}
+{% macro foot_arrow() %}<svg class="foot-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M7 17 17 7M8 7h9v9"/></svg>{% endmacro %}
+<footer class="site-foot">
+ <div class="foot-wrap">
+  <div class="foot-news">
+   <div><h3>Crew news</h3><p>New films and news from the crew</p></div>
+   <form method="POST" action="{{ url_for('main.newsletter_subscribe') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="email" name="email" aria-label="Newsletter email address" maxlength="120" placeholder="Your email" required autocomplete="email">
+    <button type="submit" aria-label="Subscribe"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+   </form>
+  </div>
+  <div class="foot-grid">
+   <div class="foot-brand">
+    <h3><img src="{{ url_for('static', filename='images/logo.png') }}" alt="" width="44" height="44" loading="lazy">Momentum Crew</h3>
+    <p>A snowboard crew in Bansko. Days on the mountain, film sessions, food and live music.</p>
+    <ul class="foot-social">
+     {% if SOCIAL_INSTAGRAM %}<li><a href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer">Instagram{{ foot_arrow() }}</a></li>{% endif %}
+     {% if SOCIAL_TIKTOK %}<li><a href="{{ SOCIAL_TIKTOK }}" target="_blank" rel="noopener noreferrer">TikTok{{ foot_arrow() }}</a></li>{% endif %}
+     {% if SOCIAL_YOUTUBE %}<li><a href="{{ SOCIAL_YOUTUBE }}" target="_blank" rel="noopener noreferrer">YouTube{{ foot_arrow() }}</a></li>{% endif %}
+    </ul>
+   </div>
+   <div class="foot-col">
+    <h3>Pages</h3>
+    <ul>
+     <li><a href="{{ url_for('main.index') }}">Home</a></li>
+     {% if has_films %}<li><a href="{{ url_for('main.gallery') }}">Gallery</a></li>{% endif %}
+     {% if not showcase %}<li><a href="{{ url_for('main.partners') }}">For Bansko businesses</a></li>{% endif %}
+     <li><a href="{{ url_for('main.about') }}">About Us</a></li>
+     <li><a href="{{ url_for('main.faq') }}">FAQ</a></li>
+    </ul>
+   </div>
+   {% if not showcase %}<div class="foot-col foot-tips">
+    <h3>Tips</h3>
+    <ul data-footer-tips>
+     <li><a href="{{ url_for('main.tips_what_to_wear') }}">What to wear on camera</a></li>
+     <li><a href="{{ url_for('main.tips_best_video') }}">Getting the best snowboard video</a></li>
+     <li><a href="{{ url_for('main.tips_holiday_on_film') }}">Your Bansko snowboard holiday on film</a></li>
+    </ul>
+   </div>{% endif %}
+   <div class="foot-col foot-contact">
+    <h3>Contact</h3>
+    <ul>
+     <li><a href="mailto:{{ support_email }}">{{ support_email }}</a></li>
+     <li><a href="tel:{{ experience_content.contact.phone }}">{{ experience_content.contact.phone_shown }}</a></li>
+     <li><span>Bansko, Bulgaria</span></li>
+    </ul>
+   </div>
+  </div>
+  <div class="foot-base">
+   <p class="foot-line" data-independence>Momentum Crew is an independent film crew. We are not connected to the lift operator or any ski school.</p>
+   <p class="foot-copy">&copy; {{ current_year }} Momentum Crew. All rights reserved.</p>
+   <p class="footer-legal"><a href="{{ url_for('main.privacy') }}">Privacy</a>{% if not showcase %}<a href="{{ url_for('main.booking_terms') }}">Booking terms</a>{% endif %}</p>
+   <p class="foot-power">Powered by <span>Momentum Digital</span></p>
+   <details class="alpine-credits"><summary>Terrain texture credits</summary><p>Contours: Mapzen / AWS Terrain Tiles. Produced using Copernicus data and information funded by the European Union — EU-DEM layers. Global SRTM and GMTED2010 courtesy of the U.S. Geological Survey. Elevations resampled. <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Source attribution</a>.</p></details>
+  </div>
+ </div>
+</footer>

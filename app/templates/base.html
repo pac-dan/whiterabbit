@@ -58,7 +58,7 @@
     {% block core_css %}<link rel="stylesheet" href="/static/css/style.css?v=alpenglow-2">{% endblock %}
 
     {% block extra_css %}{% endblock %}
-    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-11') }}">{% endif %}
+    {% if experience or alpine_page %}<link rel="stylesheet" href="{{ url_for('static', filename='css/public.css', v='alpine-11') }}"><link rel="stylesheet" href="{{ url_for('static', filename='css/chrome.css', v='chrome-1') }}">{% endif %}
 </head>
 <body{% if experience or alpine_page %} class="experience-page{% if alpine_page %} alpine-page{% endif %}"{% endif %}>
 
@@ -154,7 +154,8 @@
         {% block content %}{% endblock %}
     </main>
 
-    <!-- Footer -->
+    <!-- Footer: the public pages wear includes/site_footer.html; the Tailwind one below is for the rest. -->
+    {% if experience or alpine_page %}{% include 'includes/site_footer.html' %}{% else %}
     <footer class="bg-[#0F172A] text-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8">
@@ -220,6 +221,7 @@
             </div>
         </div>
     </footer>
+    {% endif %}
 
     {% if not experience and not alpine_page %}
     <!-- jQuery -->

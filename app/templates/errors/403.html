@@ -1,4 +1,7 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}No way in | Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">403 / MOMENTUM CREW</p><h1>Access restricted.</h1><section class="workflow-panel"><p>This page needs a valid session or booking link. Sign in as an administrator, or contact the team about your booking.</p><a class="exp-button" href="{{ url_for('main.index') }}">Back home ?</a><a class="ap-text-link" href="{{ url_for('main.contact') }}">Contact the team</a></section>{% endblock %}
+{% block main_class %} pg-page pv-page pv-error{% endblock %}
+{# The rider's line runs up to a closed rope and stops. #}
+{% block workflow %}<svg class="pv-lost" viewBox="0 0 1200 460" aria-hidden="true" focusable="false"><text x="600" y="395" text-anchor="middle">403</text><path class="pv-line" pathLength="1" d="M-900 250C-500 330 -220 320 -20 300C220 276 380 170 560 196S760 300 860 252"/><path class="pv-rope" d="M930 150V340M1090 150V340M930 172Q1010 240 1090 172M968 200l18 5l-13 20zM1002 212h18l-9 22zM1036 205l18 -5l-5 24z"/><circle class="pv-rider" cx="860" cy="252" r="11"/></svg>
+<div class="pv-in pv-display"><p class="look-label">403 / Momentum Crew</p><h1>Access restricted.</h1><p class="pv-text">This page needs a valid session or booking link. Sign in as an administrator, or contact the team about your booking.</p><div class="pv-actions"><a class="exp-button" href="{{ url_for('main.index') }}">Back home</a><a class="pv-link" href="{{ url_for('main.contact') }}">Contact the team</a></div></div>{% endblock %}

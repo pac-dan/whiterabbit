@@ -9,7 +9,7 @@
 {% set words = experience_content.faq_page %}
 <header class="pg-sec pg-first"><div class="pg-in">
  <p class="look-label">{{ words.label }}</p><h1 class="pg-title">{{ words.title }}</h1><p class="pg-state">{{ words.line }}</p>
- <div class="pg-search"><label class="pg-mono" for="faq-search">{{ words.search_label }}</label><input id="faq-search" type="search" placeholder="{{ words.search_hint }}" autocomplete="off"><p class="pg-mono" id="faq-results" role="status"></p></div>
+ <div class="pg-faq-tools"><div class="pg-search"><label class="pg-mono" for="faq-search">{{ words.search_label }}</label><input id="faq-search" type="search" placeholder="{{ words.search_hint }}" autocomplete="off"><p class="pg-mono" id="faq-results" role="status"></p></div><nav class="pg-jump" aria-label="{{ words.label }}">{% for group in words.groups %}<a class="pg-mono" href="#faq-{{ group.key }}"><span>{{ group.label }}</span><em>{{ '%02d'|format(faq_entries|selectattr('group', 'equalto', group.key)|list|length) }}</em></a>{% endfor %}</nav></div>
 </div></header>
 {% for group in words.groups %}
 <section class="pg-sec pg-faq-group" id="faq-{{ group.key }}" aria-labelledby="faq-{{ group.key }}-title">
@@ -25,3 +25,4 @@
 </div></section>
 {{ closing() }}
 {% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/faq.js', v=experience_version) }}"></script>{% endblock %}

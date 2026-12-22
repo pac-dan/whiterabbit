@@ -1,0 +1,18 @@
+{# The films pages' own parts (design sweep, 22 Dec 2026). Import "with context".
+   A film's picture is YouTube's: the small sizes for small boxes, the large one only where the box is large
+   and only when the film has one (the admin form stores it in thumbnail_url). The box is always 16:9, so
+   nothing moves when a picture arrives. #}
+{% macro film_img(video, sizes, eager=False) %}{% set media = public_video_media(video) %}{% set yt = 'https://img.youtube.com/vi/' ~ video.youtube_id %}
+<img src="{{ media.image }}"{% if video.youtube_id and (not video.thumbnail_url or 'img.youtube.com/vi/' in video.thumbnail_url) %} srcset="{{ yt }}/mqdefault.jpg 320w, {{ yt }}/hqdefault.jpg 480w{% if video.thumbnail_url and 'maxresdefault' in video.thumbnail_url %}, {{ yt }}/maxresdefault.jpg 1280w{% endif %}" sizes="{{ sizes }}"{% endif %} data-fallback="{{ media.fallback }}" alt="" width="480" height="270" decoding="async"{% if eager %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+{%- endmacro %}
+{% macro film_time(video) %}{% if video.duration %}<span class="fm-time">{{ '%d:%02d'|format(video.duration // 60, video.duration % 60) }}</span>{% endif %}{% endmacro %}
+{% macro film_facts(video) %}{% for fact in [video.style_tag, video.location_tag, video.created_at|datetime('%b %Y')] if fact %}{% if not loop.first %} <i>/</i> {% endif %}{{ fact }}{% endfor %}{% endmacro %}
+{# What the player on the films page needs to play this film without leaving the page (gallery.js). #}
+{% macro film_data(video) %}data-film="{{ video.id }}" data-embed-src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}?rel=0" data-film-title="{{ video.title }}" data-film-facts="{{ film_facts(video)|striptags|trim }}"{% endmacro %}
+{% macro play_mark() %}<span class="fm-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M8 5.2v13.6L19 12z" fill="currentColor"/></svg></span>{% endmacro %}
+{% macro film_card(video) %}
+<article class="fm-card">
+ <a class="fm-pic" href="{{ url_for('main.video_detail', video_id=video.id) }}" aria-label="Watch {{ video.title }}" {{ film_data(video) }}>{{ film_img(video, '(max-width:639px) 92vw, (max-width:1099px) 46vw, 30vw') }}{{ play_mark() }}{{ film_time(video) }}</a>
+ <div class="fm-copy"><h3><a href="{{ url_for('main.video_detail', video_id=video.id) }}" tabindex="-1">{{ video.title }}</a></h3><p class="pg-mono">{{ film_facts(video) }}</p></div>
+</article>
+{% endmacro %}

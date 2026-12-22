@@ -1,0 +1,221 @@
+/* Chrome: everything that is on every public page. The top bar, the full-screen menu, the footer,
+   the shared button and the focus ring. Loaded last (base.html) so the three page shells (home film,
+   inner pages, workflow pages) all wear exactly the same bar, menu and footer.
+   Type: Montserrat for names and labels, Inter for reading text, the system mono for numbers and small print.
+   Markup: includes/alpine_nav.html, includes/site_footer.html. Behaviour: js/navbar.js. Plain ASCII only. */
+
+/* ---------- The top bar ---------- */
+body.experience-page .exp-nav{box-sizing:border-box;height:84px;min-height:0;padding:20px 6vw;gap:24px;border-bottom:1px solid #f6eff414;font-family:Montserrat,sans-serif}
+body.experience-page .exp-nav::before{content:"";position:absolute;z-index:-2;inset:0 0 -36px;pointer-events:none;background:linear-gradient(#120818a8,#12081800);opacity:1;transition:opacity .35s}
+body.experience-page .exp-nav.is-scrolled::before{opacity:0}
+body.experience-page .exp-nav a{text-decoration:none}
+/* style.css (inner pages only) gives every nav link a 2px line and a colour on hover: not on this bar. */
+body.experience-page .exp-nav a:hover{border-bottom:0}
+body.experience-page .exp-nav a.exp-brand:hover{color:#f6eff4!important}
+body.experience-page .exp-nav :focus-visible{outline:2px solid #ff9479;outline-offset:4px;border-radius:4px}
+
+body.experience-page .exp-nav .exp-brand{position:relative;z-index:3;display:inline-flex;align-items:center;gap:12px;min-height:44px;font:900 15px/1 Montserrat,sans-serif;letter-spacing:.045em;text-transform:uppercase;color:#f6eff4;white-space:nowrap}
+body.experience-page .exp-nav .exp-brand span{font:inherit;letter-spacing:inherit;color:inherit}
+body.experience-page .exp-nav .exp-brand .brand-light{font-weight:700;color:#f6eff4a8}
+body.experience-page .exp-nav .exp-brand img{width:38px;height:38px;object-fit:contain;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+body.experience-page .exp-nav .exp-brand:hover img{transform:rotate(-8deg) scale(1.06)}
+
+body.experience-page .exp-nav .exp-nav-links{display:flex;align-items:center;gap:clamp(18px,2.3vw,36px);font:700 11px/1 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#f6eff4d9;transition:opacity .25s,visibility .25s}
+body.experience-page .exp-nav .exp-nav-links a{position:relative;display:inline-flex;align-items:center;min-height:44px;font:inherit;letter-spacing:inherit;color:inherit;white-space:nowrap;transition:color .3s}
+body.experience-page .exp-nav .exp-nav-links a::after{content:"";position:absolute;left:0;right:.16em;bottom:9px;height:1px;background:#ff9479;transform:scaleX(0);transform-origin:right center;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+body.experience-page .exp-nav .exp-nav-links a:hover,body.experience-page .exp-nav .exp-nav-links a:focus-visible{color:#fff!important}
+body.experience-page .exp-nav .exp-nav-links a:hover::after,body.experience-page .exp-nav .exp-nav-links a:focus-visible::after,body.experience-page .exp-nav .exp-nav-links a[aria-current=page]::after{transform:scaleX(1);transform-origin:left center}
+body.experience-page .exp-nav .exp-nav-links a[aria-current=page]{color:#ff9479!important}
+
+body.experience-page .exp-nav .alpine-nav-actions{display:flex;align-items:center;gap:10px}
+body.experience-page .exp-nav a.exp-book,body.experience-page .exp-nav .alpine-menu summary{position:relative;z-index:3;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;height:44px;min-height:44px;border:1px solid #f6eff459;border-radius:44px;background:#12081859;font:800 11px/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f6eff4;white-space:nowrap;cursor:pointer;transition:background .3s,color .3s,border-color .3s,transform .2s}
+body.experience-page .exp-nav a.exp-book{gap:10px;padding:0 22px}
+body.experience-page .exp-nav a.exp-book::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:#ff9479;transition:background .3s,transform .3s}
+body.experience-page .exp-nav a.exp-book:hover,body.experience-page .exp-nav a.exp-book:focus-visible{background:#ff9479;border-color:#ff9479;color:#120818!important}
+body.experience-page .exp-nav a.exp-book:hover::before,body.experience-page .exp-nav a.exp-book:focus-visible::before{background:#120818;transform:scale(1.35)}
+body.experience-page .exp-nav a.exp-book:active,body.experience-page .exp-nav .alpine-menu summary:active{transform:scale(.97)}
+
+/* The menu button: a word and two lines that fold into a cross. */
+body.experience-page .exp-nav .alpine-menu{display:block;position:static}
+body.experience-page .exp-nav .alpine-menu summary{list-style:none;gap:12px;width:auto;min-width:44px;padding:0 16px 0 20px;user-select:none;-webkit-tap-highlight-color:transparent}
+body.experience-page .exp-nav .alpine-menu summary::-webkit-details-marker{display:none}
+body.experience-page .exp-nav .alpine-menu summary:hover{border-color:#f6eff4;background:#f6eff41a}
+body.experience-page .exp-nav .menu-word{display:grid;width:4.3em;height:1em;overflow:hidden;font-style:normal}
+body.experience-page .exp-nav .menu-word b{grid-area:1/1;font:inherit;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+body.experience-page .exp-nav .menu-word b+b{transform:translateY(110%)}
+body.experience-page .exp-nav .alpine-menu[open] .menu-word b{transform:translateY(-110%)}
+body.experience-page .exp-nav .alpine-menu[open] .menu-word b+b{transform:none}
+body.experience-page .exp-nav .menu-bars{display:grid;gap:5px;width:16px}
+body.experience-page .exp-nav .menu-bars i{display:block;height:1.5px;border-radius:2px;background:currentColor;transition:transform .5s cubic-bezier(.16,1,.3,1)}
+body.experience-page .exp-nav .alpine-menu[open] .menu-bars i:first-child{transform:translateY(3.25px) rotate(45deg)}
+body.experience-page .exp-nav .alpine-menu[open] .menu-bars i:last-child{transform:translateY(-3.25px) rotate(-45deg)}
+
+/* With the menu open the bar is clear glass over the menu and the page links step aside. */
+body.experience-page .exp-nav:has(.alpine-menu[open]){background:transparent;border-bottom-color:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.experience-page .exp-nav:has(.alpine-menu[open])::before{opacity:0}
+body.experience-page .exp-nav:has(.alpine-menu[open]) .exp-nav-links{opacity:0;visibility:hidden}
+
+/* ---------- The menu: a full screen of big numbered words ---------- */
+body.experience-page .exp-nav .alpine-menu-panel{position:fixed;z-index:1;top:0;left:0;right:auto;box-sizing:border-box;width:100vw;height:100vh;height:100dvh;margin:0;padding:calc(84px + 2.5svh) 6vw 4.5svh;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.62fr);gap:0 7vw;align-items:end;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;background:radial-gradient(90vmax 70vmax at 108% 112%,#ff947926,#ff947900 60%),linear-gradient(#120818eb,#120818eb),url('../experience/textures/bansko-contours.webp?v=bansko-texture-1') right center/auto 120% no-repeat,#120818}
+body.experience-page .exp-nav .menu-main{counter-reset:menu;display:grid;align-content:end;border-top:1px solid #bca2b33d}
+body.experience-page .exp-nav .menu-main a:hover{border-bottom:1px solid #bca2b33d}
+body.experience-page .exp-nav .menu-main a{counter-increment:menu;display:grid;grid-template-columns:clamp(2.6rem,5vw,4.6rem) minmax(0,1fr) auto;align-items:center;gap:0;padding:.75svh 0;overflow:hidden;border-bottom:1px solid #bca2b33d;font:900 min(8.2svh,5.2vw,5.4rem)/1.14 Montserrat,sans-serif;letter-spacing:-.045em;color:#f6eff4;justify-content:normal}
+/* More pages in the list (films and stories once there are some): the words step down so all of it fits one screen. */
+body.experience-page .exp-nav .menu-main:has(a:nth-child(8)) a{font-size:min(6.9svh,5.2vw,4.8rem)}
+body.experience-page .exp-nav .menu-main:has(a:nth-child(9)) a{font-size:min(6.1svh,5.2vw,4.4rem)}
+body.experience-page .exp-nav .menu-main a::before{content:counter(menu,decimal-leading-zero);font:500 .78rem/1 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.08em;color:#ff9479}
+body.experience-page .exp-nav .menu-main a b{display:block;min-width:0;font:inherit;letter-spacing:inherit;white-space:nowrap;transition:transform .55s cubic-bezier(.16,1,.3,1),color .3s,opacity .3s}
+body.experience-page .exp-nav .menu-arrow{width:.42em;height:.42em;color:#ff9479;opacity:0;transform:translate(-.3em,.3em);transition:transform .55s cubic-bezier(.16,1,.3,1),opacity .3s}
+body.experience-page .exp-nav .menu-main a[aria-current] b{color:#ff9479}
+body.experience-page .exp-nav .menu-main a:focus-visible{outline-offset:-3px}
+@media(hover:hover){
+ body.experience-page .exp-nav .menu-main:hover a:not(:hover) b{opacity:.4}
+ body.experience-page .exp-nav .menu-main a:hover b,body.experience-page .exp-nav .menu-main a:focus-visible b{transform:translateX(.28em);color:#ff9479}
+ body.experience-page .exp-nav .menu-main a:hover .menu-arrow,body.experience-page .exp-nav .menu-main a:focus-visible .menu-arrow{opacity:1;transform:none}
+}
+@media(hover:none){body.experience-page .exp-nav .menu-arrow{opacity:.55;transform:none;color:#bca2b3}body.experience-page .exp-nav .menu-main a[aria-current] .menu-arrow{color:#ff9479;opacity:1}}
+
+body.experience-page .exp-nav .menu-side{display:grid;gap:clamp(22px,4svh,44px);align-content:end;padding-bottom:.4svh}
+body.experience-page .exp-nav .menu-reach{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+body.experience-page .exp-nav .menu-reach a{display:inline-flex;align-items:center;min-height:44px;padding:0;font:600 1.08rem/1.3 Inter,sans-serif;letter-spacing:-.005em;color:#f6eff4;background:linear-gradient(#ff9479,#ff9479) 0 calc(100% - 9px)/0 1px no-repeat;transition:background-size .5s cubic-bezier(.16,1,.3,1),color .3s;overflow-wrap:anywhere}
+body.experience-page .exp-nav .menu-reach a:hover,body.experience-page .exp-nav .menu-reach a:focus-visible{color:#ff9479;background-size:100% 1px}
+body.experience-page .exp-nav .menu-reach a.menu-staff{color:#ff9479}
+body.experience-page .exp-nav .menu-place{margin:0;padding-top:18px;border-top:1px solid #bca2b33d;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 18px;font:500 .74rem/1.5 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:#b9a8b4}
+body.experience-page .exp-nav .menu-place span{font:inherit;color:#8f7f8b}
+
+/* It opens with a wipe from the top; each word rises out of its own line. */
+@keyframes menu-wipe{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0 0 0 0)}}
+@keyframes menu-rise{from{transform:translateY(112%)}to{transform:none}}
+@keyframes menu-fade{from{opacity:0}to{opacity:1}}
+@keyframes menu-out{to{opacity:0}}
+body.experience-page .exp-nav .alpine-menu[open] .alpine-menu-panel{animation:menu-wipe .65s cubic-bezier(.76,0,.24,1) both}
+body.experience-page .exp-nav .alpine-menu[open] .menu-main a b{animation:menu-rise .8s cubic-bezier(.16,1,.3,1) both;animation-delay:calc(.2s + var(--i,0)*.045s)}
+body.experience-page .exp-nav .alpine-menu[open] .menu-main a::before,body.experience-page .exp-nav .alpine-menu[open] .menu-side{animation:menu-fade .7s ease-out .45s both}
+body.experience-page .exp-nav .menu-main a:nth-child(2){--i:1}body.experience-page .exp-nav .menu-main a:nth-child(3){--i:2}body.experience-page .exp-nav .menu-main a:nth-child(4){--i:3}body.experience-page .exp-nav .menu-main a:nth-child(5){--i:4}body.experience-page .exp-nav .menu-main a:nth-child(6){--i:5}body.experience-page .exp-nav .menu-main a:nth-child(7){--i:6}body.experience-page .exp-nav .menu-main a:nth-child(8){--i:7}body.experience-page .exp-nav .menu-main a:nth-child(9){--i:8}body.experience-page .exp-nav .menu-main a:nth-child(10){--i:9}
+body.experience-page .exp-nav .alpine-menu.is-closing .alpine-menu-panel{animation:menu-out .28s ease-in both}
+html.menu-open .social-dock{visibility:hidden}
+
+/* Laptops too narrow for the words in a row keep the brand, the button and the menu. */
+@media(max-width:1119px){body.experience-page .exp-nav .exp-nav-links{display:none}}
+@media(max-width:1399px){body.experience-page .exp-nav .exp-nav-links:has(a:nth-child(6)){display:none}}
+@media(min-width:768px) and (max-height:620px){body.experience-page .exp-nav .alpine-menu-panel{align-items:start}}
+
+@media(max-width:767px){
+ body.experience-page .exp-nav{height:64px;padding:10px 16px;gap:8px}
+ body.experience-page .exp-nav .exp-brand{gap:8px;font-size:13px;letter-spacing:.03em}
+ body.experience-page .exp-nav .exp-brand img{width:30px;height:30px}
+ body.experience-page .exp-nav .alpine-nav-actions{gap:8px}
+ body.experience-page .exp-nav a.exp-book{height:44px;min-height:44px;padding:0 14px;gap:8px;font-size:10.5px;letter-spacing:.11em;background:#12081866}
+ body.experience-page .exp-nav .alpine-menu summary{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;gap:0;background:#12081866}
+ body.experience-page .exp-nav .menu-word{display:none}
+ body.experience-page .exp-nav .alpine-menu-panel{top:0;padding:calc(64px + 2svh) 20px max(22px,env(safe-area-inset-bottom));grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:26px 0;align-items:start}
+ body.experience-page .exp-nav .menu-main{align-content:start}
+ body.experience-page .exp-nav .menu-main a,body.experience-page .exp-nav .menu-main:has(a:nth-child(8)) a,body.experience-page .exp-nav .menu-main:has(a:nth-child(9)) a{grid-template-columns:2.7rem minmax(0,1fr) auto;min-height:56px;padding:0;font-size:min(9.2vw,5.4svh,2.6rem);line-height:1.2}
+ body.experience-page .exp-nav .menu-main a::before{font-size:.72rem}
+ body.experience-page .exp-nav .menu-arrow{width:18px;height:18px}
+ body.experience-page .exp-nav .menu-side{align-self:end;gap:16px}
+ body.experience-page .exp-nav .menu-reach a{font-size:1.02rem}
+ body.experience-page .exp-nav .menu-place{padding-top:14px;font-size:.68rem}
+}
+@media(max-width:374px){
+ body.experience-page .exp-nav{padding-left:12px;padding-right:12px;gap:6px}
+ body.experience-page .exp-nav .exp-brand{font-size:12px;gap:6px;letter-spacing:.02em}
+ body.experience-page .exp-nav .exp-brand img{width:26px;height:26px}
+ body.experience-page .exp-nav .alpine-nav-actions{gap:6px}
+ body.experience-page .exp-nav a.exp-book{padding:0 11px;font-size:10px;letter-spacing:.08em}
+ body.experience-page .exp-nav a.exp-book::before{display:none}
+}
+@media(max-width:339px){body.experience-page .exp-nav .exp-brand img{display:none}}
+
+/* The link a keyboard lands on first. */
+body.experience-page .skip-link{left:16px;z-index:300;padding:14px 20px;border:1px solid #ff9479;border-radius:44px;background:#120818;font:800 11px/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f6eff4;text-decoration:none}
+
+/* ---------- The shared button, as the home page hero wears it ---------- */
+:where(body.alpine-page) .exp-button{box-sizing:border-box;min-height:48px;padding:15px 28px;gap:18px;background:#ff9479;border-color:#ff9479;font-size:.92rem;font-weight:700;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .25s,border-color .25s,transform .2s}
+:where(body.alpine-page) .exp-button:hover{background:#ffb6a4;border-color:#ffb6a4}
+:where(body.experience-page) .exp-button:active{transform:scale(.98)}
+:where(body.experience-page) .exp-button:focus-visible{outline:2px solid #ff9479;outline-offset:4px}
+
+/* ---------- The footer ---------- */
+body.experience-page footer.site-foot{position:relative;margin:0;padding:0;background:#120818!important;border-top:1px solid #bca2b326;color:#f6eff4!important;font:400 1rem/1.5 Inter,sans-serif}
+body.experience-page footer.site-foot *{box-sizing:border-box}
+body.experience-page footer.site-foot .foot-wrap{padding:0 6vw}
+body.experience-page footer.site-foot h3{margin:0 0 18px;font:800 .78rem/1.2 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#ff9479}
+body.experience-page footer.site-foot p{margin:0;font-size:1rem;line-height:1.5}
+body.experience-page footer.site-foot ul{list-style:none;margin:0;padding:0;display:grid;gap:0}
+body.experience-page footer.site-foot li{margin:0;padding:0;font-size:1rem;line-height:1.4}
+body.experience-page footer.site-foot a{position:static;display:inline;color:inherit;font-size:inherit;line-height:inherit;text-decoration:none;transform:none;transition:color .3s}
+body.experience-page footer.site-foot a::before{content:none}
+body.experience-page footer.site-foot a:hover{color:#ff9479!important;transform:none}
+body.experience-page footer.site-foot :focus-visible{outline:2px solid #ff9479;outline-offset:4px;border-radius:2px}
+
+/* Crew news: the one thing to do down here, so it is the biggest. */
+body.experience-page footer.site-foot .foot-news{display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,520px);gap:28px 6vw;align-items:end;padding:clamp(48px,8svh,84px) 0 clamp(36px,6svh,56px);border-bottom:1px solid #bca2b326}
+body.experience-page footer.site-foot .foot-news p{max-width:16em;font:800 clamp(1.7rem,3.1vw,2.9rem)/1.04 Montserrat,sans-serif;letter-spacing:-.04em;color:#f6eff4;text-wrap:balance}
+body.experience-page footer.site-foot .foot-news form{display:flex;align-items:center;gap:12px;margin:0;border:0;border-bottom:1px solid #f6eff480;transition:border-color .3s}
+body.experience-page footer.site-foot .foot-news form:focus-within{border-bottom-color:#ff9479}
+body.experience-page footer.site-foot .foot-news input[type=email]{flex:1;min-width:0;max-width:100%;height:60px;padding:0;border:0;border-radius:0;outline:0;background:transparent;font:500 1.15rem/1.2 Inter,sans-serif;color:#f6eff4}
+body.experience-page footer.site-foot .foot-news input[type=email]::placeholder{color:#a898a3;opacity:1}
+body.experience-page footer.site-foot .foot-news button{flex:none;display:grid;place-items:center;width:48px;height:48px;min-width:48px;min-height:48px;margin:0 0 6px;padding:0;border:1px solid #ff9479;border-radius:50%;background:transparent;color:#ff9479;cursor:pointer;transition:background .3s,color .3s,transform .2s}
+body.experience-page footer.site-foot .foot-news button::after,body.experience-page footer.site-foot .foot-news button::before{content:none}
+body.experience-page footer.site-foot .foot-news button svg{width:20px;height:20px;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+body.experience-page footer.site-foot .foot-news button:hover,body.experience-page footer.site-foot .foot-news button:focus-visible{background:#ff9479;color:#120818}
+body.experience-page footer.site-foot .foot-news button:hover svg{transform:translateX(3px)}
+body.experience-page footer.site-foot .foot-news button:active{transform:scale(.95)}
+
+body.experience-page footer.site-foot .foot-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.25fr) minmax(0,1fr);gap:40px clamp(28px,4vw,64px);padding:clamp(40px,6.5svh,64px) 0 clamp(36px,5.5svh,52px)}
+body.experience-page footer.site-foot .foot-brand h3{display:flex;align-items:center;gap:14px;margin:0 0 18px;font:900 1.5rem/1 Montserrat,sans-serif;letter-spacing:-.035em;text-transform:none;color:#f6eff4}
+body.experience-page footer.site-foot .foot-brand h3 img{width:44px;height:44px;object-fit:contain}
+body.experience-page footer.site-foot .foot-brand p{max-width:30ch;color:#cdbfc8}
+body.experience-page footer.site-foot .foot-social{display:flex;flex-wrap:wrap;gap:0 26px;margin-top:18px}
+body.experience-page footer.site-foot .foot-social a{display:inline-flex;align-items:center;gap:7px;min-height:44px;font:800 .72rem/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#f6eff4}
+body.experience-page footer.site-foot .foot-arrow{width:13px;height:13px;color:#ff9479;transition:transform .45s cubic-bezier(.16,1,.3,1)}
+body.experience-page footer.site-foot .foot-social a:hover .foot-arrow{transform:translate(2px,-2px)}
+body.experience-page footer.site-foot .foot-col li a,body.experience-page footer.site-foot .foot-col li span{display:inline-flex;align-items:center;min-height:40px;color:#d7cbd3;overflow-wrap:anywhere}
+body.experience-page footer.site-foot .foot-col li a{background:linear-gradient(#ff9479,#ff9479) 0 calc(100% - 8px)/0 1px no-repeat;transition:background-size .5s cubic-bezier(.16,1,.3,1),color .3s}
+body.experience-page footer.site-foot .foot-col li a:hover,body.experience-page footer.site-foot .foot-col li a:focus-visible{background-size:100% 1px}
+body.experience-page footer.site-foot .foot-col li span{color:#a898a3}
+
+/* The small print: one row of mono, left clear of the snow button in the corner. */
+body.experience-page footer.site-foot .foot-base{display:flex;flex-wrap:wrap;align-items:center;gap:6px 34px;padding:26px min(280px,20vw) 34px 0;border-top:1px solid #bca2b326;font:500 .72rem/1.6 ui-monospace,"Cascadia Mono","SF Mono",Menlo,Consolas,monospace;letter-spacing:.07em;text-transform:uppercase;text-align:left;color:#a898a3}
+body.experience-page footer.site-foot .foot-base p{margin:0;text-align:left;font:inherit;letter-spacing:inherit;color:inherit}
+body.experience-page footer.site-foot .foot-base .foot-line{flex:0 0 100%;margin-bottom:10px;font:400 .9rem/1.55 Inter,sans-serif;letter-spacing:0;text-transform:none;color:#b9aab4}
+body.experience-page footer.site-foot .footer-legal{display:flex;gap:26px}
+body.experience-page footer.site-foot .foot-base a{display:inline-flex;align-items:center;min-height:44px;color:#d7cbd3;text-decoration:underline;text-decoration-color:#bca2b366;text-underline-offset:5px}
+body.experience-page footer.site-foot .foot-power span{color:#ff9479}
+body.experience-page footer.site-foot .alpine-credits{flex:0 0 100%;max-width:none;margin:0;font:inherit;letter-spacing:inherit;color:inherit}
+body.experience-page footer.site-foot .alpine-credits summary{display:inline-flex;align-items:center;justify-content:flex-start;gap:8px;min-height:44px;list-style:none;cursor:pointer;transition:color .3s}
+body.experience-page footer.site-foot .alpine-credits summary::-webkit-details-marker{display:none}
+body.experience-page footer.site-foot .alpine-credits summary::before{content:"+";color:#ff9479;font-size:1rem;line-height:1;transition:transform .4s cubic-bezier(.16,1,.3,1)}
+body.experience-page footer.site-foot .alpine-credits[open] summary::before{transform:rotate(45deg)}
+body.experience-page footer.site-foot .alpine-credits summary:hover{color:#f6eff4}
+body.experience-page footer.site-foot .alpine-credits p{max-width:78ch;margin:4px 0 8px;font:400 .82rem/1.6 Inter,sans-serif;letter-spacing:0;text-transform:none;color:#b9aab4}
+body.experience-page footer.site-foot .alpine-credits p a{display:inline;min-height:0}
+
+@media(max-width:1023px){
+ body.experience-page footer.site-foot .foot-grid{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}
+ body.experience-page footer.site-foot .foot-news{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:767px){
+ body.experience-page footer.site-foot .foot-wrap{padding:0 20px}
+ body.experience-page footer.site-foot .foot-news{gap:18px;padding:48px 0 36px}
+ body.experience-page footer.site-foot .foot-news p{font-size:clamp(1.6rem,8vw,2.1rem)}
+ body.experience-page footer.site-foot .foot-news input[type=email]{height:56px;font-size:1.05rem}
+ body.experience-page footer.site-foot .foot-grid{grid-template-columns:minmax(0,1fr);gap:30px 20px;padding:40px 0 40px}
+ body.experience-page footer.site-foot .foot-grid>div{grid-column:1/-1}
+ body.experience-page footer.site-foot .foot-col:not(.foot-tips):not(.foot-contact) ul{grid-template-columns:minmax(0,.62fr) minmax(0,1fr);column-gap:16px}
+ body.experience-page footer.site-foot h3{margin-bottom:10px}
+ body.experience-page footer.site-foot .foot-col li a,body.experience-page footer.site-foot .foot-col li span{min-height:44px}
+ body.experience-page footer.site-foot .foot-col li{padding-right:0}
+ body.experience-page footer.site-foot .foot-tips li{padding-right:56px}
+ body.experience-page footer.site-foot .foot-base{display:grid;gap:2px;padding:22px 64px 30px 0}
+ body.experience-page footer.site-foot .foot-base .foot-line{margin-bottom:12px;font-size:.88rem}
+}
+
+@media(prefers-reduced-motion:reduce){
+ body.experience-page .exp-nav *,body.experience-page .exp-nav *::before,body.experience-page .exp-nav *::after,body.experience-page footer.site-foot *,body.experience-page footer.site-foot *::before{animation:none!important;transition:none!important}
+ body.experience-page .exp-nav .exp-brand:hover img{transform:none}
+ body.experience-page .exp-nav .menu-main a:hover b,body.experience-page .exp-nav .menu-main a:focus-visible b{transform:none}
+ :where(body.experience-page) .exp-button:active{transform:none}
+}
+@media print{body.experience-page .exp-nav .alpine-menu,body.experience-page .exp-nav a.exp-book{display:none}}

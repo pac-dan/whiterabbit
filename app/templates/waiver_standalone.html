@@ -1,3 +1,17 @@
 {% extends 'workflow_base.html' %}
+{% from 'includes/waiver_text.html' import waiver_parts, waiver_copy %}
 {% block page_title %}Sign a waiver | Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">MOMENTUM / BEFORE YOUR SESSION</p><h1>Your mountain waiver.</h1><section class="workflow-panel"><h2>Liability waiver</h2><div class="waiver-copy">{{ waiver_text }}</div><p><a class="ap-text-link" href="{{ url_for('main.booking_terms') }}">Booking terms ↗</a> <a class="ap-text-link" href="{{ url_for('main.privacy') }}">Privacy ↗</a></p></section><form method="post" class="workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Your name<input name="client_name" required maxlength="100" autocomplete="name"></label><label>Email<input name="client_email" type="email" required maxlength="200" autocomplete="email"></label><label>Full legal name (electronic signature)<input name="legal_name" required minlength="3" maxlength="100"></label><label class="check"><input type="checkbox" name="agreement" required>I have read and accept the waiver above. Typing my legal name is my electronic signature.</label><label class="check"><input type="checkbox" name="may_post" value="on">You may post clips that show me on Momentum Crew' pages. (Optional. You can change your mind at any time.)</label><button class="exp-button">Sign waiver</button></form>{% endblock %}
+{% block main_class %} pg-page pv-page pv-quiet{% endblock %}
+{% block workflow %}<div class="pv-in pv-cols">
+<header class="pv-rail"><p class="look-label">Momentum / Before your session</p><h1>Your mountain waiver.</h1>{{ waiver_parts(waiver_text) }}</header>
+<div>
+<section><h2 class="pv-label">Liability waiver</h2><p class="pv-progress" data-waiver-progress hidden><b></b><span></span><i></i></p>{{ waiver_copy(waiver_text) }}<p class="pv-waiver-links"><a class="pv-link" href="{{ url_for('main.booking_terms') }}">Booking terms {{ arrow() }}</a> <a class="pv-link" href="{{ url_for('main.privacy') }}">Privacy {{ arrow() }}</a></p></section>
+<form method="post" class="pv-form pv-sign"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="pv-field"><label for="sign-client">Your name</label><input id="sign-client" name="client_name" required maxlength="100" autocomplete="name"></div>
+<div class="pv-field"><label for="sign-email">Email</label><input id="sign-email" name="client_email" type="email" required maxlength="200" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false"></div>
+<div class="pv-field"><label for="sign-name">Full legal name (electronic signature)</label><input id="sign-name" name="legal_name" required minlength="3" maxlength="100"></div>
+<div class="pv-checks"><label class="pv-check"><input type="checkbox" name="agreement" required><span>I have read and accept the waiver above. Typing my legal name is my electronic signature.</span></label>
+<label class="pv-check"><input type="checkbox" name="may_post" value="on"><span>You may post clips that show me on Momentum Crew' pages. (Optional. You can change your mind at any time.)</span></label></div>
+<div class="pv-actions"><button class="exp-button" type="submit">Sign waiver</button></div>
+</form>
+</div></div>{% endblock %}

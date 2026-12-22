@@ -1,4 +1,7 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}Something went wrong | Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">500 / MOMENTUM CREW</p><h1>A pause on the mountain.</h1><section class="workflow-panel"><p>Something went wrong. Please try again or contact the team if it continues.</p><a class="exp-button" href="{{ url_for('main.index') }}">Back home</a><a class="ap-text-link" href="{{ url_for('main.contact') }}">Contact the team</a></section>{% endblock %}
+{% block main_class %} pg-page pv-page pv-error{% endblock %}
+{# The rider's line stops half way down and waits. #}
+{% block workflow %}<svg class="pv-lost" viewBox="0 0 1200 460" aria-hidden="true" focusable="false"><text x="600" y="395" text-anchor="middle">500</text><path class="pv-line" pathLength="1" d="M-900 200C-500 210 -200 160 -20 140C200 120 330 322 560 300S700 176 770 232"/><circle class="pv-rider" cx="770" cy="232" r="11"/></svg>
+<div class="pv-in pv-display"><p class="look-label">500 / Momentum Crew</p><h1>A pause on the mountain.</h1><p class="pv-text">Something went wrong. Please try again or contact the team if it continues.</p><div class="pv-actions"><a class="exp-button" href="{{ url_for('main.index') }}">Back home</a><a class="pv-link" href="{{ url_for('main.contact') }}">Contact the team</a></div></div>{% endblock %}

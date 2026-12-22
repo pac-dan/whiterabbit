@@ -1,4 +1,7 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}Give it a minute | Momentum Crew{% endblock %}
-{% block workflow %}<p class="look-label">Too many tries</p><h1>Give it a minute.</h1><section class="workflow-panel"><p>That was sent a lot of times from one place. Try again in a little while, or message us and we will sort it.</p><a class="exp-button" href="https://wa.me/{{ experience_content.contact.phone|replace('+', '') }}" rel="noopener">Message us on WhatsApp</a><a class="ap-text-link" href="{{ url_for('main.index') }}">Back home</a></section>{% endblock %}
+{% block main_class %} pg-page pv-page pv-error{% endblock %}
+{# The rider's line goes round twice before it carries on. #}
+{% block workflow %}<svg class="pv-lost" viewBox="0 0 1200 460" aria-hidden="true" focusable="false"><text x="600" y="395" text-anchor="middle">429</text><path class="pv-line" pathLength="1" d="M-900 280C-500 320 -200 310 -20 310C150 310 250 304 330 262C430 210 400 92 320 112C240 132 270 292 420 304C560 314 640 304 720 262C820 210 790 92 710 112C630 132 660 292 810 304S1000 306 1070 300"/><circle class="pv-rider" cx="1070" cy="300" r="11"/></svg>
+<div class="pv-in pv-display"><p class="look-label">Too many tries</p><h1>Give it a minute.</h1><p class="pv-text">That was sent a lot of times from one place. Try again in a little while, or message us and we will sort it.</p><div class="pv-actions"><a class="exp-button" href="https://wa.me/{{ experience_content.contact.phone|replace('+', '') }}" rel="noopener">Message us on WhatsApp</a><a class="pv-link" href="{{ url_for('main.index') }}">Back home</a></div></div>{% endblock %}

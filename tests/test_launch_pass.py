@@ -32,7 +32,15 @@ def test_films_page_with_no_film_shows_no_zero_count_and_no_filters(client):
 
 def test_films_page_with_a_film_counts_it_and_offers_its_filters(client, sample_video):
     page = client.get('/gallery').get_data(as_text=True)
-    assert '<span class="ap-number">01</span>' in page and 'film-filters' in page and sample_video.title in page
+    assert '<span class="ap-number">01</span>' in page and sample_video.title in page
+    # Changed 22 Dec 2026 (design sweep): with one film there is nothing to choose between, so the filter
+    # buttons wait for a second film that differs in a tag. A filtered page always shows them.
+    assert 'film-filters' not in page
+    assert 'film-filters' in client.get('/gallery?style=Test+Style').get_data(as_text=True)
+    db.session.add(Video(title='Second film', youtube_id='jNQXAC9IVRw', style_tag='Other style'))
+    db.session.commit()
+    page = client.get('/gallery').get_data(as_text=True)
+    assert '<span class="ap-number">02</span>' in page and 'film-filters' in page and '>Other style</a>' in page
 
 
 def test_films_pasted_youtube_links_are_read_down_to_the_video_id():

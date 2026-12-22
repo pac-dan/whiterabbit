@@ -1,4 +1,19 @@
 {% extends 'workflow_base.html' %}
+{% from 'includes/waiver_text.html' import waiver_parts, waiver_copy %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}Your waiver — Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">01 / PAYMENT VERIFIED · 02 / WAIVER</p><h1>Ready for your session.</h1><p>{{ pkg.name }} · {% if pkg.balance %}deposit paid {% endif %}€{{ '%.2f'|format(pkg.price / 100) }}</p><article class="workflow-panel"><h2>Liability waiver</h2><div class="waiver-copy">{{ waiver_text }}</div><p><a class="ap-text-link" href="{{ url_for('main.booking_terms') }}">Booking terms ↗</a> <a class="ap-text-link" href="{{ url_for('main.privacy') }}">Privacy ↗</a></p></article><form method="post" class="workflow-panel"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Email address<input name="email" type="email" required maxlength="200" autocomplete="email" value="{{ request.form.get('email','') }}"></label><label>Your full legal name<input name="legal_name_typed" required minlength="3" maxlength="100" autocomplete="name" value="{{ request.form.get('legal_name_typed','') }}"></label><label class="check"><input type="checkbox" name="agree_to_terms" required>I have read and agree to the liability waiver above. Typing my name is my electronic signature.</label><label class="check"><input type="checkbox" name="may_post" value="on"{% if request.form.get('may_post') == 'on' %} checked{% endif %}>You may post clips that show me on Momentum Crew' pages. (Optional. You can change your mind at any time.)</label><button class="exp-button" type="submit">Sign waiver & continue</button></form>{% endblock %}
+{% block main_class %} pg-page pv-page pv-quiet{% endblock %}
+{% block workflow %}<div class="pv-in">
+<ol class="pv-steps" aria-label="Your booking, step by step"><li class="is-done"><span>Payment verified</span></li><li aria-current="step"><span>Waiver</span></li><li><span>Your day on the mountain</span></li><li><span>Your session</span></li></ol>
+<div class="pv-cols">
+<header class="pv-rail"><h1>Ready for your session.</h1><p class="pv-fact">{{ pkg.name }} · {% if pkg.balance %}deposit paid {% endif %}€{{ '%.2f'|format(pkg.price / 100) }}</p>{{ waiver_parts(waiver_text) }}</header>
+<div>
+<article><h2 class="pv-label">Liability waiver</h2><p class="pv-progress" data-waiver-progress hidden><b></b><span></span><i></i></p>{{ waiver_copy(waiver_text) }}<p class="pv-waiver-links"><a class="pv-link" href="{{ url_for('main.booking_terms') }}">Booking terms {{ arrow() }}</a> <a class="pv-link" href="{{ url_for('main.privacy') }}">Privacy {{ arrow() }}</a></p></article>
+<form method="post" class="pv-form pv-sign"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="pv-field"><label for="sign-email">Email address</label><input id="sign-email" name="email" type="email" required maxlength="200" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" value="{{ request.form.get('email','') }}"></div>
+<div class="pv-field"><label for="sign-name">Your full legal name</label><input id="sign-name" name="legal_name_typed" required minlength="3" maxlength="100" autocomplete="name" value="{{ request.form.get('legal_name_typed','') }}"></div>
+<div class="pv-checks"><label class="pv-check"><input type="checkbox" name="agree_to_terms" required><span>I have read and agree to the liability waiver above. Typing my name is my electronic signature.</span></label>
+<label class="pv-check"><input type="checkbox" name="may_post" value="on"{% if request.form.get('may_post') == 'on' %} checked{% endif %}><span>You may post clips that show me on Momentum Crew' pages. (Optional. You can change your mind at any time.)</span></label></div>
+<div class="pv-actions"><button class="exp-button" type="submit">Sign waiver & continue</button></div>
+</form>
+</div></div></div>{% endblock %}

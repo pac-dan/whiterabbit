@@ -4,12 +4,22 @@
 {# Out of search while it says "Nothing here yet"; back in with the first story #}
 {% block robots %}{{ 'index, follow' if has_stories else 'noindex, follow' }}{% endblock %}
 {% block meta_description %}Riders who booked Momentum Crew in Bansko say what their day on camera was like and what they thought of the film they took home.{% endblock %}
+{% block main_class %} pg-page fm-page fm-said{% endblock %}
+{# Rider stories (design sweep, 22 Dec 2026): each story is a numbered row, the rider's words set large and
+   who said it beside them. A short story is set larger than a long one, so no row is a half-empty box. #}
 {% block page_content %}
-<header class="ap-intro"><div>{{ eyebrow('03','Rider stories') }}<h1>Good runs.<br>Great stories.</h1>{% if testimonials %}<div class="review-summary"><strong>{{ '%.1f'|format(average_rating) }}</strong><span class="review-stars" aria-hidden="true">★★★★★</span><span>out of 5 / {{ testimonials|length }} rider {{ 'review' if testimonials|length == 1 else 'reviews' }}</span></div>{% endif %}</div><p>What a day with the crew was like, in the riders’ own words.</p></header>
-{% if testimonials %}<div class="review-grid">{% for t in testimonials %}<figure class="review-card">
-{% if loop.first %}<div class="review-byline"><div><p class="ap-eyebrow">IN THEIR OWN WORDS</p><p class="review-project">{{ t.project_type or 'On the mountain' }}</p></div><figcaption class="review-author"><span class="review-avatar" aria-hidden="true">{{ t.client_name.split()[0][0] }}{{ t.client_name.split()[-1][0] if t.client_name.split()|length > 1 }}</span><div><h3>{{ t.client_name }}</h3><p>{{ t.client_location or 'Bansko' }}</p>{% if t.verified_purchase %}<span class="review-verified">✓ Verified session</span>{% endif %}</div></figcaption></div>{% endif %}
-<div class="review-words"><span class="review-stars" aria-label="{{ t.rating }} out of 5 stars">{{ '★' * t.rating }}{{ '☆' * (5-t.rating) }}</span><blockquote>“{{ t.testimonial_text }}”</blockquote>{% if not loop.first %}<figcaption class="review-author"><span class="review-avatar" aria-hidden="true">{{ t.client_name.split()[0][0] }}{{ t.client_name.split()[-1][0] if t.client_name.split()|length > 1 }}</span><div><h3>{{ t.client_name }}</h3><p>{{ t.client_location or 'Bansko' }} / {{ t.project_type or 'Snowboard session' }}</p>{% if t.verified_purchase %}<span class="review-verified">✓ Verified session</span>{% endif %}</div></figcaption>{% endif %}</div></figure>{% endfor %}</div>
-<details class="rating-details"><summary>Explore the ratings ↗</summary>{% for rating,count in rating_distribution.items()|sort(reverse=True) %}<div class="rating-row"><label for="rating-{{ rating }}">{{ rating }} stars</label><meter id="rating-{{ rating }}" min="0" max="{{ testimonials|length or 1 }}" value="{{ count }}">{{ count }} reviews</meter><span>{{ count }}</span></div>{% endfor %}</details>
-{% else %}<div class="ap-empty"><p class="look-label">Nothing here yet</p><h2>The first story<br>could be yours.</h2><p>Rider stories will appear here as they come in.</p><a class="exp-button" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }}</a></div>{% endif %}
+<header class="pg-sec pg-first fm-head"><div class="pg-in fm-head-in">
+ <div>{{ eyebrow('03','Rider stories') }}<h1>Good runs.<br>Great stories.</h1></div>
+ <div class="fm-count">{% if testimonials %}<div class="fm-sum"><strong>{{ '%.1f'|format(average_rating) }}</strong><span class="fm-stars fm-stars-avg" style="--stars:{{ '%.1f'|format(average_rating) }}" aria-hidden="true">★★★★★</span><span class="pg-mono">out of 5 / {{ testimonials|length }} rider {{ 'review' if testimonials|length == 1 else 'reviews' }}</span></div>{% endif %}<p>What a day with the crew was like, in the riders’ own words.</p></div>
+</div></header>
+<section class="pg-sec fm-list-sec"><div class="pg-in">
+{% if testimonials %}<ol class="fm-stories">{% for t in testimonials %}{% set n = t.testimonial_text|length %}
+ <li><figure class="fm-story{{ ' fm-story-short' if n < 36 else ' fm-story-mid' if n < 90 else ' fm-story-long' if n > 190 }}">
+  <blockquote>“{{ t.testimonial_text }}”</blockquote>
+  <figcaption class="fm-by"><span class="fm-stars" aria-label="{{ t.rating }} out of 5 stars">{{ '★' * t.rating }}{{ '☆' * (5-t.rating) }}</span><h3>{{ t.client_name }}</h3><p class="pg-mono">{{ t.client_location or 'Bansko' }} <i>/</i> {{ t.project_type or 'Snowboard session' }} <i>/</i> {{ (t.session_date or t.created_at)|datetime('%b %Y') }}</p>{% if t.verified_purchase %}<span class="fm-ok pg-mono">✓ Verified session</span>{% endif %}</figcaption>
+ </figure></li>{% endfor %}</ol>
+<details class="fm-ratings"><summary class="pg-mono">Explore the ratings ↗</summary>{% for rating,count in rating_distribution.items()|sort(reverse=True) %}<div class="fm-rating"><label class="pg-mono" for="rating-{{ rating }}">{{ rating }} stars</label><meter id="rating-{{ rating }}" min="0" max="{{ testimonials|length or 1 }}" value="{{ count }}">{{ count }} reviews</meter><span class="pg-mono">{{ count }}</span></div>{% endfor %}</details>
+{% else %}<div class="ap-empty fm-empty"><span class="fm-quote" aria-hidden="true">“</span><p class="look-label">Nothing here yet</p><h2>The first story<br>could be yours.</h2><p>Rider stories will appear here as they come in.</p><a class="pg-link" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }} &#8599;</a></div>{% endif %}
+</div></section>
 {{ closing() }}
 {% endblock %}

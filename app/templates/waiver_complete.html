@@ -1,3 +1,7 @@
 {% extends 'workflow_base.html' %}
 {% block page_title %}Waiver received | Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">MOMENTUM / WAIVER RECEIVED</p><h1>Ready to ride.</h1><section class="workflow-panel"><h2>Thank you, {{ waiver.client_name }}.</h2><p>Your waiver was recorded on {{ waiver.signed_at|datetime }} UTC. Reference W-{{ waiver.id }} · version {{ waiver.waiver_version }}.</p><p>A signed waiver does not confirm a booking or a session time.</p><a class="exp-button" href="{{ url_for('main.contact') }}">Contact the team</a><a class="ap-text-link" href="{{ url_for('main.index') }}">Back home</a></section>{% endblock %}
+{% block main_class %} pg-page pv-page{% endblock %}
+{% block workflow %}<div class="pv-in pv-cols">
+<header><p class="look-label">Momentum / Waiver received</p><h1>Ready to ride.</h1></header>
+<section class="pv-ticket" data-look-rise><p class="pv-ticket-ref" aria-hidden="true">W-{{ waiver.id }}</p><h2>Thank you, {{ waiver.client_name }}.</h2><p class="pv-text">Your waiver was recorded on {{ waiver.signed_at|datetime }} UTC. Reference W-{{ waiver.id }} · version {{ waiver.waiver_version }}.</p><p class="pv-text">A signed waiver does not confirm a booking or a session time.</p><div class="pv-ticket-cut"></div><div class="pv-actions"><a class="exp-button" href="{{ url_for('main.contact') }}">Contact the team</a><a class="pv-link" href="{{ url_for('main.index') }}">Back home</a></div></section>
+</div>{% endblock %}

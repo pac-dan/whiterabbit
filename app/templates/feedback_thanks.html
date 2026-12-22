@@ -2,13 +2,15 @@
 {% from 'includes/public_macros.html' import eyebrow with context %}
 {% block page_title %}Thanks | Momentum Crew{% endblock %}
 {% block title %}Thanks | Momentum Crew{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/workflows.css', v='sweep-1') }}">{% endblock %}
+{% block main_class %} pg-page pv-page{% endblock %}
+{# Design sweep, 22 Dec 2026: on the shared system, the same words. The five numbers show the rating that was sent. #}
 {% block page_content %}
-<header class="ap-intro">
-    <div>
-        {{ eyebrow('07','Received') }}
-        <h1>Thanks{% if entry.email %},<br>we'll be in touch{% else %}<br>for the time{% endif %}.</h1>
-    </div>
-    <p>
+<div class="pg-sec pg-first"><div class="pg-in pv-cols">
+<header>
+    {{ eyebrow('07','Received') }}
+    <h1>Thanks{% if entry.email %},<br>we'll be in touch{% else %}<br>for the time{% endif %}.</h1>
+    <p class="pv-lede">
         {% if entry.email %}
             Reference <strong>FDB-{{ entry.id }}</strong>. Expect a human reply within a few working days.
         {% else %}
@@ -16,27 +18,27 @@
         {% endif %}
     </p>
 </header>
-
-<div class="contact-layout">
-    <div class="contact-form" style="text-align:left">
-        <p class="ap-eyebrow">WHILE YOU'RE HERE</p>
-        <h2>Have a look around.</h2>
-        <p>If you haven't yet, take a look at what the gallery can tell you about a Momentum Crew session.</p>
-        <p>
-            <a class="exp-button" href="{{ url_for('main.gallery') }}">See the gallery</a>
-            <a class="ap-text-link" style="margin-left:16px" href="{{ url_for('main.index') }}">Back home ↗</a>
-        </p>
+<div>
+    <div class="pv-scale is-shown" aria-hidden="true">{% for n in [1, 2, 3, 4, 5] %}<span{% if n <= entry.rating %} class="is-on"{% endif %}>{{ n }}</span>{% endfor %}</div>
+    <div class="pv-lines">
+        <div class="contact-line">
+            <p class="pv-fact">Your rating</p>
+            <p class="pv-text">You gave us {{ entry.rating }} / 5. {% if entry.rating >= 4 %}We'll bank that one.{% elif entry.rating == 3 %}Noted — tell us what would've bumped it up.{% else %}Fair call. Thanks for the honesty.{% endif %}</p>
+        </div>
+        <div class="contact-line">
+            <p class="pv-fact">Or talk to us directly</p>
+            <a class="pv-link" href="mailto:{{ support_email }}">{{ support_email }}</a>
+        </div>
     </div>
-
-    <aside>
-        <div class="contact-line">
-            <p class="ap-eyebrow">YOUR RATING</p>
-            <p>You gave us {{ entry.rating }} / 5. {% if entry.rating >= 4 %}We'll bank that one.{% elif entry.rating == 3 %}Noted — tell us what would've bumped it up.{% else %}Fair call. Thanks for the honesty.{% endif %}</p>
+    <div class="pv-gap">
+        <p class="look-label">While you're here</p>
+        <h2>Have a look around.</h2>
+        <p class="pv-text">If you haven't yet, take a look at what the gallery can tell you about a Momentum Crew session.</p>
+        <div class="pv-actions">
+            <a class="exp-button" href="{{ url_for('main.gallery') }}">See the gallery</a>
+            <a class="pv-link" href="{{ url_for('main.index') }}">Back home {{ arrow() }}</a>
         </div>
-        <div class="contact-line">
-            <p class="ap-eyebrow">OR TALK TO US DIRECTLY</p>
-            <a href="mailto:{{ support_email }}">{{ support_email }}</a>
-        </div>
-    </aside>
+    </div>
 </div>
+</div></div>
 {% endblock %}

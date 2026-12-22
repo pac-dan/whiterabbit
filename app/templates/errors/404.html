@@ -1,4 +1,7 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}Page not found | Momentum Crew{% endblock %}
-{% block workflow %}<p class="look-label">Page not found</p><h1>Off the trail.</h1><section class="workflow-panel"><p>We could not find that page. Head back to the mountain, or write to us.</p><a class="exp-button" href="{{ url_for('main.index') }}">Back home</a><a class="ap-text-link" href="{{ url_for('main.contact') }}">Contact the team</a></section>{% endblock %}
+{% block main_class %} pg-page pv-page pv-error{% endblock %}
+{# The number in outline with a rider's line through it: the dotted line is the marked run, the coral line leaves it. #}
+{% block workflow %}<svg class="pv-lost" viewBox="0 0 1200 460" aria-hidden="true" focusable="false"><text x="600" y="395" text-anchor="middle">404</text><path class="pv-poles" d="M-900 150C-500 190 -200 150 -20 118C300 60 520 300 820 332S1100 420 1240 440"/><path class="pv-line" pathLength="1" d="M-900 190C-500 226 -200 186 -20 150C260 92 470 290 700 322C880 346 1010 250 1104 44"/><circle class="pv-rider" cx="1104" cy="44" r="11"/></svg>
+<div class="pv-in pv-display"><p class="look-label">Page not found</p><h1>Off the trail.</h1><p class="pv-text">We could not find that page. Head back to the mountain, or write to us.</p><div class="pv-actions"><a class="exp-button" href="{{ url_for('main.index') }}">Back home</a><a class="pv-link" href="{{ url_for('main.contact') }}">Contact the team</a></div></div>{% endblock %}

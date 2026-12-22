@@ -16,13 +16,14 @@
 </header>
 <section class="pg-sec" id="contact-note" aria-labelledby="contact-note-title">
  <div class="pg-in"><p class="look-label">{{ c.note.label }}</p><h2 id="contact-note-title" class="pg-title" data-look-split>{{ c.note.title }}</h2><p class="pg-state">{{ c.note.line }}</p>
-  <form class="pg-form" id="contact-message-form" action="{{ url_for('main.contact') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-   <div><label class="pg-mono" for="contact-name">{{ c.note.name }}</label><input id="contact-name" name="name" autocomplete="name" required minlength="2" maxlength="100"></div>
-   <div><label class="pg-mono" for="contact-email">{{ c.note.email }}</label><input id="contact-email" name="email" type="email" autocomplete="email" required maxlength="200"></div>
-   <div><label class="pg-mono" for="contact-subject">{{ c.note.subject }}</label><input id="contact-subject" name="subject" value="{{ request.args.get('subject','') }}" required minlength="2" maxlength="200"></div>
-   <div><label class="pg-mono" for="contact-message">{{ c.note.message }}</label><textarea id="contact-message" name="message" rows="2" minlength="10" maxlength="3000" required placeholder="{{ c.note.hint }}"></textarea></div>
+  <div class="pg-write"><form class="pg-form" id="contact-message-form" action="{{ url_for('main.contact') }}" method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+   <div><label class="pg-mono" for="contact-name">{{ c.note.name }}</label><input id="contact-name" name="name" value="{{ request.form.get('name','') }}" autocomplete="name" required minlength="2" maxlength="100"></div>
+   <div><label class="pg-mono" for="contact-email">{{ c.note.email }}</label><input id="contact-email" name="email" type="email" value="{{ request.form.get('email','') }}" inputmode="email" autocapitalize="off" spellcheck="false" autocomplete="email" required maxlength="200"></div>
+   <div><label class="pg-mono" for="contact-subject">{{ c.note.subject }}</label><input id="contact-subject" name="subject" value="{{ request.form.get('subject') or request.args.get('subject','') }}" required minlength="2" maxlength="200"></div>
+   <div><label class="pg-mono" for="contact-message">{{ c.note.message }}</label><textarea id="contact-message" name="message" rows="2" minlength="10" maxlength="3000" required placeholder="{{ c.note.hint }}">{{ request.form.get('message','') }}</textarea></div>
    <button class="exp-button" type="submit">{{ c.note.button }}</button>
   </form>
+  <ul class="pg-rows pg-rows-links pg-beside" aria-label="{{ c.label }}"><li><a class="pg-row" id="note-whatsapp" href="https://wa.me/{{ experience_content.contact.phone|replace('+', '') }}" rel="noopener"><strong>WhatsApp</strong><span aria-hidden="true">&#8599;</span></a></li>{% if SOCIAL_INSTAGRAM %}<li><a class="pg-row" id="note-instagram" href="{{ SOCIAL_INSTAGRAM }}" target="_blank" rel="noopener noreferrer"><strong>Instagram</strong><span aria-hidden="true">&#8599;</span></a></li>{% endif %}</ul></div>
  </div>
 </section>
 <section class="pg-sec" id="contact-find" aria-labelledby="contact-find-title">
@@ -33,3 +34,4 @@
 </section>
 {{ closing() }}
 {% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/contact.js', v=experience_version) }}"></script>{% endblock %}
