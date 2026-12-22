@@ -45,7 +45,10 @@ function goCard(i){measure();let y=Math.ceil(cardTops[i]??0)+2;const stop=stops[
   const stuck=Number.isFinite(top)?top:Number.isFinite(bottom)?innerHeight-bottom-card.offsetHeight:null;
   if(stuck!==null){const rest=stop.getBoundingClientRect().top+scrollY+parseFloat(getComputedStyle(stop).paddingTop);y=Math.max(y,Math.ceil(rest-stuck)+2);}}if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
 function goStop(i){const y=i?anchors[i]+1:anchors[0];if(lenis)lenis.scrollTo(y);else scrollTo({top:y,behavior:'instant'});}
-return {get progress(){return clamp((scrollY-track.offsetTop)/range);},get chapter(){let i=0;tops.forEach((y,n)=>{if(y<=scrollY+innerHeight*.28)i=n;});return i;},
+// Sections can sit between the hero and the day's stops (the brand strip and the map, 22 Dec 2026). The chapter is the
+// section whose top was passed last, whatever its place in the list; between is true while those sections fill the screen.
+return {get progress(){return clamp((scrollY-track.offsetTop)/range);},get chapter(){let i=0,best=-Infinity;tops.forEach((y,n)=>{if(y<=scrollY+innerHeight*.28&&y>=best){best=y;i=n;}});return i;},
+ get between(){if(!stops.length||!sections[0])return false;const heroEnd=tops[0]+sections[0].offsetHeight,dayTop=stops[0].parentElement.getBoundingClientRect().top+scrollY;return dayTop-heroEnd>1&&scrollY>heroEnd-innerHeight&&scrollY<dayTop-innerHeight*.5;},
  get journeyRange(){return stops.length?anchors.at(-1)-anchors[0]:tops[2]-tops[0];},
  get filmProgress(){return stops.length?clamp((scrollY-anchors[0])/(anchors.at(-1)-anchors[0])):clamp((scrollY-tops[0])/(tops[2]-tops[0]));},
  get stop(){return stops.length?stopAt():-1;},

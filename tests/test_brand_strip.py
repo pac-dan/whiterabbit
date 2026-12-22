@@ -21,8 +21,11 @@ def strip(home):
     return home[home.index('id="brands"'):home.index('id="mountain"')]
 
 
-def test_strip_sits_between_the_films_and_the_map(home):
-    assert home.index('id="ring"') < home.index('id="brands"') < home.index('id="mountain"')
+def test_strip_then_the_map_sit_straight_under_the_hero(home):
+    # Dan, 22 Dec 2026: the brands just beneath the hero and the map higher, both ahead of the day and the films.
+    places = [home.index(i) for i in ('id="summit"', 'id="brands"', 'id="mountain"', 'id="journey"', 'id="ring"')]
+    assert places == sorted(places), places
+    assert home[places[0]:places[2]].count('<section') == 2   # only the strip and the map open between the hero and the day
 
 
 def test_every_brand_is_named_and_links_to_its_own_site(home):

@@ -47,6 +47,24 @@
    <p class="home-cue" aria-hidden="true">{{ experience.hero.cue }}</p>
   </section>
   {% endif %}
+  {# Straight under the hero (Dan, 22 Dec 2026): who the crew rides with, then the mountain map. The day's film
+     carries on behind them and shows again at the first stop. #}
+  {% if not experience.showcase and experience.brands and experience.brands['items'] %}
+  {# The brands the crew rides with: one row of logos that keeps moving. The row is written out several times so it
+     never runs dry on a wide screen; only the first copy is read out or reached with the keyboard. #}
+  <section id="brands" class="flow-section home-brands" aria-label="{{ experience.brands.label }}">
+   <p class="home-mono home-brands-label">{{ experience.brands.label }}</p>
+   <div class="brand-run"><ul class="brand-track">{% for copy in range(8) %}{% for b in experience.brands['items'] %}<li{% if copy %} aria-hidden="true"{% endif %}><a href="{{ b.href }}" target="_blank" rel="noopener"{% if copy %} tabindex="-1"{% else %} aria-label="{{ b.name }}"{% endif %}><img src="{{ media_url(b.logo) }}" alt="{{ '' if copy else b.name }}" width="{{ b.w }}" height="{{ b.h }}" loading="lazy" decoding="async"></a></li>{% endfor %}{% endfor %}</ul></div>
+  </section>
+  {% endif %}
+  {% if not experience.showcase %}
+  {# Crepel's "NO PLACE / LIKE HOME": the words are pinned to the two edges of a full-screen picture. #}
+  <section id="mountain" class="flow-section look-mountain home-wide" data-chapter="4" data-look-section aria-labelledby="mountain-title">
+   <figure class="look-mountain-map home-wide-pic"><a href="{{ url_for('main.mountain_map') }}" aria-label="{{ experience.mountain.button }}"><img src="{{ media_url(experience.mountain.image) }}" alt="A 3D model of the Bansko mountain with every run drawn in its colour and marked with its number" loading="lazy" decoding="async" width="1600" height="936"></a><figcaption>{{ experience.mountain.limit }}</figcaption></figure>
+   <div class="home-wide-top" data-look-rise><p class="look-label">{{ experience.mountain.label }}</p><h2 id="mountain-title" class="home-wide-title">{% for side in experience.mountain.title_sides %}<span class="home-side">{% for part in side %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}</h2></div>
+   <div class="home-wide-foot"><div><p class="home-mono">{{ experience.hero.coordinates }} / {{ experience.labels.range }}</p><p class="look-line">{{ experience.mountain.line }}</p></div><div class="home-wide-go"><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><button type="button" class="home-signin-open" data-signin-open hidden>{{ experience.mountain.members }} {{ arrow() }}</button></div></div>
+  </section>
+  {% endif %}
   {# Our own drawing of the day (GAPS.md G-06): one line from town up to the top
      and back down, a round marker per stop. Not a piste map. #}
   {% set count = experience.journey.stops|length %}
@@ -104,21 +122,7 @@
    {% if has_films %}<a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>{% endif %}
   </section>
-  {% if not experience.showcase and experience.brands and experience.brands['items'] %}
-  {# The brands the crew rides with: one row of logos that keeps moving. The row is written out several times so it
-     never runs dry on a wide screen; only the first copy is read out or reached with the keyboard. #}
-  <section id="brands" class="flow-section home-brands" aria-label="{{ experience.brands.label }}">
-   <p class="home-mono home-brands-label">{{ experience.brands.label }}</p>
-   <div class="brand-run"><ul class="brand-track">{% for copy in range(8) %}{% for b in experience.brands['items'] %}<li{% if copy %} aria-hidden="true"{% endif %}><a href="{{ b.href }}" target="_blank" rel="noopener"{% if copy %} tabindex="-1"{% else %} aria-label="{{ b.name }}"{% endif %}><img src="{{ media_url(b.logo) }}" alt="{{ '' if copy else b.name }}" width="{{ b.w }}" height="{{ b.h }}" loading="lazy" decoding="async"></a></li>{% endfor %}{% endfor %}</ul></div>
-  </section>
-  {% endif %}
   {% if not experience.showcase %}
-  {# Crepel's "NO PLACE / LIKE HOME": the words are pinned to the two edges of a full-screen picture. #}
-  <section id="mountain" class="flow-section look-mountain home-wide" data-chapter="4" data-look-section aria-labelledby="mountain-title">
-   <figure class="look-mountain-map home-wide-pic"><a href="{{ url_for('main.mountain_map') }}" aria-label="{{ experience.mountain.button }}"><img src="{{ media_url(experience.mountain.image) }}" alt="A 3D model of the Bansko mountain with every run drawn in its colour and marked with its number" loading="lazy" decoding="async" width="1600" height="936"></a><figcaption>{{ experience.mountain.limit }}</figcaption></figure>
-   <div class="home-wide-top" data-look-rise><p class="look-label">{{ experience.mountain.label }}</p><h2 id="mountain-title" class="home-wide-title">{% for side in experience.mountain.title_sides %}<span class="home-side">{% for part in side %}<span>{{ part }}</span>{{ ' ' }}{% endfor %}</span>{% endfor %}</h2></div>
-   <div class="home-wide-foot"><div><p class="home-mono">{{ experience.hero.coordinates }} / {{ experience.labels.range }}</p><p class="look-line">{{ experience.mountain.line }}</p></div><div class="home-wide-go"><a class="exp-button" href="{{ url_for('main.mountain_map') }}">{{ experience.mountain.button }}</a><button type="button" class="home-signin-open" data-signin-open hidden>{{ experience.mountain.members }} {{ arrow() }}</button></div></div>
-  </section>
    {# Where the crew meets, said to riders. Businesses get one line at the foot. #}
    <section id="locals" class="flow-section flow-locals home-places" data-look-section aria-labelledby="locals-title">
     <div class="home-steps" aria-hidden="true">{% for h in [1,2,0,3,1,2,3,1,0,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>

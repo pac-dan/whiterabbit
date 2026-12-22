@@ -35,7 +35,7 @@ def test_hero_is_one_headline_over_the_film(html):
 
 
 def test_hero_has_one_button_and_no_drawn_sky(html):
-    hero = between(html, 'id="summit"', 'id="journey-map"')
+    hero = between(html, 'id="summit"', 'id="brands"')
     assert re.findall(r'<a [^>]*class="exp-button[^"]*"[^>]*>([^<]*)</a>', hero) == ['Ride with us']
     assert 'href="#ride"' in hero and 'href="#journey"' in hero
     for gone in ('day-scene', 'day-sky', 'day-sun', 'day-moon', 'day-ridge', 'day-clock', 'day-boot.js'):
@@ -127,7 +127,7 @@ def test_coffee_is_said_once_at_most(html):
 
 
 def test_section_order_is_one_piece_of_every_page(html):
-    ids = ['id="summit"', 'id="journey"', 'id="ring"', 'id="mountain"', 'id="locals"', 'id="note"', 'id="bansko"', 'id="ride"']
+    ids = ['id="summit"', 'id="brands"', 'id="mountain"', 'id="journey"', 'id="ring"', 'id="locals"', 'id="note"', 'id="bansko"', 'id="ride"']
     places = [html.index(i) for i in ids]
     assert places == sorted(places), list(zip(ids, places))
     assert html.count('id="ride"') == 1 and '<section id="ride"' not in html
@@ -135,7 +135,7 @@ def test_section_order_is_one_piece_of_every_page(html):
 
 def test_each_section_opens_its_own_page(html):
     # The films section links to the films page only once a film exists (15 Dec 2026): see test_launch_pass.py.
-    pairs = [('id="mountain"', 'id="locals"', '/map'),
+    pairs = [('id="mountain"', 'id="journey-map"', '/map'),
              ('id="locals"', 'id="note"', '/partners'), ('id="note"', 'id="bansko"', '/about'),
              ('id="bansko"', '<nav class="flow-progress"', '/contact')]
     for start, end, link in pairs:

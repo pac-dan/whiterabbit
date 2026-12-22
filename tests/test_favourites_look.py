@@ -118,7 +118,7 @@ def test_coordinates_sit_over_the_hero_headline(home):
 
 def test_section_pattern_label_headline_two_sentences(home):
     sections = {s['id']: s for s in home['page'].sections}
-    assert list(sections) == ['ring', 'mountain', 'locals', 'note', 'bansko']
+    assert list(sections) == ['mountain', 'ring', 'locals', 'note', 'bansko']
     for name, section in sections.items():
         assert section['label'], f'{name} has no label'
         assert section['heading'], f'{name} has no headline'
@@ -140,8 +140,8 @@ def test_note_from_the_two_of_us_is_signed(home):
 def test_map_section_links_to_the_map_then_businesses_follow(home):
     html = home['html']
     start, locals_at = html.index('id="mountain"'), html.index('id="locals"')
-    assert html.index('id="ring"') < start < locals_at < html.index('id="note"')
-    mountain = html[start:locals_at]
+    assert html.index('id="summit"') < start < html.index('id="journey"') < html.index('id="ring"') < locals_at < html.index('id="note"')
+    mountain = html[start:html.index('id="journey-map"')]
     assert mountain.count('href="/map"') == 2, 'the button and the picture both open the map'
     assert 'bansko-map.webp' in mountain
     places = html[locals_at:html.index('id="note"')]
