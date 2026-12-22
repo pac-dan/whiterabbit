@@ -55,12 +55,12 @@ AREA_SERVED = {'@type': 'Place', 'name': 'Bansko, Bulgaria',
 GOOGLE_OWNERSHIP_FILES = ('google89ba96dd2aa727a6.html',)
 
 # The crew's accounts, as linked from the pages. A setting of the same name replaces one, and an account with no
-# address is left off every page. TikTok and YouTube are off since 15 Dec 2026: the old accounts are empty and
-# their logins are lost. Put the new address in a setting of that name (or here) to bring one back.
+# address is left off every page. TikTok and YouTube were off from 15 Dec 2026 (old logins lost); Dan gave the new
+# accounts on 22 Dec 2026.
 SOCIAL_LINKS = {
     'SOCIAL_INSTAGRAM': 'https://www.instagram.com/momentumclipsbansko/',
-    'SOCIAL_TIKTOK': '',
-    'SOCIAL_YOUTUBE': '',
+    'SOCIAL_TIKTOK': 'https://www.tiktok.com/@momentumclipsbansko',
+    'SOCIAL_YOUTUBE': 'https://www.youtube.com/@MomentumClipsBansko',
 }
 
 

@@ -111,3 +111,18 @@
 /* Phones: a round button with the snowflake only, so it never covers a form or a link. */
 @media(max-width:767px){.look-snow-toggle{right:20px;bottom:16px;width:44px;padding:0;justify-content:center;border-radius:50%}.look-snow-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
  .flow-site:not([data-past-film=true]):has(.journey-map[data-visible=true]) .look-snow-toggle{bottom:70px}}
+
+/* Social buttons (22 Dec 2026): big round ones that float on every page (bottom left on a computer, half way down the right edge on a phone,
+   clear of the home page's main button and the map's controls), and the same
+   buttons in a row at the foot of the menu. 56 px on a computer, 52 px on a phone. */
+.social-dock{position:fixed;z-index:21;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:8px 6px 8px 8px;border-radius:20px 0 0 20px;border:1px solid #dfc7d738;border-right:0;background:#120818f5;box-shadow:0 14px 40px #0009}
+.social-btn{display:flex;align-items:center;justify-content:center;width:52px;height:52px;padding:0;border-radius:14px;border:0;background:transparent;color:#d9cbe0;transition:transform .2s ease,background .2s ease,color .2s ease}
+.social-btn svg{display:block;width:30px;height:30px}
+.social-btn:hover,.social-btn:focus-visible{transform:scale(1.08);color:#fff}
+.social-btn.is-instagram:hover,.social-btn.is-instagram:focus-visible{background:linear-gradient(45deg,#f09433,#dc2743 55%,#bc1888)}
+.social-btn.is-tiktok:hover,.social-btn.is-tiktok:focus-visible{background:#010101;box-shadow:inset 0 0 0 1px #25f4ee}
+.social-btn.is-youtube:hover,.social-btn.is-youtube:focus-visible{background:#f00}
+.social-btn.is-whatsapp:hover,.social-btn.is-whatsapp:focus-visible{background:#1faa59}
+@media(max-width:767px){.social-dock{gap:4px;padding:6px 4px 6px 6px;border-radius:18px 0 0 18px}.social-dock .social-btn{width:48px;height:48px}.social-dock .social-btn svg{width:28px;height:28px}}
+@media(prefers-reduced-motion:reduce){.social-btn{transition:none}.social-btn:hover,.social-btn:focus-visible{transform:none}}
+@media print{.social-dock{display:none}}

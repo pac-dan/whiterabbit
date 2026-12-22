@@ -5,7 +5,7 @@ Database package/video/testimonial copy stays managed by the existing admin.
 """
 from copy import deepcopy
 
-VERSION = 'crew-21'
+VERSION = 'crew-23'
 
 # Where every printed sticker link (/s/<code>) sends people. Change it here only.
 STICKER_TARGET = '/map'   # a scanned sticker opens the 3D map (17 Dec 2026)
@@ -141,6 +141,15 @@ EXPERIENCE = {
                                       ('powder-line', 'Powder line'), ('no-strap', 'No-strap trick'),
                                       ('night-snow', 'Night snow'))],
               'missing_poster_label': 'Film preview unavailable'},
+    # The moving strip of brand logos under the films (Dan, 22 Dec 2026). One line per brand: the file sits in
+    # app/static/images/brands as a light logo on a clear background; w and h are its shape, not its size on the page.
+    'brands': {'label': 'Riding with',
+               'items': [
+                   {'name': 'Now Coco', 'href': 'https://www.drinknowcoco.com/', 'logo': 'images/brands/now-coco.svg', 'w': 123, 'h': 40},
+                   {'name': 'Sky Bansko', 'href': 'https://skybansko.com/', 'logo': 'images/brands/sky-bansko.svg', 'w': 98, 'h': 98},
+                   {'name': 'ButterMasterr', 'href': 'https://buttermasterr.com/', 'logo': 'images/brands/buttermasterr.png', 'w': 227, 'h': 220},
+                   {'name': 'K2 Snowboarding', 'href': 'https://k2snow.com/', 'logo': 'images/brands/k2.svg', 'w': 67, 'h': 40},
+               ]},
     # The 3D map of the runs and lifts (the /map page), shown as a way in from the homepage.
     'mountain': {'label': 'The map', 'title': 'Find us up there.',
                  # The headline as it is set: pinned to the two edges of the picture.

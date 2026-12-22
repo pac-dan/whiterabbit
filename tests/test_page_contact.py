@@ -81,7 +81,7 @@ def test_where_we_are_names_the_two_places_and_the_map(main):
     assert re.findall(r'<strong>([^<]+)</strong>', find) == ['Tipsy Bar', 'Sky Bansko', 'The mountain']
     assert '<a class="pg-row" href="/map">' in find and EXPERIENCE['coffee']['place'] in find
     follow = re.findall(r'<a href="(https://[^"]+)" target="_blank" rel="noopener noreferrer">(\w+)</a>', find)
-    assert [name for _, name in follow] == ['Instagram']   # TikTok and YouTube are off until the new accounts exist
+    assert sorted(name for _, name in follow) == ['Instagram', 'TikTok', 'YouTube']   # all three since 22 Dec 2026
 
 
 def test_words_follow_the_method_and_sell_nothing(main, client):
