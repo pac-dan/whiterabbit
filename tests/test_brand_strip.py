@@ -71,9 +71,26 @@ def test_social_buttons_float_on_every_public_page(client, path):
     assert 'tiktok' not in dock.group(1) and 'youtube' not in dock.group(1)
 
 
-def test_menu_holds_the_same_buttons(home):
-    row = re.search(r'<div class="social-row"[^>]*>(.*?)</div>', home, re.S)
-    assert row and row.group(1).count('class="social-btn') == 2
+def test_menu_holds_no_social_buttons(home):
+    menu = re.search(r'<div class="alpine-menu-panel">(.*?)</details>', home, re.S)
+    assert menu and 'social-btn' not in menu.group(1) and 'social-row' not in home
+
+
+def test_all_four_accounts_show_in_the_side_box_once_set(app, client):
+    app.config.update(SOCIAL_YOUTUBE='https://www.youtube.com/@example', SOCIAL_TIKTOK='https://www.tiktok.com/@example')
+    try:
+        page = unescape(client.get('/about').get_data(as_text=True))
+    finally:
+        app.config.update(SOCIAL_YOUTUBE='', SOCIAL_TIKTOK='')
+    dock = re.search(r'<aside class="social-dock"[^>]*>(.*?)</aside>', page, re.S).group(1)
+    assert re.findall(r'social-btn is-(\w+)', dock) == ['instagram', 'whatsapp', 'youtube', 'tiktok']
+
+
+def test_side_box_is_one_panel_on_the_edge():
+    css = open(os.path.join(STATIC, 'experience', 'css', 'look.css'), encoding='utf8').read()
+    box = re.search(r'\.social-dock\{([^}]*)\}', css).group(1)
+    assert 'position:fixed' in box and 'flex-direction:column' in box and 'background:' in box and 'top:50%' in box and 'right:0' in box
+    assert css.isascii()
 
 
 def test_social_buttons_are_big_enough_to_tap():
