@@ -1,16 +1,23 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow with context %}
+{% from 'includes/public_macros.html' import eyebrow, steps with context %}
 {# A tips page (GAPS.md G-18): advice true on any mountain, and about the place only that
    Bansko is a town in Bulgaria below the Pirin mountains and a gondola runs from the town
    up to the ski area. No piste or lift names, prices, dates, weather, other businesses,
-   drones or delivery times. #}
+   drones or delivery times.
+   Design sweep, 22 Dec 2026: on the shared system (pages.css). The numbers beside the tips are
+   drawn by the style sheet, so the article's own text holds no figures. #}
+{% block main_class %} pg-page pg-read{% endblock %}
 {% block page_content %}
 <article class="tips-article" data-tips>
-<header class="ap-intro"><div>{{ eyebrow('Tips', 'Being filmed on the mountain') }}<h1>{% block tips_h1 %}{% endblock %}</h1></div><p>{% block tips_lead %}{% endblock %}</p></header>
-<section class="ap-section tips-body" data-tips-body>
+<header class="pg-sec pg-first"><div class="pg-in">{{ eyebrow('Tips', 'Being filmed on the mountain') }}<h1 class="pg-title">{% block tips_h1 %}{% endblock %}</h1><p class="pg-state pg-state-long">{% block tips_lead %}{% endblock %}</p></div></header>
+<figure class="pg-band" data-look-rise><img src="{{ url_for('static', filename='experience/media/' ~ self.tips_still()|trim, v=experience_version) }}" alt="{{ self.tips_still_alt()|trim }}"></figure>
+<section class="pg-sec tips-body" data-tips-body>{{ steps() }}<div class="pg-in pg-tips">
 {% block tips_body %}{% endblock %}
-</section>
-<nav class="ap-section tips-more" data-tips-more aria-label="More tips"><h2>More tips</h2><ul>{% for endpoint, path, template, label in tips_pages if path != request.path %}<li><a class="ap-text-link" href="{{ url_for('main.' ~ endpoint) }}">{{ label }}</a></li>{% endfor %}</ul></nav>
-<p class="ap-section tips-end" data-tips-end>{% block tips_end %}{% endblock %} <a class="ap-text-link" href="{{ url_for('main.service_page') }}">Snowboard filming in Bansko</a></p>
+</div></section>
+<nav class="pg-sec tips-more" data-tips-more aria-label="More tips"><div class="pg-in"><h2>More tips</h2><ul class="pg-rows pg-rows-links">{% for endpoint, path, template, label in tips_pages if path != request.path %}<li><a class="pg-row" href="{{ url_for('main.' ~ endpoint) }}"><strong>{{ label }}</strong><span aria-hidden="true">&#8599;</span></a></li>{% endfor %}</ul></div></nav>
+<p class="tips-end" data-tips-end><span>{% block tips_end %}{% endblock %}</span> <a class="exp-button" href="{{ url_for('main.service_page') }}">Snowboard filming in Bansko</a></p>
 </article>
+<p class="pg-wordmark" aria-hidden="true">{{ experience_content.wordmark }}</p>
 {% endblock %}
+{% block tips_still %}crew-stop-5.webp{% endblock %}
+{% block tips_still_alt %}A snowboarder riding towards the camera in Bansko, with the Pirin mountains behind{% endblock %}

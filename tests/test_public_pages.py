@@ -38,7 +38,8 @@ def test_package_prices_and_checkout_guard(client, sample_package, app):
 def test_gallery_filter_and_detail(client, sample_video):
     text = client.get('/gallery?style=Test+Style').get_data(as_text=True)
     assert sample_video.title in text
-    assert 'selected>Test Style' in text
+    # Changed 22 Dec 2026 (design sweep): the filters are a row of buttons, not three drop-downs; the chosen one is marked.
+    assert 'aria-current="true">Test Style</a>' in text
     # Changed 15 Dec 2026: a film with no poster of its own shows YouTube's picture of it, not a stand-in.
     assert 'CONCEPT ARTWORK / PREVIEW PENDING' not in text
     assert f'src="https://img.youtube.com/vi/{sample_video.youtube_id}/hqdefault.jpg"' in text

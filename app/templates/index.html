@@ -53,6 +53,7 @@
   {# The brands the crew rides with: one row of logos that keeps moving. The row is written out several times so it
      never runs dry on a wide screen; only the first copy is read out or reached with the keyboard. #}
   <section id="brands" class="flow-section home-brands" aria-label="{{ experience.brands.label }}">
+   <div class="home-steps" aria-hidden="true">{% for h in [1,2,0,3,1,2,3,1,0,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>
    <p class="home-mono home-brands-label">{{ experience.brands.label }}</p>
    <div class="brand-run"><ul class="brand-track">{% for copy in range(8) %}{% for b in experience.brands['items'] %}<li{% if copy %} aria-hidden="true"{% endif %}><a href="{{ b.href }}" target="_blank" rel="noopener"{% if copy %} tabindex="-1"{% else %} aria-label="{{ b.name }}"{% endif %}><img src="{{ media_url(b.logo) }}" alt="{{ '' if copy else b.name }}" width="{{ b.w }}" height="{{ b.h }}" loading="lazy" decoding="async"></a></li>{% endfor %}{% endfor %}</ul></div>
   </section>
@@ -80,6 +81,8 @@
    </ol>
   </nav>
   <section id="journey" class="flow-section journey-stops" data-chapter="1" aria-label="Your day in Bansko, in {{ experience.journey.stops|length }} stops">
+   {# The map hands back to the film through the same stepped edge the film leaves by, turned over. #}
+   {% if not experience.showcase %}<div class="home-steps home-steps-down" aria-hidden="true">{% for h in [2,1,3,0,2,1,0,3,1,2,1,3] %}<i style="--h:{{ h }}"></i>{% endfor %}</div>{% endif %}
    {% for stop in experience.journey.stops %}
    <article id="stop-{{ stop.id }}" class="journey-stop" data-stop="{{ stop.id }}" data-stop-index="{{ loop.index0 }}" data-start="{{ stop.clip.start }}" data-end="{{ stop.clip.end }}" style="--stop-length:{{ '%.2f'|format(stop.clip.end - stop.clip.start) }}" aria-labelledby="stop-{{ stop.id }}-title">
     <img class="stop-poster" data-src="{{ media_url(stop.clip.poster) }}" alt="" width="1280" height="720" decoding="async" loading="lazy">
@@ -115,12 +118,20 @@
      </article>
      {% endfor %}
     </div>
-    <div class="film-navigation"><button id="film-prev" type="button" aria-label="Previous film">{{ arrow('left') }}</button><span id="film-counter" class="exp-counter" aria-live="polite">01 / {{ '%02d'|format(experience.films.cards|length) }}</span><button id="film-next" type="button" aria-label="Next film">{{ arrow('right') }}</button></div>
-    <div class="film-selected-info"><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div><button type="button" id="play-selected-film" class="film-watch">Watch film</button></div>
+    {# One bar under the clips: which clip, its name, the two arrows and the way in. The line above it fills while the
+       clip in the middle has the floor, so the move to the next one is never a surprise. #}
+    <div class="film-bar">
+     <div class="film-progress" id="film-progress" aria-hidden="true"><i></i></div>
+     <div class="film-selected-info"><span id="film-counter" class="exp-counter" aria-live="polite">01 / {{ '%02d'|format(experience.films.cards|length) }}</span><div><h3 id="selected-film-title">{{ experience.films.cards[0].title }}</h3><p id="selected-film-tags">{{ experience.films.cards[0].tags }}</p></div></div>
+     <div class="film-navigation"><button id="film-prev" type="button" aria-label="Previous film">{{ arrow('left') }}</button><button id="film-next" type="button" aria-label="Next film">{{ arrow('right') }}</button></div>
+     <button type="button" id="play-selected-film" class="film-watch">Watch film</button>
+    </div>
    </div>
-   <p class="film-provenance">{{ experience.films.note }}</p>
-   {% if has_films %}<a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
-   <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>{% endif %}
+   <div class="film-foot">
+    <p class="film-provenance home-mono">{{ experience.films.note }}</p>
+    {% if has_films %}<a class="flow-text-link" href="{{ url_for('main.gallery') }}">{{ experience.films.more }} {{ arrow() }}</a>
+    <noscript><p>Choose a film from <a href="{{ url_for('main.gallery') }}">the gallery</a>.</p></noscript>{% endif %}
+   </div>
   </section>
   {% if not experience.showcase %}
    {# Where the crew meets, said to riders. Businesses get one line at the foot. #}
@@ -176,7 +187,7 @@
  {% if not experience.showcase %}{% include 'includes/look_snow.html' %}
  {% set s = experience.signin %}{% include 'includes/signin_box.html' %}{% endif %}
  <p class="terrain-credit">Film: Momentum Crew, on the mountain in Bansko.</p>
- <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-dialog-title"><div class="film-dialog-head"><h2 id="film-dialog-title">Your film</h2><button type="button" id="close-film" aria-label="Close film">Close ×</button></div><div id="film-player"></div><p><a id="film-source-link" href="{{ url_for('main.gallery') }}">View film details {{ arrow() }}</a></p></dialog>
+ <dialog id="film-dialog" class="film-dialog" aria-labelledby="film-dialog-title"><div class="film-dialog-head"><h2 id="film-dialog-title">Your film</h2><button type="button" id="close-film" aria-label="Close film">Close ×</button></div><div id="film-player"></div>{# The link goes to the films page, so it waits until that page has a film on it. #}{% if has_films %}<p><a id="film-source-link" href="{{ url_for('main.gallery') }}">View film details {{ arrow() }}</a></p>{% endif %}</dialog>
 </div>
 <script type="application/json" id="experience-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ experience|tojson }}</script>
 {% endblock %}

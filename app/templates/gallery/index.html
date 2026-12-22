@@ -1,13 +1,61 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow, closing, video_card with context %}
+{% from 'includes/public_macros.html' import eyebrow, closing with context %}
+{% from 'gallery/_film_card.html' import film_card, film_img, film_time, film_facts, film_data, play_mark with context %}
 {% block page_title %}Snowboard Video Gallery from Bansko | Momentum Crew{% endblock %}
 {# Out of search while it says "Nothing here yet"; back in with the first film #}
 {% block robots %}{{ 'index, follow' if has_films else 'noindex, follow' }}{% endblock %}
 {% block meta_description %}Watch snowboard and ski films shot in Bansko by Momentum Crew, and filter the collection by riding style before you book your own day.{% endblock %}
+{% block main_class %} pg-page fm-page{% endblock %}
+{# The films page (design sweep, 22 Dec 2026), built to be full: one film large at the top, the kinds of film as
+   one row of buttons, then every film as a 16:9 picture. A film plays on this page (gallery.js); with no
+   script each picture is a plain link to the film's own page. Styles: the films block at the end of pages.css. #}
 {% block page_content %}
-<header class="ap-intro"><div>{{ eyebrow('02', experience_content.films.label) }}<h1>Watch a day<br>with us.</h1></div><div class="ap-intro-aside">{% if has_films %}<span class="ap-number">{{ '%02d'|format(videos|length) }}</span><small>Films in this collection</small>{% endif %}<p>{{ experience_content.films.subline }}</p></div></header>
-{% if has_films and (all_tags.locations or all_tags.styles or all_tags.levels) %}<form class="film-filters" method="get" action="{{ url_for('main.gallery') }}" aria-label="Filter films">{% for field,label,values,active in [('location','Location',all_tags.locations,active_location),('style','Style',all_tags.styles,active_style),('level','Rider level',all_tags.levels,active_level)] %}<div><label for="filter-{{ field }}">{{ label }}</label><select id="filter-{{ field }}" name="{{ field }}"><option value="">All {{ 'locations' if field == 'location' else 'styles' if field == 'style' else 'levels' }}</option>{% for value in values %}<option value="{{ value }}"{% if active == value %} selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>{% endfor %}<button class="ap-filter-button" type="submit">Find your edit ↗</button></form>{% endif %}
-{% if active_location or active_style or active_level %}<div class="active-filters"><span>Showing: {{ active_location or 'all locations' }} / {{ active_style or 'all styles' }} / {{ active_level or 'all levels' }}</span><a href="{{ url_for('main.gallery') }}">Clear filters ×</a></div>{% endif %}
-{% if videos %}<div class="ap-grid film-grid">{% for video in videos %}{{ video_card(video,loop.index0) }}{% endfor %}</div>{% else %}<div class="ap-empty"><p class="look-label">Nothing here yet</p><h2>The next film<br>is on its way.</h2><p>{% if active_location or active_style or active_level %}No films match these filters. Try a different combination.{% else %}Films join the collection as they are made.{% endif %}</p><a class="ap-text-link" href="{{ url_for('main.gallery') if active_location or active_style or active_level else url_for('main.index') ~ '#ride' }}">{{ 'See all films' if active_location or active_style or active_level else experience_content.finale.button }} ↗</a></div>{% endif %}
+{% set filtering = active_location or active_style or active_level %}
+{# The large film: the first one marked for the home page (lowest display order), else the newest. #}
+{% set lead = none if filtering or not videos else ((videos|selectattr('is_featured')|rejectattr('display_order', 'none')|sort(attribute='display_order')|first) or (videos|selectattr('is_featured')|first) or videos[0]) %}
+<header class="pg-sec pg-first fm-head"><div class="pg-in fm-head-in">
+ <div>{{ eyebrow('02', experience_content.films.label) }}<h1>Watch a day<br>with us.</h1></div>
+ <div class="fm-count">{% if has_films %}<span class="ap-number">{{ '%02d'|format(videos|length) }}</span><small>Films in this collection</small>{% endif %}<p>{{ experience_content.films.subline }}</p></div>
+</div>{# Staff only: straight to the form that adds a film. #}
+{% if current_user.is_authenticated and current_user.is_admin %}<div class="pg-in"><p class="fm-staff pg-mono"><span>Staff</span><a href="{{ url_for('admin.new_video') }}">Add a film &#8599;</a><a href="{{ url_for('admin.videos') }}">Manage films &#8599;</a></p></div>{% endif %}
+</header>
+{% if lead %}
+<section class="pg-sec fm-lead-sec" aria-label="{{ lead.title }}"><div class="pg-in">
+ <article class="fm-lead">
+  <a class="fm-pic fm-lead-pic" href="{{ url_for('main.video_detail', video_id=lead.id) }}" aria-label="Watch {{ lead.title }}" {{ film_data(lead) }} data-look-wipe><span class="fm-lead-frame">{{ film_img(lead, '(max-width:767px) 92vw, 88vw', eager=True) }}</span><span class="fm-lead-call">{{ play_mark() }}<span class="pg-mono">{{ experience_content.films.window }}</span></span>{{ film_time(lead) }}</a>
+  <div class="fm-lead-copy"><h2{% if lead.title|length > 26 %} class="fm-long"{% endif %}><a href="{{ url_for('main.video_detail', video_id=lead.id) }}" tabindex="-1">{{ lead.title }}</a></h2><p class="pg-mono">{{ film_facts(lead) }}</p></div>
+ </article>
+</div></section>
+{% endif %}
+{# A row of filter buttons shows only when it gives a choice: the films on the page differ in that tag. #}
+{% set rails = [] %}
+{% for field, label, values, active, tag in [('style','Style',all_tags.styles,active_style,'style_tag'),('location','Location',all_tags.locations,active_location,'location_tag'),('level','Rider level',all_tags.levels,active_level,'rider_level')] if values and (filtering or videos|map(attribute=tag)|unique|list|length > 1) %}{% set _ = rails.append((field, label, values, active)) %}{% endfor %}
+{% set rest = videos|rejectattr('id', 'equalto', lead.id)|list if lead else videos %}
+{% if rails or rest or not videos %}
+<section class="pg-sec fm-list-sec" id="films"><div class="pg-in">
+{% if has_films and rails %}
+ <nav class="film-filters fm-filters" aria-label="Filter films">
+ {% for field, label, values, active in rails %}
+  {% set kept = {'style': active_style, 'location': active_location, 'level': active_level} %}
+  <div class="fm-rail"><p class="pg-mono" id="filter-{{ field }}">{{ label }}</p><ul class="fm-chips" aria-labelledby="filter-{{ field }}">
+   {% set _ = kept.update({field: none}) %}<li><a class="fm-chip fm-chip-all" href="{{ url_for('main.gallery', **kept) }}#films"{% if not active %} aria-current="true"{% endif %}>All</a></li>
+   {% for value in values|sort %}{% set _ = kept.update({field: value}) %}<li><a class="fm-chip" href="{{ url_for('main.gallery', **kept) }}#films"{% if active == value %} aria-current="true"{% endif %}>{{ value }}</a></li>{% endfor %}
+  </ul></div>
+ {% endfor %}
+ {% if filtering %}<a class="fm-clear pg-mono" href="{{ url_for('main.gallery') }}#films">Clear filters <span aria-hidden="true">&times;</span></a>{% endif %}
+ </nav>
+{% endif %}
+{% if rest %}
+ <div class="fm-grid">{% for video in rest %}{% set big = loop.index % 12 in [4, 10] and loop.revindex >= 3 %}
+ <article class="fm-card{{ ' fm-big' if big }}{{ ' fm-big-right' if big and loop.index % 12 == 10 }}">
+  <a class="fm-pic" href="{{ url_for('main.video_detail', video_id=video.id) }}" aria-label="Watch {{ video.title }}" {{ film_data(video) }}>{{ film_img(video, '(max-width:639px) 92vw, (max-width:1099px) 46vw, ' ~ ('60vw' if big else '30vw')) }}{{ play_mark() }}{{ film_time(video) }}</a>
+  <div class="fm-copy"><h3><a href="{{ url_for('main.video_detail', video_id=video.id) }}" tabindex="-1">{{ video.title }}</a></h3><p class="pg-mono">{{ film_facts(video) }}</p>{% if big and video.description %}<p class="fm-blurb">{{ video.description }}</p>{% endif %}</div>
+ </article>{% endfor %}</div>
+{% elif not videos %}
+ <div class="ap-empty fm-empty"><span class="fm-finder" aria-hidden="true"><i></i></span><p class="look-label">Nothing here yet</p><h2>The next film<br>is on its way.</h2><p>{% if filtering %}No films match these filters. Try a different combination.{% else %}Films join the collection as they are made.{% endif %}</p><a class="pg-link" href="{{ url_for('main.gallery') if filtering else url_for('main.index') ~ '#ride' }}">{{ 'See all films' if filtering else experience_content.finale.button }} &#8599;</a></div>
+{% endif %}
+</div></section>
+{% endif %}
 {{ closing() }}
 {% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/gallery.js', v=experience_version) }}"></script>{% endblock %}

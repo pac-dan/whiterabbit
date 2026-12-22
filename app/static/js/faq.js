@@ -1,33 +1,9 @@
-/**
- * FAQ Page JavaScript
- * Handles accordion and search functionality
- */
-
-document.addEventListener('DOMContentLoaded', function() {
-    // FAQ Accordion
-    document.querySelectorAll('.faq-question').forEach(button => {
-        button.addEventListener('click', () => {
-            const answer = button.nextElementSibling;
-            const icon = button.querySelector('i');
-            
-            if (answer && icon) {
-                answer.classList.toggle('hidden');
-                icon.classList.toggle('fa-chevron-down');
-                icon.classList.toggle('fa-chevron-up');
-            }
-        });
-    });
-
-    // FAQ Search
-    const searchInput = document.getElementById('faq-search');
-    if (searchInput) {
-        searchInput.addEventListener('input', (e) => {
-            const searchTerm = e.target.value.toLowerCase();
-            document.querySelectorAll('.faq-item').forEach(item => {
-                const text = item.textContent.toLowerCase();
-                item.style.display = text.includes(searchTerm) ? 'block' : 'none';
-            });
-        });
-    }
-});
-
+// The FAQ page: a link that points at one question (/faq#tour-question) opens that question,
+// and a jump to a group puts the reader's place at its first question. The search is in public.js.
+const open = () => {
+  const id = decodeURIComponent(location.hash.slice(1));
+  const target = id && document.getElementById(id);
+  if (target && target.matches('details[data-faq]')) target.open = true;
+};
+addEventListener('hashchange', open);
+open();

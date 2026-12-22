@@ -1,0 +1,22 @@
+{# The waiver set for reading (design sweep, 22 Dec 2026). Not one word is changed: every line of WAIVER_TEXT is
+   printed as it is, in the same order. A line that starts with a number opens a part, a line that starts with a
+   bullet joins a list, any other line is a paragraph. Used by waiver.html, waiver_standalone.html and
+   payment/waiver.html. #}
+{% macro waiver_parts(text) -%}
+<ol class="pv-toc" data-waiver-toc aria-label="Parts of the waiver">{% for raw in text.strip().split('\n') %}{% set line = raw.strip() %}{% if line and line[0] in '123456789' and '. ' in line[:5] %}{% set bits = line.split('. ', 1) %}<li><a href="#waiver-part-{{ bits[0] }}"><span>{{ '%02d'|format(bits[0]|int) }}</span>{{ bits[1] }}</a></li>{% endif %}{% endfor %}</ol>
+{%- endmacro %}
+{% macro waiver_copy(text) -%}
+{% set at = namespace(part=false, list=false, lead=0) %}
+<div class="pv-waiver" data-waiver-text>
+{% for raw in text.strip().split('\n') %}{% set line = raw.strip() %}
+{% if line %}
+{% if line[0] in '123456789' and '. ' in line[:5] %}{% set bits = line.split('. ', 1) %}{% if at.list %}</ul>{% set at.list = false %}{% endif %}{% if at.part %}</section>{% endif %}{% set at.part = true %}
+<section id="waiver-part-{{ bits[0] }}" data-waiver-part><h3>{{ line }}</h3>
+{% elif line.startswith('•') %}{% if not at.list %}<ul>{% set at.list = true %}{% endif %}<li>{{ line }}</li>
+{% else %}{% if at.list %}</ul>{% set at.list = false %}{% endif %}{% if not at.part %}{% set at.lead = at.lead + 1 %}<p class="{{ 'pv-waiver-title' if at.lead == 1 else 'pv-waiver-read' }}">{{ line }}</p>{% else %}<p>{{ line }}</p>{% endif %}
+{% endif %}
+{% endif %}
+{% endfor %}
+{% if at.list %}</ul>{% endif %}{% if at.part %}</section>{% endif %}
+</div>
+{%- endmacro %}

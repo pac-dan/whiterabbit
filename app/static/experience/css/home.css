@@ -364,6 +364,68 @@ body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
 .flow-site .film-navigation{margin:18px 0 26px}
 @media(prefers-reduced-motion:reduce){.flow-site .floating-film,.flow-site .film-select video{transition:none}}
 
+/* Design sweep, 22 Dec 2026. The clips are upright (9:16) and were shown cut down to 2:3 at 330 by 495. Each card is now
+   the whole clip, as tall as the screen allows. One bar under them holds the count, the name, the arrows and the way
+   in; the line over it fills while the clip in the middle has the floor. An opened clip gets a window of its own shape. */
+.flow-site .floating-gallery{max-width:1320px}
+.flow-site .film-stage{--film-w:clamp(210px,min(70vw,38svh),440px);height:calc(var(--film-w)*16/9)}
+.flow-site .film-select{height:calc(var(--film-w)*16/9);border-radius:16px}
+.flow-site .floating-film.is-selected .film-select,.flow-site .floating-film:nth-child(2n).is-selected .film-select{box-shadow:0 44px 90px -34px #000e}
+.flow-site .film-select:focus-visible{outline:2px solid #ff9479;outline-offset:5px}
+.flow-site .film-bar{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:clamp(14px,2vw,28px);margin-top:clamp(22px,3.4svh,34px);padding-top:clamp(18px,2.8svh,28px)}
+.flow-site .film-progress{position:absolute;left:0;right:0;top:0;height:2px;overflow:hidden;background:#bca2b333}
+.flow-site .film-progress i{display:block;height:100%;background:#ff9479;transform:scaleX(0);transform-origin:left center}
+.flow-site .film-bar .film-selected-info{display:flex;justify-content:flex-start;align-items:baseline;gap:clamp(14px,2vw,28px);min-width:0;max-width:none;margin:0;padding:0;border:0;border-image:none}
+.flow-site .film-bar .film-selected-info>div{min-width:0}
+.flow-site .film-bar .film-selected-info h3{margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 clamp(1.5rem,2.6vw,2.4rem)/1.1 Montserrat,sans-serif;letter-spacing:-.04em;color:#f6f1f4}
+.flow-site .film-bar .film-selected-info p{margin:6px 0 0;font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#bbaab5}
+.flow-site .film-bar .film-selected-info p:empty{display:none}
+.flow-site .film-bar .exp-counter{flex:none;font:500 .8rem/1 var(--mono);letter-spacing:.07em;color:#ff9479}
+.flow-site .film-bar .film-navigation{margin:0;gap:10px}
+.flow-site .film-bar .film-navigation button{width:52px;height:52px;color:#f6f1f4;cursor:pointer;transition:border-color .25s ease,color .25s ease,background-color .25s ease,transform .2s ease}
+.flow-site .film-bar .film-navigation button:active:not(:disabled){transform:scale(.92);background:#ff947922}
+.flow-site .film-bar .film-navigation button:focus-visible,.flow-site .film-bar .film-watch:focus-visible{outline:2px solid #ff9479;outline-offset:4px}
+.flow-site .film-bar .film-watch{display:inline-flex;align-items:center;min-height:52px;margin:0;padding:0 30px;border:1px solid #ff9479;background:#ff9479;color:#1c0d27;font:700 .92rem/1 Montserrat,sans-serif;box-shadow:none;transition:background-color .2s ease,border-color .2s ease,transform .2s ease}
+.flow-site .film-bar .film-watch:hover{background:#ffb6a4;border-color:#ffb6a4;color:#1c0d27;box-shadow:none}
+.flow-site .film-bar .film-watch:active{transform:scale(.97)}
+.flow-site .film-foot{display:flex;justify-content:space-between;align-items:center;gap:8px 24px;max-width:1320px;margin:clamp(14px,2.2svh,22px) auto 0}
+.flow-site .film-foot .film-provenance{max-width:none;margin:0;text-align:left;font-size:.8rem;line-height:1.55;color:#bbaab5}
+.flow-site .film-foot .flow-text-link{display:inline-block;width:auto;margin:0;font-size:.95rem}
+.flow-site .film-dialog{padding:clamp(12px,1.6vw,20px);border-radius:16px;border-color:#bca2b340;background:#1a0d22}
+.flow-site .film-dialog::backdrop{background:#0d0513f2}
+.flow-site .film-dialog-head{margin-bottom:12px}
+.flow-site .film-dialog-head h2{font:800 1.15rem/1.2 Montserrat,sans-serif;letter-spacing:-.03em}
+.flow-site .film-dialog-head button{min-height:44px;padding:0 18px;color:#f6f1f4;cursor:pointer;transition:border-color .25s ease,color .25s ease}
+.flow-site .film-dialog-head button:hover{border-color:#ff9479;color:#ff9479}
+.flow-site .film-dialog>p{margin:12px 0 0;font-size:.85rem}
+.flow-site .film-dialog.is-upright{width:fit-content;max-width:94vw}
+.flow-site .film-dialog.is-upright #film-player video{width:auto;max-width:100%;height:min(72svh,calc((94vw - 42px)*16/9));aspect-ratio:var(--film-ar,9/16);border-radius:10px}
+@media(max-width:767px){
+ .flow-site .film-bar{grid-template-columns:minmax(0,1fr) auto;row-gap:16px}
+ .flow-site .film-bar .film-selected-info{grid-column:1/-1}
+ .flow-site .film-bar .film-navigation{justify-content:flex-start}
+ .flow-site .film-bar .film-watch{justify-self:end}
+ .flow-site .film-foot{flex-direction:column;align-items:flex-start}
+}
+@media(prefers-reduced-motion:reduce){.flow-site .film-progress{display:none}.flow-site .film-bar .film-navigation button,.flow-site .film-bar .film-watch{transition:none}}
+/* The stepped edge over the places rose in the page's own colour across the last 150px of the films, so it showed
+   nothing and hid the clip's name and the Watch button as they scrolled by. It only belongs where a picture ends. */
+.flow-site .home-places>.home-steps{display:none}
+/* Design sweep, 22 Dec 2026. Join: the form is what the headline asks for, so it comes first and the label "Or talk
+   to us" reads after it. A rider's words, when there are some, are set as a statement like the rest of the page. */
+.flow-site .home-join .join-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+.flow-site .home-join .join-talk{order:0}
+.flow-site .home-join .flow-review{max-width:1320px;margin:clamp(56px,9svh,96px) auto 0;padding:clamp(26px,4svh,40px) 0 0;border:0;border-top:1px solid #bca2b340}
+.flow-site .home-join .flow-review blockquote{max-width:28ch;margin:0 0 18px;font:600 var(--t-state)/1.16 Montserrat,sans-serif;letter-spacing:-.035em;color:#f6f1f4}
+.flow-site .home-join .flow-review figcaption{font:500 .8rem/1.55 var(--mono);letter-spacing:.07em;text-transform:uppercase;color:#bbaab5}
+@media(max-width:900px){.flow-site .home-join .join-grid{grid-template-columns:1fr}}
+/* On a phone the social box sits on the right edge half way down (59px wide). The large lines stop short of it. */
+@media(max-width:767px){
+ .flow-site .home-places .locals-copy p:not(.look-label),.flow-site .home-note .look-note-body p:first-child,.flow-site .home-note .look-note-body p:nth-child(2),.flow-site .home-join .join-head .exp-subline,.flow-site .home-join .join-form .coffee-place,.flow-site .home-join .join-form .coffee-status,.flow-site .home-join .flow-review blockquote{max-width:calc(100% - 46px)}
+ /* The closing name was one 35px line on a phone. Now two lines, the first as wide as the column. */
+ .flow-site .home-wordmark{padding-inline:24px;font-size:11.4vw;line-height:.9;white-space:normal;text-align:left}
+}
+
 /* The sign-in box: opens on the home page, and from the map section. */
 .flow-site .home-signin-open{margin:14px 0 0;padding:0;border:0;background:none;color:#ff9479;font:600 .95rem/1.4 Montserrat,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:underline;text-underline-offset:5px;text-decoration-color:#ff947966}
 .flow-site .home-signin-open[hidden]{display:none}
@@ -386,3 +448,101 @@ body:not(.flow-still) .flow-site[data-opening=clean] .home-cue{opacity:1}
 @keyframes brand-slide{to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.flow-site .brand-track{animation:none;width:auto;flex-wrap:wrap;justify-content:center;row-gap:22px}.flow-site .brand-track li[aria-hidden]{display:none}.flow-site .brand-run{-webkit-mask-image:none;mask-image:none}}
 .flow-still .brand-track{animation-play-state:paused}
+
+/* Design sweep, 22 Dec 2026: the top half of the page (hero, strip, map, the day).
+   The map section. The picture is the product, so nothing is written across the runs: the headline is one line
+   in the sky with the summit between its halves, and the words sit in one ruled row along the foot. */
+.flow-site .home-wide{gap:28px;padding:clamp(104px,12.6svh,128px) 6vw 62px}
+.flow-site .home-wide-pic img{object-position:56% 0}
+.flow-site .home-wide-pic::after{background:linear-gradient(180deg,#120818 0,#120818b3 13%,#12081800 33%,#12081800 68%,#120818b8 80%,#120818 93%)}
+.flow-site .home-wide-pic figcaption{bottom:26px;max-width:calc(88vw - 230px)}
+/* A wide screen: the picture is placed by the screen's width, so the top run always starts under the headline and
+   the lowest run always ends above the ruled row, on a short laptop and a tall monitor alike. */
+@media(min-width:768px) and (min-aspect-ratio:5/4){
+ .flow-site .home-wide{min-height:max(100svh,calc(45.6vw + 240px))}
+ .flow-site .home-wide-pic img{inset:max(44px,calc(150px - 9.4vw)) auto auto -3vw;width:106vw;height:auto;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 80%,transparent)}
+}
+.flow-site .home-wide-foot{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px clamp(28px,5vw,84px);padding:22px 0 34px;border-top:1px solid #f6f1f44d}
+.flow-site .home-wide-foot>div:first-child{display:contents}
+/* Where it is, set like a map's corner note: on the rule, at the far end from the lowest runs. */
+.flow-site .home-wide-foot .home-mono{position:absolute;right:0;bottom:calc(100% + 12px);color:#f6f1f4;text-shadow:0 1px 12px #120818}
+.flow-site .home-wide-foot .look-line{max-width:52ch;margin:0;text-shadow:0 1px 16px #120818}
+.flow-site .home-wide-go{flex-direction:row-reverse;align-items:center;gap:8px 28px}
+.flow-site .home-wide-go .home-signin-open,.flow-site .home-wide-go .exp-button{margin:0}
+.flow-site .home-wide-foot .home-mono{white-space:nowrap}
+.flow-site .home-wide-pic a:focus-visible{outline:2px solid #ff9479;outline-offset:-6px}
+/* The picture and the button are one way in: pointing at the mountain lights the button. */
+.flow-site .home-wide:has(.home-wide-pic a:hover) .home-wide-go .exp-button{background:#ffb6a4;border-color:#ffb6a4}
+@media(min-width:768px){
+ .flow-site .home-wide-title{align-items:baseline}
+ .flow-site .home-wide-title .home-side{white-space:nowrap;text-shadow:0 2px 34px #12081873}
+ .flow-site .home-wide-title .home-side>span{display:inline}
+ .flow-site .home-wide-title .home-side:last-child{margin-top:0}
+}
+@supports(animation-timeline:view()){
+ @media(prefers-reduced-motion:no-preference){.flow-site .home-wide-pic img{transform-origin:56% 0;animation-name:home-map-drift}}
+}
+@keyframes home-map-drift{from{transform:scale(1.08)}45%,to{transform:scale(1)}}
+@media(max-width:1023px) and (min-width:768px){
+ .flow-site .home-wide-go{flex-direction:column;align-items:flex-end}
+}
+@media(max-width:767px){
+ /* Phone: the headline is two lines, one from each edge; the runs show clear between it and the words.
+    The words keep off the right edge, where the social box rides. */
+ .flow-site .home-wide{gap:0;padding:92px 20px 22px}
+ .flow-site .home-wide-pic img{object-position:60% 50%}
+ .flow-site .home-wide-title{flex-direction:column;align-items:stretch;gap:0}
+ .flow-site .home-wide-title .home-side{white-space:nowrap}
+ .flow-site .home-wide-title .home-side>span{display:inline}
+ .flow-site .home-wide-title .home-side:last-child{margin-top:.04em}
+ .flow-site .home-wide-pic::after{background:linear-gradient(180deg,#120818 0,#120818cc 12%,#12081833 28%,#12081800 34%,#12081800 51%,#120818e6 61%,#120818 67%)}
+ .flow-site .home-wide-foot{display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:18px 56px 66px 0}
+ .flow-site .home-wide-foot .home-mono{position:static;font-size:.68rem;letter-spacing:.04em;color:#d7cbd3}
+ .flow-site .home-wide-go{flex-direction:column;align-items:flex-start;gap:14px;margin-top:6px}
+ .flow-site .home-wide-pic figcaption{left:20px;right:76px;bottom:24px;max-width:none}
+}
+
+/* The hero's line never leaves one word alone on its last row. */
+.flow-site .home-hero .exp-subline{text-wrap:balance}
+/* Still View is a small label in the page's mono, not a bare underlined link. */
+.flow-site #static-toggle{font:500 .72rem/1 var(--mono);letter-spacing:.08em;text-transform:uppercase;text-decoration:none;color:#bbaab5;transition:color .25s ease}
+.flow-site #static-toggle:hover,.flow-site #static-toggle:focus-visible{color:#f6f1f4}
+@media(prefers-reduced-motion:reduce){.flow-site #static-toggle{transition:none}}
+/* On a short laptop it sat on the film window's corner: it keeps to the strip under the window. */
+@media(min-width:768px){.flow-site .flow-status{bottom:6px}}
+
+/* The joins. The film leaves under a stepped edge as the strip comes up, and comes back under the same edge,
+   turned over, when the map has gone by. */
+.flow-site .home-brands{overflow:visible;border-top:0}
+/* Where the headline is still there at the foot of the hero (Still View, less motion), it stays in front of the steps. */
+.flow-site .home-hero .flow-copy{position:relative;z-index:3}
+/* Phone: while the hero's own two buttons are up, Still View waits; it sat right under them. */
+@media(max-width:767px){.flow-site[data-opening=words] .flow-status{opacity:0;visibility:hidden}}
+.flow-site .home-steps-down{top:-1px;bottom:auto;align-items:flex-start;z-index:0}
+.flow-site .home-steps-down i{transform-origin:top;animation:none}
+
+/* The day. Each stop is numbered, in the small label over its word. */
+.flow-site .journey-stops{counter-reset:stop}
+.flow-site .journey-stop{counter-increment:stop}
+.flow-site .stop-when{display:flex;align-items:center;gap:14px}
+.flow-site .stop-when::before{content:counter(stop,decimal-leading-zero);font:500 .8rem/1 var(--mono);letter-spacing:.07em;color:#f6f1f4}
+.flow-site .stop-when::after{content:"";flex:0 1 clamp(36px,7vw,110px);height:1px;background:#f6f1f459}
+/* On a wide screen the word keeps to its own column beside the film window: it is sized so the longest single
+   word fits, and two words break onto two lines before they reach the film. */
+@media(min-width:768px){
+ .flow-site{--stop-col:calc(94vw - max(6vw,50vw - 620px) - min(84svh,1100px)*.5625 - clamp(28px,3vw,48px))}
+ /* The headline the same way: two lines beside the film, not one line across it (its last word was white on snow). */
+ .flow-site .home-hero .home-line{white-space:normal;max-width:var(--stop-col)}
+ .flow-site .home-hero h1{font-size:max(3.4rem,min(13.2vw,12.4rem,var(--stop-col)/4.1))}
+ .flow-site .home-hero .exp-subline{max-width:min(34ch,var(--stop-col))}
+ .flow-site .stop-card h2{max-width:var(--stop-col);font-size:max(3.4rem,min(17vw,17rem,var(--stop-col)/2.95));white-space:normal;text-wrap:initial}
+ .flow-site .stop-line{max-width:min(32ch,var(--stop-col))}
+ /* A word that ends on a tail (the p of Meet up) keeps its line of text clear of it. */
+ .flow-site #stop-meet-up-title{margin-bottom:.17em}
+}
+/* Down to the end of the film the snow button is a round one in the right-hand rail, under the social box:
+   clear of the film window and of the map's own button. */
+@media(min-width:1024px){
+ .flow-site:not([data-past-film=true]) .look-snow-toggle,.flow-site:not([data-past-film=true]):has(.journey-map[data-visible=true]) .look-snow-toggle{right:max(8px,calc(3vw - 22px));bottom:56px;width:44px;padding:0;justify-content:center;border-radius:50%}
+ .flow-site:not([data-past-film=true]) .look-snow-toggle span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}

@@ -1,16 +1,34 @@
 {% extends 'public_base.html' %}
-{% from 'includes/public_macros.html' import eyebrow, closing, video_card with context %}
+{% from 'includes/public_macros.html' import eyebrow, closing with context %}
+{% from 'gallery/_film_card.html' import film_card, play_mark with context %}
 {% block page_title %}{{ (video.title ~ ' | Momentum Crew')|truncate(60, False, '…', 0) }}{% endblock %}
 {% block meta_description %}{{ (video.title ~ ': ' ~ (video.description or 'a film shot in Bansko by Momentum Crew.'))|striptags|truncate(160, False, '…', 0) }}{% endblock %}
+{% block main_class %} pg-page fm-page fm-film{% endblock %}
+{# One film (design sweep, 22 Dec 2026): the player first and as wide as the page, the title and its facts under
+   it, then what to do next: another film, every film, the map, and the closing question. #}
 {% block page_content %}
-<a class="ap-back" href="{{ url_for('main.gallery') }}">← The collection</a>
-<header class="video-hero">{{ eyebrow('02',video.location_tag or 'From the mountain') }}<h1>{{ video.title }}</h1><div class="video-tags">{% for tag in [video.location_tag,video.style_tag,video.rider_level] if tag %}<span>{{ tag }}</span>{% endfor %}</div></header>
 {% set media = public_video_media(video) %}
-{% if video.is_comparison and video.before_youtube_id and video.after_youtube_id %}<div class="ap-grid comparison-grid">{% for id,label in [(video.before_youtube_id,'Before the edit'),(video.after_youtube_id,'The finished film')] %}<div><p class="ap-eyebrow">{{ label }}</p><div class="video-poster"><img src="{{ media.image }}" alt="{{ label }} preview"><button type="button" data-embed="https://www.youtube-nocookie.com/embed/{{ id }}?rel=0" data-video-title="{{ label }}"><span aria-hidden="true">▷</span><small>Play {{ label }}</small></button></div></div>{% endfor %}</div>
-{% else %}<div class="video-poster"><img src="{{ media.image }}" data-fallback="{{ media.fallback }}" alt="{{ video.title }} preview"><button type="button" data-embed="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}?rel=0" data-video-title="{{ video.title }}"><span aria-hidden="true">▷</span><small>Play the film</small></button></div>{% endif %}
-<div class="video-meta"><p><span>{{ video.view_count }} views</span><span>{{ video.created_at|datetime('%B %Y') }}</span></p><button class="ap-filter-button" type="button" data-like-url="{{ url_for('main.like_video', video_id=video.id) }}" aria-label="Like {{ video.title }}">♡ <span data-like-count>{{ video.like_count }}</span></button></div>
-<p class="ap-status" data-video-status role="status"></p>
-<div class="detail-layout"><div><section class="detail-section"><h2>Behind the run.</h2><p>{{ video.description or 'A moment from the mountain, captured by Momentum Crew.' }}</p></section><section class="detail-section"><a class="ap-text-link" href="https://www.youtube.com/watch?v={{ video.youtube_id }}" target="_blank" rel="noopener">Watch on YouTube ↗</a> <button class="ap-filter-button" data-copy-link type="button">Copy film link ↗</button></section></div><aside class="detail-aside"><div class="session-body"><p class="look-label">Your turn next</p><h2>Ride it.<br>Keep it.</h2><p>Want your own day on film? Come for coffee and ask us.</p><a class="exp-button" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }}</a></div></aside></div>
-{% if related_videos %}<section class="ap-section"><div class="ap-section-head"><h2>One more run?</h2><a class="ap-text-link" href="{{ url_for('main.gallery') }}">All films ↗</a></div><div class="ap-grid">{% for related in related_videos %}{{ video_card(related,loop.index0) }}{% endfor %}</div></section>{% endif %}
+<section class="pg-sec pg-first fm-stage"><div class="pg-in">
+ <div class="fm-top"><a class="ap-back pg-mono" href="{{ url_for('main.gallery') }}">← The collection</a>{% if current_user.is_authenticated and current_user.is_admin %}<p class="fm-staff pg-mono"><span>Staff</span><a href="{{ url_for('admin.edit_video', video_id=video.id) }}">Edit this film &#8599;</a><a href="{{ url_for('admin.new_video') }}">Add a film &#8599;</a></p>{% endif %}</div>
+ {% if video.is_comparison and video.before_youtube_id and video.after_youtube_id %}<div class="fm-compare">{% for id,label in [(video.before_youtube_id,'Before the edit'),(video.after_youtube_id,'The finished film')] %}<div><p class="pg-mono">{{ label }}</p><div class="fm-player"><img src="https://img.youtube.com/vi/{{ id }}/hqdefault.jpg" data-fallback="{{ media.fallback }}" alt="{{ label }} preview" width="480" height="270"><button type="button" data-embed="https://www.youtube-nocookie.com/embed/{{ id }}?rel=0" data-video-title="{{ label }}">{{ play_mark() }}<small>Play {{ label }}</small></button></div></div>{% endfor %}</div>
+ {% else %}<div class="fm-player" data-look-wipe><span class="fm-lead-frame"><img src="{{ media.image }}" data-fallback="{{ media.fallback }}" alt="{{ video.title }} preview" width="1280" height="720" fetchpriority="high"></span><button type="button" data-embed="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}?rel=0" data-video-title="{{ video.title }}">{{ play_mark() }}<small>Play the film</small></button></div>{% endif %}
+ <header class="video-hero fm-title"><div>{{ eyebrow('02',video.location_tag or 'From the mountain') }}<h1{% if video.title|length > 26 %} class="fm-long"{% endif %}>{{ video.title }}</h1></div>
+  <div class="fm-title-facts"><p class="pg-mono video-meta"><span>{{ video.view_count }} views</span><span>{{ video.created_at|datetime('%B %Y') }}</span></p><div class="video-tags">{% for tag in [video.location_tag,video.style_tag,video.rider_level] if tag %}<span>{{ tag }}</span>{% endfor %}</div></div>
+ </header>
+</div></section>
+<section class="pg-sec fm-about"><div class="pg-in fm-about-in">
+ <div class="fm-about-words"><h2>Behind the run.</h2><p class="fm-desc">{{ video.description or 'A moment from the mountain, captured by Momentum Crew.' }}</p>
+  <div class="fm-acts"><button class="fm-chip fm-like" type="button" data-like-url="{{ url_for('main.like_video', video_id=video.id) }}" aria-label="Like {{ video.title }}"><span aria-hidden="true">♡</span> <span data-like-count>{{ video.like_count }}</span></button><button class="fm-chip" data-copy-link type="button">Copy film link ↗</button><a class="pg-link" href="https://www.youtube.com/watch?v={{ video.youtube_id }}" target="_blank" rel="noopener">Watch on YouTube ↗</a></div>
+  <p class="ap-status pg-mono" data-video-status role="status"></p>
+ </div>
+ <aside class="fm-turn"><p class="look-label">Your turn next</p><h2>Ride it.<br>Keep it.</h2><p>Want your own day on film? Come for coffee and ask us.</p><a class="pg-link" href="{{ url_for('main.index') }}#ride">{{ experience_content.finale.button }} &#8599;</a></aside>
+</div></section>
+<section class="pg-sec fm-next"><div class="pg-in">
+ {% if related_videos %}<div class="ap-section-head"><h2>One more run?</h2></div><div class="fm-grid fm-grid-three">{% for related in related_videos %}{{ film_card(related) }}{% endfor %}</div>{% endif %}
+ <ul class="pg-rows fm-rows">
+  <li><a class="pg-row" href="{{ url_for('main.gallery') }}"><strong>All films</strong><span><em>{{ experience_content.films.subline }}</em></span></a></li>
+  <li><a class="pg-row" href="{{ url_for('main.mountain_map') }}"><strong>{{ experience_content.about.where.mountain.name }}</strong><span>{% for fact in experience_content.about.where.mountain.facts %}<em>{{ fact }}</em>{% endfor %}</span></a></li>
+ </ul>
+</div></section>
 {{ closing() }}
 {% endblock %}

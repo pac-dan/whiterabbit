@@ -62,7 +62,9 @@ function describe(lon, lat, who) {
 
 // ---- the panel and the list work with or without 3D ------------------------
 let selected = null, view = null, closed = new Set(cfg.closed || []), closedRuns = new Set(cfg.closedRuns || []);
-const caption = $('map-caption'), say = text => { if (caption) { caption.textContent = text; caption.hidden = !text; } };
+const caption = $('map-caption'), say = text => { if (caption) { caption.textContent = text; caption.hidden = !text || (!status.hidden && status.textContent === text); } };
+// The status line sits on the map (22 Dec 2026): a tap puts it away, a link inside it still works.
+status.addEventListener('click', e => { if (!e.target.closest('a')) status.hidden = true; });
 function select(ref, fly = true) {
   const run = byRef[ref]; if (!run) return;
   const typing = selected === run ? panel.querySelector('.map-tag-form:not([hidden]) input') : null;   // a redraw keeps a half-typed tag
@@ -497,7 +499,8 @@ function build() {
     const long = run.parts.slice().sort((a, b2) => b2.pts.length - a.pts.length)[0].pts, p = long[Math.floor(long.length * .25)];
     labels.push(run.label = {text: `${run.ref} · ${run.name}`, at: world(p[0], p[1], .45), rank: 0, near: 38, kind: `run map-${run.colour}`});
   }
-  for (const peak of (places.peaks || []).filter(p => p.m >= 2000 || p.name === 'Shiligarnika')) labels.push({text: `${peak.name} · ${peak.m.toLocaleString('en')} m`, at: world(peak.at[0], peak.at[1], .5), rank: peak.m > 2700 ? 3 : 1, near: peak.m > 2700 ? 999 : 80, kind: 'peak'});
+  for (const peak of (places.peaks || []).filter(p => (p.m >= 2000 || p.name === 'Shiligarnika') && !/ \d$/.test(p.name)))   // a peak's second top ("Kutelo 2") only stacked a second name beside the first
+    labels.push({text: `${peak.name} · ${peak.m.toLocaleString('en')} m`, at: world(peak.at[0], peak.at[1], .5), rank: peak.m > 2700 ? 3 : 1, near: peak.m > 2700 ? 999 : 80, kind: 'peak'});
   for (const town of places.towns || []) labels.push({text: town.name, at: world(town.at[0], town.at[1], .9), rank: 4, near: 999, kind: 'town'});
   labels.sort((a, b2) => b2.rank - a.rank);
   for (const label of labels) { label.node = document.createElement('span'); label.node.className = `map-label map-label-${label.kind}`; label.node.textContent = label.text; label.wide = label.text.length * 6.4 + 18; badges.append(label.node); }
@@ -514,7 +517,7 @@ function build() {
 
   // ---- camera ---------------------------------------------------------------
   const centre = new T.Vector3(); runs.forEach(r => centre.add(r.anchor)); centre.divideScalar(runs.length);
-  const HOME = {az: -2.25, pol: 1.08, goalDist: 62 * Math.max(1, .95 * stage.clientHeight / stage.clientWidth)}; // tall screens stand further back
+  const HOME = {az: -2.25, pol: 1.08, goalDist: 62 * Math.max(1, 1.12 * stage.clientHeight / stage.clientWidth)}; // tall screens stand further back, far enough that every run is on a phone's first view
   const soft = (x, z) => { let sum = groundY(x, z) * 2; for (let i = 0; i < 6; i++) sum += groundY(x + 2.2 * Math.cos(i * 1.0472), z + 2.2 * Math.sin(i * 1.0472)); return sum / 8; }; // the ground with the bumps ironed out
   const mid = {target: centre.clone(), az: HOME.az, pol: HOME.pol, dist: 0, floor: 0};   // a half-way step between where we are heading and what is on screen: two soft steps hide a shaky hand
   const cam = {...HOME, azNow: HOME.az, polNow: HOME.pol, dist: HOME.goalDist * 1.5, target: centre.clone(), goal: centre.clone()}; // az, pol, goal, goalDist are where we are heading; the rest eases there
@@ -526,7 +529,7 @@ function build() {
   let fixed = []; // where the buttons and the colour key sit, so names stay out from under them
   function size() {
     const w = stage.clientWidth, h = stage.clientHeight, s = stage.getBoundingClientRect(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
-    fixed = [...stage.querySelectorAll('.map-tools,.map-key,.map-caption:not([hidden])')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
+    fixed = [...stage.querySelectorAll('.map-tools,.map-key,.map-pan,.map-dock,.map-says')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
   }
   new ResizeObserver(size).observe(stage); size();
   new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
@@ -706,7 +709,7 @@ function build() {
     dirty = true;
   }
 
-  const v = new T.Vector3(), start = performance.now(); let frames = 0;
+  const v = new T.Vector3(), start = performance.now(); let frames = 0, shownAz = 9;
   function frame(now) {
     requestAnimationFrame(frame);
     if (!visible) return;
@@ -732,6 +735,7 @@ function build() {
       if (under > -1.5) camera.position.y += under > 0 ? under + .75 * .5 : Math.pow((under + 1.5) / 1.5, 2) * .375;   // blends in over the last stretch instead of a sudden push
     }
     camera.lookAt(cam.target);
+    if (Math.abs(cam.azNow - shownAz) > .004) { shownAz = cam.azNow; stage.style.setProperty('--map-az', shownAz.toFixed(3) + 'rad'); }   // the compass on the whole-mountain button
     const far = cam.dist > 42; if (far !== wide[0]?.visible) { wide.forEach(m => { m.visible = far; }); thin.forEach(m => { m.visible = !far; }); }
     if (!still) ride(time.value);
     const beat = 1 + .35 * Math.sin(now / 320);
@@ -812,5 +816,15 @@ if (cfg.crew) import(cfg.crew.js).then(async m => {
   const crew = window.__map.crew = m.start(api);
   if (cfg.crew.members) window.__map.members = (await import(cfg.crew.members)).start({...api, crew, spotById, openSpot, freshSpots, setSpotView: fn => { spotView = fn; }, shownSpot: () => document.querySelector('[data-spot][aria-pressed=true]')?.dataset.spot || ''});
 }).catch(error => console.warn('Crew pings unavailable', error));
+// The dock is on the map (22 Dec 2026), so it is there in full screen too. Its boxes open under the map, one at a time:
+// opening one shuts the others, leaves full screen, and brings the page to it.
+const boxes = ['map-crew', 'map-meet', 'map-trick', 'map-clip-box'].map($).filter(Boolean);
+const boxWatch = new MutationObserver(list => {
+  const opened = list.map(m => m.target).find(b => !b.hidden); if (!opened) return;
+  for (const b of boxes) if (b !== opened && !b.hidden) { b.hidden = true; root.querySelector(`[aria-controls="${b.id}"]`)?.setAttribute('aria-expanded', 'false'); }
+  if (stage.classList.contains('is-full')) $('map-full')?.click();
+  requestAnimationFrame(() => opened.scrollIntoView({behavior: still ? 'auto' : 'smooth', block: 'start'}));
+});
+boxes.forEach(b => boxWatch.observe(b, {attributes: true, attributeFilter: ['hidden']}));
 window.__map = {ready: true, edges: [W / 2, H / 2], liftNames: runsData.lifts.map(l => l.name), liftAt: (name, end) => runsData.lifts.find(l => l.name === name)[end], spots: spots.length, openSpot, runs: runs.length, lifts: runsData.lifts.length, has3d: Boolean(view), select, place, look: (lon, lat, dist) => view?.look(lon, lat, dist), describe, get selected() { return selected?.ref || null; }, get tags() { return tags; }, filterRuns, get view() { return view?.state; }};
 root.dataset.ready = 'true';

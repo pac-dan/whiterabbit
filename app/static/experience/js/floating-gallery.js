@@ -3,14 +3,14 @@
 export function createFloatingGallery(cards,asset){
  const region=document.getElementById('floating-gallery'),stage=document.getElementById('film-stage'),items=[...stage.querySelectorAll('[data-film]')];
  const dialog=document.getElementById('film-dialog'),player=document.getElementById('film-player');
- const previous=document.getElementById('film-prev'),next=document.getElementById('film-next');
+ const previous=document.getElementById('film-prev'),next=document.getElementById('film-next'),fill=document.querySelector('#film-progress i'),source=document.getElementById('film-source-link');
  const count=cards.length,wrap=i=>((i%count)+count)%count;
  const REACH=3.4;          // cards this far from the middle are drawn; the rest wait out of sight
  const HOLD=5200;          // ms a clip stays in the middle before the carousel moves on
  const QUIET=9000;         // ms it waits after someone touches it
  // pos is where the carousel is (it can sit between two cards); goal is the card it is heading for.
  let pos=0,goal=0,active=-1,step=300,drawn=NaN,last=0,arrivedAt=0,touchedAt=-1e9,hover=false,visible=false;
- let drag=null,moved=false,showing=-1,invoker=null,playing=null;
+ let drag=null,moved=false,showing=-1,invoker=null,playing=null,filled=-1;
  const listeners=[];const on=(el,type,fn,options)=>{el.addEventListener(type,fn,options);listeners.push(()=>el.removeEventListener(type,fn,options));};
  const settled=()=>Math.abs(goal-pos)<.02;
  function measure(){step=(items[0]?.offsetWidth||300)+Math.max(14,Math.min(34,innerWidth*.024));drawn=NaN;}
@@ -47,9 +47,12 @@ export function createFloatingGallery(cards,asset){
  function select(index){let d=wrap(index-Math.round(goal));if(d>count/2)d-=count;go(Math.round(goal)+d);touched();}
  function close(){if(dialog.open)dialog.close();}
  function play(button){const card=cards[active];invoker=button;player.replaceChildren();document.getElementById('film-dialog-title').textContent=card.title;
-  document.getElementById('film-source-link').href=card.link;show(-1);dialog.showModal();
+  if(source)source.href=card.link;show(-1);
+  // The window takes the shape of the clip: an upright clip gets an upright window, not a wide black box.
+  const still=items[active]?.querySelector('img'),shape=(w,h)=>{if(!w||!h)return;dialog.classList.toggle('is-upright',h>w);dialog.style.setProperty('--film-ar',`${w}/${h}`);};
+  dialog.classList.remove('is-upright');dialog.style.removeProperty('--film-ar');if(card.src)shape(still?.naturalWidth,still?.naturalHeight);dialog.showModal();
   if(card.src){const v=document.createElement('video');v.controls=true;v.playsInline=true;v.loop=true;v.preload='metadata';v.src=asset(card.src);v.poster=asset(card.poster);v.setAttribute('aria-label',card.title);player.append(v);playing=v;
-   if(card.start)v.addEventListener('loadedmetadata',()=>{v.currentTime=Math.min(card.start,Math.max(0,v.duration-.1));},{once:true});
+   v.addEventListener('loadedmetadata',()=>{shape(v.videoWidth,v.videoHeight);if(card.start)v.currentTime=Math.min(card.start,Math.max(0,v.duration-.1));},{once:true});
    v.addEventListener('error',()=>{const p=document.createElement('p');p.textContent='This film is unavailable right now. You can still view its details or contact us.';player.replaceChildren(p);},{once:true});v.play().catch(()=>{});
   }else if(card.youtube_id){const frame=document.createElement('iframe');frame.src=`https://www.youtube-nocookie.com/embed/${encodeURIComponent(card.youtube_id)}?autoplay=1&rel=0`;frame.title=card.title;frame.allow='autoplay; fullscreen; picture-in-picture';frame.allowFullscreen=true;player.append(frame);playing=frame;
   }else{const p=document.createElement('p');p.textContent='This film will be available soon. Explore the collection or ask us about your session.';player.append(p);}
@@ -86,6 +89,9 @@ export function createFloatingGallery(cards,asset){
    if(resting&&!arrivedAt)arrivedAt=time;
    if(enabled&&visible&&resting&&!hover&&count>1&&time-touchedAt>QUIET&&time-arrivedAt>HOLD)go(Math.round(goal)+1);
    show(enabled&&visible&&resting?active:-1);
+   // The line over the bar: how long the clip in the middle has left before the carousel moves on.
+   if(fill){const waiting=enabled&&visible&&resting&&!hover&&count>1,part=waiting?Math.max(0,Math.min(1,(time-Math.max(arrivedAt,touchedAt+QUIET-HOLD))/HOLD)):0,shown=Math.round(part*500)/500;
+    if(shown!==filled){filled=shown;fill.style.transform=`scaleX(${shown})`;}}
   },
   pause(){playing?.pause?.();show(-1);},dispose(){close();show(-1);listeners.forEach(off=>off());}};
 }

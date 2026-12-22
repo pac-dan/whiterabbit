@@ -2,13 +2,18 @@
 {% block page_title %}Is this a Bansko snowboard tour?{% endblock %}
 {% block meta_description %}Momentum Crew films you riding in Bansko. Read what the day is, what it is not, and how it fits around your own plans on the mountain.{% endblock %}
 {% from 'includes/public_macros.html' import closing with context %}
+{% block main_class %} pg-page pg-tour{% endblock %}
+{# The tour question (GAPS.md G-02): the title and the three lines are fixed word for word. Design sweep,
+   22 Dec 2026: on the shared system (pages.css): the question as the page title, the answer as three
+   numbered statements beside a still from the crew film. #}
 {% block page_content %}
-<header class="ap-intro"><div><h1>Is this a Bansko snowboard tour?</h1></div></header>
-<section class="ap-section tour-question">
+<header class="pg-sec pg-first"><div class="pg-in"><p class="look-label">{{ experience_content.faq_page.label }}</p><h1 class="pg-title">Is this a Bansko snowboard tour?</h1></div></header>
+<section class="ap-section tour-question"><div class="pg-in pg-duo"><div class="pg-answer">
 <p>No. You ride your own day, wherever you like. We come along and film it.</p>
 <p>We are a film crew. We are not guides or instructors, and we do not run tours or lessons.</p>
 <p>You bring your own lift pass and kit. You go home with your holiday on film.</p>
 <a class="exp-button" href="{{ url_for('main.contact') }}">Ask us a question</a>
+</div><figure class="pg-still" data-look-rise><img src="{{ url_for('static', filename='experience/media/crew-film-stop-3.webp', v=experience_version) }}" alt="A snowboarder riding past pine trees in Bansko, filmed from the slope"></figure></div>
 </section>
 {{ closing() }}
 {% endblock %}

@@ -1,9 +1,14 @@
 {% extends 'public_base.html' %}
 {% block page_title %}Booking Terms | Momentum Crew{% endblock %}
 {% block meta_description %}The booking terms for Momentum Crew in Bansko: {% if prices_on_request %}how a day is fixed, moving a date for bad weather, closed lifts or illness, and what you bring{% else %}the deposit, moving a date for bad weather, closed lifts or illness, and refunds{% endif %}.{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/workflows.css', v='sweep-1') }}">{% endblock %}
+{% block main_class %} pg-page pv-page pv-quiet{% endblock %}
+{# Design sweep, 22 Dec 2026: the title stays beside the terms on a wide screen and each term is a numbered row.
+   Not one word of the terms is changed. #}
 {% block page_content %}
-<header class="ap-intro"><div><h1>Booking terms</h1></div></header>
-<section class="ap-section booking-terms" data-booking-terms>
+<div class="pg-sec pg-first"><div class="pg-in pv-cols">
+<header class="pv-stick"><h1>Booking terms</h1></header>
+<section class="booking-terms" data-booking-terms>
 {% if prices_on_request %}<p>We agree the price and how you pay when we confirm your day. You pay nothing on this site.</p>{% else %}<p>You pay half when you book. This deposit holds your day and is not refundable.</p>
 <p>You pay the other half after your session. We send your film, clips and photos once the full price is paid.</p>{% endif %}
 <p>Your day is fixed only when we confirm it by email.</p>
@@ -17,4 +22,5 @@
 <p>We post clips that show you only if you have said we may.</p>
 <p>Questions: <a href="mailto:{{ support_email }}">{{ support_email }}</a></p>
 </section>
+</div></div>
 {% endblock %}

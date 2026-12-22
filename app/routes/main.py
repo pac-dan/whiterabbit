@@ -130,6 +130,11 @@ def video_detail(video_id):
     )
     # Remove current video from related
     related_videos = [v for v in related_videos if v.id != video.id][:3]
+    # A film whose tags no other film shares would end with nothing to watch next: fill up to three with the
+    # newest films (design sweep, 22 Dec 2026).
+    if len(related_videos) < 3:
+        seen = {video.id, *(v.id for v in related_videos)}
+        related_videos += [v for v in Video.get_recent_videos(limit=6) if v.id not in seen][:3 - len(related_videos)]
 
     return render_template(
         'gallery/video_detail.html',

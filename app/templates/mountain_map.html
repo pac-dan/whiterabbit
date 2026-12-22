@@ -1,31 +1,32 @@
 {% extends 'public_base.html' %}
 {% block page_title %}Bansko Piste Map in 3D: Runs and Lifts | Momentum Crew{% endblock %}
 {% block meta_description %}A 3D map of the Bansko ski runs and lifts in plain English. Tap a run to see how hard and how long it is, or tap Where am I to find yourself on the mountain.{% endblock %}
-{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-15') }}">{% if signin %}<link rel="stylesheet" href="{{ url_for('static', filename='css/signin-box.css', v='map-17') }}">{% endif %}{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/mountain-map.css', v='map-18') }}">{% if signin %}<link rel="stylesheet" href="{{ url_for('static', filename='css/signin-box.css', v='map-18') }}">{% endif %}{% endblock %}
 {% from 'includes/public_macros.html' import closing with context %}
 {% block main_class %} pg-page pg-map{% endblock %}
 {# The map is the first thing on the page (PR 34). Under it: the run list, what the map does as rows, and the
-   shared closing. Everything inside #mountain-map is the map's own and is not restyled here. DRAFT wording. #}
+   shared closing. Everything inside #mountain-map is the map's own and is not restyled here. DRAFT wording.
+   22 Dec 2026: the action buttons are a dock on the map itself (so they are there in full screen), the status line
+   sits on the map too, and the boxes the dock opens come out under the map, one at a time. #}
 {% block page_content %}
 {% set words = experience_content.map_page %}
 <h1 class="map-h1">Bansko mountain map</h1>
 <section id="mountain-map" class="mountain-map" aria-label="Bansko mountain map">
  {% if spot %}<p class="map-spot" data-map-spot><strong>Crew spot today: Run {{ spot.run_ref }}.</strong> {{ spot.note or '' }}</p>{% endif %}
- <div class="map-actions"><button type="button" id="map-locate" class="exp-button">Where am I?</button><button type="button" id="map-crew-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-crew">Crew pings</button><button type="button" id="map-meet-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-meet">Meetups</button><button type="button" id="map-trick-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-trick">Claim a spot</button>{% if staff %}<button type="button" id="map-clip-open" class="exp-button exp-button-quiet" aria-expanded="false" aria-controls="map-clip-box">Add a clip</button>{% endif %}<button type="button" id="map-share" class="exp-button exp-button-quiet" hidden>Send my spot to a friend</button></div>
- <div id="map-crew" class="map-crew" hidden></div>
- <div id="map-meet" class="map-crew" hidden></div>
- <div id="map-trick" class="map-crew" hidden></div>
- {% if staff %}<div id="map-clip-box" class="map-crew map-clip-box" hidden></div>{% endif %}
- <p id="map-where" class="map-where" role="status" aria-live="polite" hidden></p>
  <div id="map-stage" class="map-stage" tabindex="0" aria-label="3D map. Drag to move it, pinch to zoom, twist two fingers to turn it, slide two fingers up or down to tilt it, tap twice to fly in, or tap twice, hold and drag to turn it. The arrow buttons and the arrow keys move it too.">
   <div id="map-badges" class="map-badges"></div>
-  <div class="map-tools"><button type="button" id="map-in" aria-label="Zoom in">+</button><button type="button" id="map-out" aria-label="Zoom out">−</button><button type="button" id="map-left" aria-label="Turn the map left">⟲</button><button type="button" id="map-right" aria-label="Turn the map right">⟳</button><button type="button" id="map-tilt" aria-label="Look from above or from the side">Tilt</button><button type="button" id="map-reset" aria-label="Back to the whole mountain">Reset</button><button type="button" id="map-full" aria-label="Fill the screen with the map" aria-pressed="false">Full</button></div>
+  <div class="map-dock" role="group" aria-label="On the map"><button type="button" id="map-locate">Where am I?</button><button type="button" id="map-crew-open" aria-expanded="false" aria-controls="map-crew">Crew pings</button><button type="button" id="map-meet-open" aria-expanded="false" aria-controls="map-meet">Meetups</button><button type="button" id="map-trick-open" aria-expanded="false" aria-controls="map-trick">Claim a spot</button>{% if staff %}<button type="button" id="map-clip-open" aria-expanded="false" aria-controls="map-clip-box">Add a clip</button>{% endif %}<button type="button" id="map-share" hidden>Send my spot to a friend</button></div>
+  <div class="map-tools"><span class="map-tools-pair"><button type="button" id="map-in" aria-label="Zoom in">+</button><button type="button" id="map-out" aria-label="Zoom out">−</button></span><span class="map-tools-pair map-tools-turn"><button type="button" id="map-left" aria-label="Turn the map left">⟲</button><button type="button" id="map-right" aria-label="Turn the map right">⟳</button></span><button type="button" id="map-tilt" aria-label="Look from above or from the side">Tilt</button><button type="button" id="map-reset" aria-label="Back to the whole mountain">Reset</button><button type="button" id="map-full" aria-label="Fill the screen with the map" aria-pressed="false">Full</button></div>
   <div class="map-pan" role="group" aria-label="Move the map"><button type="button" id="map-pan-up" data-pan="0,1" aria-label="Move the map up"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 15l6-6 6 6"/></svg></button><button type="button" id="map-pan-left" data-pan="1,0" aria-label="Move the map left"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M15 6l-6 6 6 6"/></svg></button><button type="button" id="map-pan-right" data-pan="-1,0" aria-label="Move the map right"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg></button><button type="button" id="map-pan-down" data-pan="0,-1" aria-label="Move the map down"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg></button></div>
-  <p id="map-caption" class="map-caption" hidden></p>
+  <div class="map-says"><p id="map-where" class="map-where" role="status" aria-live="polite" hidden></p><p id="map-caption" class="map-caption" hidden></p></div>
   <p id="map-tip" class="map-tip" role="status" hidden></p>
   <ul class="map-key" aria-label="Colours"><li class="map-green">Green</li><li class="map-blue">Blue</li><li class="map-red">Red</li><li class="map-black">Black</li><li class="map-lift">Lift</li></ul>
   <p id="map-fallback" class="map-fallback" hidden>The 3D view could not start on this device. The run list below still works.</p>
  </div>
+ <div id="map-crew" class="map-crew" hidden></div>
+ <div id="map-meet" class="map-crew" hidden></div>
+ <div id="map-trick" class="map-crew" hidden></div>
+ {% if staff %}<div id="map-clip-box" class="map-crew map-clip-box" hidden></div>{% endif %}
  <div id="map-tags" class="map-tags" role="group" aria-label="Show runs good for" hidden></div>
  <div id="map-panel" class="map-panel" aria-live="polite" hidden></div>
  {% if spots %}<h2 class="map-list-title">Spots</h2>
@@ -45,4 +46,4 @@
 <script type="application/json" id="mountain-map-data"{% if csp_nonce is defined %} nonce="{{ csp_nonce() }}"{% endif %}>{{ map_config|tojson }}</script>
 {% endblock %}
 {# A visitor is asked to sign in as the map opens (Dan, 18 Dec 2026). Members and staff never see it. It sits outside the page's own words. #}
-{% block extra_js %}{% if signin %}{% set s = signin %}{% include 'includes/signin_box.html' %}{% endif %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-16') }}"></script>{% if signin %}<script type="module" src="{{ url_for('static', filename='experience/js/signin.js', v='map-18') }}"></script>{% endif %}{% endblock %}
+{% block extra_js %}{% if signin %}{% set s = signin %}{% include 'includes/signin_box.html' %}{% endif %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/mountain-map.js', v='map-17') }}"></script>{% if signin %}<script type="module" src="{{ url_for('static', filename='experience/js/signin.js', v='map-18') }}"></script>{% endif %}{% endblock %}

@@ -1,28 +1,42 @@
 {% extends 'workflow_base.html' %}
+{% from 'gallery/_film_card.html' import play_mark with context %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}My films | Momentum Crew{% endblock %}
+{% block main_class %} pg-page fm-page fm-mine{% endblock %}
+{# A rider's own films (design sweep, 22 Dec 2026), in the films pages' language: each booking is a section,
+   each film a 16:9 picture that plays in place when pressed (nothing loads from YouTube before that). #}
 {% block workflow %}
 {% if not email %}
-<p class="ap-eyebrow">MY FILMS</p><h1>Your films, in one place.</h1>
-<section class="workflow-panel">
-{% if sent %}<h2>Check your email.</h2><p role="status">If that email has a booking with us, we have sent it a link to your films page. It works for 30 days.</p>
-{% else %}<h2>Sign in with your email.</h2><p>Use the email you booked with. We send you a link. There is no password.</p>
-<form method="post" action="{{ url_for('main.my_films') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label><button class="exp-button">Send me the link</button></form>{% endif %}
-</section>
+<section class="pg-sec pg-first"><div class="pg-in">
+ <p class="look-label">My films</p><h1>Your films, in one place.</h1>
+ <div class="fm-door">
+ {% if sent %}<h2>Check your email.</h2><p class="pg-state" role="status">If that email has a booking with us, we have sent it a link to your films page. It works for 30 days.</p>
+ {% else %}<h2>Sign in with your email.</h2><p class="pg-body">Use the email you booked with. We send you a link. There is no password.</p>
+ <form method="post" action="{{ url_for('main.my_films') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label class="pg-mono" for="my-films-email">Email</label><input id="my-films-email" name="email" type="email" autocomplete="email" inputmode="email" required maxlength="200"><button class="exp-button">Send me the link</button></form>{% endif %}
+ </div>
+</div></section>
 {% else %}
-<p class="ap-eyebrow">MY FILMS</p><h1>Your films.</h1>
-<p data-guest-email>Signed in as {{ email }}.</p>
+<section class="pg-sec pg-first"><div class="pg-in">
+ <p class="look-label">My films</p><h1>Your films.</h1>
+ <div class="fm-who"><p class="pg-mono" data-guest-email>Signed in as {{ email }}.</p><form method="post" action="{{ url_for('main.my_films_out') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="fm-out pg-mono">Sign out</button></form></div>
+</div></section>
 {% for item in orders %}{% set b = item.booking %}
-<section class="workflow-panel" data-order="{{ b.id }}"><h2>{{ b.package_name }}</h2>
-<p>Booked {{ b.created_at.strftime('%d %B %Y') }}{% if b.calendly_event_start %} · Session {{ b.calendly_event_start.strftime('%d %B %Y') }}{% endif %}</p>
-{% if item.balance_link %}<p>Still to pay: <strong>€{{ '%.2f'|format(b.balance_cents / 100) }}</strong>. Your films arrive once this is paid.</p><a class="exp-button" href="{{ item.balance_link }}">Pay the rest</a>
-{% elif item.videos or item.files %}
-{% for id in item.videos %}<div class="my-film"><iframe src="https://www.youtube-nocookie.com/embed/{{ id }}" title="{{ b.package_name }} film {{ loop.index }}" loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe></div>{% endfor %}
-{% for link in item.files %}<p><a class="ap-text-link" href="{{ link }}" rel="noopener">Open your photos and files {{ loop.index if item.files|length > 1 }} ↗</a></p>{% endfor %}
-{% else %}<p>Your films are not ready yet. We will email you when they are.</p>{% endif %}
-</section>
-{% else %}<section class="workflow-panel"><p>No bookings under this email yet.</p><a class="exp-button" href="{{ url_for('main.contact') }}">Ask us about a film day</a></section>
+<section class="pg-sec fm-order" data-order="{{ b.id }}"><div class="pg-in">
+ <div class="fm-order-head"><h2>{{ b.package_name }}</h2><p class="pg-mono">Booked {{ b.created_at.strftime('%d %B %Y') }}{% if b.calendly_event_start %} · Session {{ b.calendly_event_start.strftime('%d %B %Y') }}{% endif %}</p></div>
+ {% if item.balance_link %}<p class="pg-state">Still to pay: <strong>€{{ '%.2f'|format(b.balance_cents / 100) }}</strong>. Your films arrive once this is paid.</p><a class="exp-button" href="{{ item.balance_link }}">Pay the rest</a>
+ {% elif item.videos or item.files %}
+ {% if item.videos %}<div class="fm-grid fm-mine-grid">{% for id in item.videos %}<div class="fm-player"><img src="https://img.youtube.com/vi/{{ id }}/hqdefault.jpg" srcset="https://img.youtube.com/vi/{{ id }}/mqdefault.jpg 320w, https://img.youtube.com/vi/{{ id }}/hqdefault.jpg 480w" sizes="(max-width:767px) 92vw, 44vw" data-large="https://img.youtube.com/vi/{{ id }}/maxresdefault.jpg" alt="" width="480" height="270" loading="lazy" decoding="async"><button type="button" data-embed="https://www.youtube-nocookie.com/embed/{{ id }}?rel=0" data-video-title="{{ b.package_name }} film {{ loop.index }}" aria-label="{{ experience_content.films.window }} {{ loop.index }}">{{ play_mark() }}<small>{{ experience_content.films.window }}</small><span class="fm-time">{{ '%02d'|format(loop.index) }}</span></button></div>{% endfor %}</div>{% endif %}
+ {% for link in item.files %}<p class="fm-files"><a class="pg-link" href="{{ link }}" rel="noopener">Open your photos and files {{ loop.index if item.files|length > 1 }} ↗</a></p>{% endfor %}
+ {% else %}<div class="fm-wait"><span class="fm-finder" aria-hidden="true"><i></i></span><p class="pg-state">Your films are not ready yet. We will email you when they are.</p></div>{% endif %}
+</div></section>
+{% else %}<section class="pg-sec fm-order"><div class="pg-in"><p class="pg-state">No bookings under this email yet.</p><a class="exp-button" href="{{ url_for('main.contact') }}">Ask us about a film day</a></div></section>
 {% endfor %}
-<form method="post" action="{{ url_for('main.my_films_out') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="ap-text-link" style="background:none;border:0;cursor:pointer">Sign out</button></form>
+<section class="pg-sec fm-next"><div class="pg-in">
+ <ul class="pg-rows fm-rows">
+  <li><a class="pg-row" href="{{ url_for('main.gallery') }}"><strong>All films</strong><span><em>{{ experience_content.films.subline }}</em></span></a></li>
+  <li><a class="pg-row" href="{{ url_for('main.mountain_map') }}"><strong>{{ experience_content.about.where.mountain.name }}</strong><span>{% for fact in experience_content.about.where.mountain.facts %}<em>{{ fact }}</em>{% endfor %}</span></a></li>
+ </ul>
+</div></section>
 {% endif %}
 {% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/gallery.js', v=experience_version) }}"></script>{% endblock %}

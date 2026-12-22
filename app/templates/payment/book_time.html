@@ -1,20 +1,24 @@
 {% extends 'workflow_base.html' %}
 {% block robots %}noindex, nofollow{% endblock %}
 {% block page_title %}Ask for your day — Momentum Crew{% endblock %}
-{% block workflow %}<p class="ap-eyebrow">03 / YOUR DAY ON THE MOUNTAIN</p><h1>Which day would you like?</h1>
-<section class="workflow-panel"><h2>{{ pkg.name }}</h2><p>Payment received. Waiver signed. Your reference is MC-{{ booking.id }}.</p><p>Tell us the day you would like. We will confirm your day by email. Nothing is fixed until we do.</p></section>
-{% if errors %}<div class="workflow-panel" role="alert"><h2>Please check your answers</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
-<form method="post" class="workflow-panel" novalidate>
+{% block main_class %} pg-page pv-page pv-quiet{% endblock %}
+{% block workflow %}<div class="pv-in">
+<ol class="pv-steps" aria-label="Your booking, step by step"><li class="is-done"><span>Payment verified</span></li><li class="is-done"><span>Waiver</span></li><li aria-current="step"><span>Your day on the mountain</span></li><li><span>Your session</span></li></ol>
+<div class="pv-cols">
+<header><h1>Which day would you like?</h1>
+<section><h2 class="pv-lede">{{ pkg.name }}</h2><p class="pv-text">Payment received. Waiver signed. Your reference is MC-{{ booking.id }}.</p><p class="pv-text">Tell us the day you would like. We will confirm your day by email. Nothing is fixed until we do.</p></section></header>
+<div>
+{% if errors %}<div class="pv-alert" role="alert"><h2>Please check your answers</h2><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="pv-form" novalidate>
 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 <input type="hidden" name="token" value="{{ token }}">
-<label>First choice of day<input name="first_choice" type="date" required min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('first_choice', '') }}"></label>
-<label>Second choice (optional)<input name="second_choice" type="date" min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('second_choice', '') }}"></label>
-<label>How many riders<input name="riders" type="number" required min="1" max="{{ max_riders }}" step="1" inputmode="numeric" value="{{ form.get('riders', '') }}"></label>
-<fieldset><legend>How do you ride?</legend>{% for level in riding_levels %}<label class="check"><input type="radio" name="riding_level" value="{{ level }}" required{% if form.get('riding_level') == level %} checked{% endif %}>{{ level }}</label>{% endfor %}</fieldset>
-<label>Phone or WhatsApp, so we can find you on the day (optional)<input name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone', '') }}"></label>
-<label>Anything we should know? (optional)<textarea name="notes" maxlength="1000" rows="4">{{ form.get('notes', '') }}</textarea></label>
-<button class="exp-button" type="submit">Ask for this day</button>
-<p><a class="ap-text-link" href="{{ url_for('main.privacy') }}">How we keep your details ↗</a></p>
+<div class="pv-pair"><div class="pv-field"><label for="day-first">First choice of day</label><input id="day-first" name="first_choice" type="date" required min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('first_choice', '') }}"></div>
+<div class="pv-field"><label for="day-second">Second choice (optional)</label><input id="day-second" name="second_choice" type="date" min="{{ today.isoformat() }}" max="{{ last_day.isoformat() }}" value="{{ form.get('second_choice', '') }}"></div></div>
+<div class="pv-field"><label for="day-riders">How many riders</label><input id="day-riders" name="riders" type="number" required min="1" max="{{ max_riders }}" step="1" inputmode="numeric" value="{{ form.get('riders', '') }}"></div>
+<fieldset class="pv-field"><legend>How do you ride?</legend><div class="pv-choice">{% for level in riding_levels %}<label class="pv-check"><input type="radio" name="riding_level" value="{{ level }}" required{% if form.get('riding_level') == level %} checked{% endif %}><span>{{ level }}</span></label>{% endfor %}</div></fieldset>
+<div class="pv-field"><label for="day-phone">Phone or WhatsApp, so we can find you on the day (optional)</label><input id="day-phone" name="phone" type="tel" maxlength="30" autocomplete="tel" value="{{ form.get('phone', '') }}"></div>
+<div class="pv-field"><label for="day-notes">Anything we should know? (optional)</label><textarea id="day-notes" name="notes" maxlength="1000" rows="2">{{ form.get('notes', '') }}</textarea></div>
+<div class="pv-actions"><button class="exp-button" type="submit">Ask for this day</button><a class="pv-link" href="{{ url_for('main.privacy') }}">How we keep your details {{ arrow() }}</a></div>
 </form>
-{% if calendly_url %}<section class="workflow-panel"><p>You can also pick a time in our booking calendar. We still confirm your day by email.</p><a class="exp-button" href="{{ calendly_url }}" target="_blank" rel="noopener">Open booking calendar</a></section>{% endif %}
-{% endblock %}
+{% if calendly_url %}<section class="pv-gap"><p class="pv-text">You can also pick a time in our booking calendar. We still confirm your day by email.</p><div class="pv-actions"><a class="pv-link" href="{{ calendly_url }}" target="_blank" rel="noopener">Open booking calendar {{ arrow() }}</a></div></section>{% endif %}
+</div></div></div>{% endblock %}

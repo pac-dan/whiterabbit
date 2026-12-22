@@ -1,27 +1,34 @@
 {% extends 'public_base.html' %}
 {% block page_title %}Privacy | Momentum Crew{% endblock %}
 {% block meta_description %}What the Momentum Crew site stores about you, why it keeps it, who sees it, how long it stays and how to ask for it to be removed.{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/workflows.css', v='sweep-1') }}">{% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/workflows.js', v='sweep-1') }}"></script>{% endblock %}
+{% block main_class %} pg-page pv-page pv-quiet{% endblock %}
+{# Design sweep, 22 Dec 2026: the title and a list of the four parts stay beside the text on a wide screen.
+   Not one word of the text is changed; the list repeats the four headings. #}
 {% block page_content %}
-<header class="ap-intro"><div><h1>Privacy</h1></div></header>
-<section class="ap-section privacy" data-privacy>
-<h2>What we keep and why</h2>
+<div class="pg-sec pg-first"><div class="pg-in pv-cols">
+<header class="pv-rail"><h1>Privacy</h1><ol class="pv-toc pv-toc-keep" aria-label="On this page"><li><a href="#privacy-keep"><span>01</span>What we keep and why</a></li>{% if not prices_on_request %}<li><a href="#privacy-payments"><span>02</span>Payments</a></li>{% endif %}<li><a href="#privacy-others"><span>{{ '02' if prices_on_request else '03' }}</span>Stickers, cookies and other companies</a></li><li><a href="#privacy-yours"><span>{{ '03' if prices_on_request else '04' }}</span>Your details</a></li></ol></header>
+<section class="privacy" data-privacy data-parts>
+<h2 id="privacy-keep" data-part>What we keep and why</h2>
 <p data-privacy-item="booking">When you book, we keep the name and email address you give, so we can confirm your day and send you your film.</p>
 <p data-privacy-item="date-page">We keep your answers on the date page: the days you ask for, how many riders, how you ride, your phone number if you give it, and your note. We use them to plan your session and find you on the day.</p>
 <p data-privacy-item="waiver">We keep your signed waiver: the name you type as your signature, your email, the time you signed, and the internet address and browser you signed from. This is our record that you signed it.</p>
 <p data-privacy-item="posting">We keep whether you said we may post clips that show you, and when you said it. You can change your mind at any time.</p>
 <p data-privacy-item="messages">If you write to us on the contact page, we keep your name, email, subject and message so we can answer you. If you send feedback, we keep your rating, your words, your email if you give it, and the internet address and browser it came from.</p>
 <p data-privacy-item="newsletter">If you sign up for news, we keep your email address and when you signed up.</p>
-{% if not prices_on_request %}<h2>Payments</h2>
+{% if not prices_on_request %}<h2 id="privacy-payments" data-part>Payments</h2>
 <p data-privacy-item="card">You pay on the page of our payment provider, Stripe. Your card details go to Stripe and never reach this site. Stripe tells us the payment went through, with the name and email you gave there.</p>{% endif %}
-<h2>Stickers, cookies and other companies</h2>
+<h2 id="privacy-others" data-part>Stickers, cookies and other companies</h2>
 <p data-privacy-item="sticker">When someone scans one of our stickers, we count the scan for that day. We keep nothing about who scanned it.</p>
 <p data-privacy-item="ping">If you join the crew map, we keep the rider name and email address you type and a cookie that remembers you on that phone. When you send a ping, riders who joined the crew map can see your rider name and the place you pinged for 30 minutes. If you link up with another rider, the riders in your party can see the last place you shared. We never share where you are unless you ping or link up. To have your rider name and email removed, write to us.</p>
 <p data-privacy-item="member">If you sign in to the crew map with Google, Google tells us your name, your email address and your profile picture, and nothing else. We keep them so you can ping, join meetups, post trick clips and vote, and so we can take someone off the map who misuses it. Other members see your rider name, never your email. We email you crew news only if you say yes, and you can change your mind by writing to us. Google's sign-in script loads from Google only when you open a members' part of the map. To have your account and everything you posted removed, write to us.</p>
 <p data-privacy-item="cookie">This site sets one cookie. It keeps your booking in progress from one step to the next and protects the forms from misuse. We use no cookies for tracking.</p>
 <p data-privacy-item="hosts">This site runs on Vercel. Its database is kept by Neon, in London.{% if not prices_on_request %} Stripe takes the payments.{% endif %} These companies hold your details for us.</p>
 <p data-privacy-item="outside">Our pages load their fonts and scripts from this site's own server. Films kept on YouTube load from YouTube, a Google company, only when you press play; YouTube's own privacy terms apply to that.</p>
-<h2>Your details</h2>
+<h2 id="privacy-yours" data-part>Your details</h2>
 <p data-privacy-item="contact">To see, correct or delete your details, write to <a href="mailto:{{ support_email }}">{{ support_email }}</a>. We answer within one month.</p>
 <p data-privacy-item="complaint">If you are unhappy with how we handle your details, you can complain to the data protection authority where you live. In Bulgaria that is the Commission for Personal Data Protection, <a href="https://cpdp.bg/en/" rel="noopener">cpdp.bg</a>.</p>
 </section>
+</div></div>
 {% endblock %}

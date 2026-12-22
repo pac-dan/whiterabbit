@@ -2,58 +2,61 @@
 {% from 'includes/public_macros.html' import eyebrow with context %}
 {% block page_title %}Tell us what you think | Momentum Crew{% endblock %}
 {% block title %}Tell us what you think | Momentum Crew{% endblock %}
+{% block extra_css %}{{ super() }}<link rel="stylesheet" href="{{ url_for('static', filename='css/workflows.css', v='sweep-1') }}">{% endblock %}
+{% block extra_js %}{{ super() }}<script type="module" src="{{ url_for('static', filename='js/workflows.js', v='sweep-1') }}"></script>{% endblock %}
+{% block main_class %} pg-page pv-page pv-quiet{% endblock %}
+{# Design sweep, 22 Dec 2026: on the shared system, the same words. The form sends what it always sent
+   (rating 1 to 5, text, email); the rating is five large numbers to press, not a drop-down. #}
 {% block page_content %}
-<header class="ap-intro">
-    <div>
-        {{ eyebrow('07','After your day') }}
-        <h1>Tell us<br>what you think.</h1>
-    </div>
-    <p>Short, honest, anonymous if you want it. We read every one and reply when we can.</p>
-</header>
-
-<div class="contact-layout">
-    <form class="contact-form" method="post" action="{{ url_for('main.feedback') }}" novalidate>
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p class="ap-eyebrow">YOUR TAKE</p>
-        <h2>How are we doing so far?</h2>
-
-        <div>
-            <label for="feedback-rating">Rating (1 = rough, 5 = loved it)</label>
-            <select id="feedback-rating" name="rating" required>
-                {% set current = values.rating or '' %}
-                <option value="">Pick a number…</option>
-                {% for n in [1, 2, 3, 4, 5] %}
-                    <option value="{{ n }}"{% if current == n|string %} selected{% endif %}>{{ n }}</option>
-                {% endfor %}
-            </select>
-            {% if errors.rating %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.rating }}</p>{% endif %}
+<div class="pg-sec pg-first"><div class="pg-in pv-cols">
+<header>
+    {{ eyebrow('07','After your day') }}
+    <h1>Tell us<br>what you think.</h1>
+    <p class="pv-lede">Short, honest, anonymous if you want it. We read every one and reply when we can.</p>
+    <div class="pv-lines">
+        <div class="contact-line">
+            <p class="pv-fact">Prefer email?</p>
+            <a class="pv-link" href="mailto:{{ support_email }}?subject=Feedback">{{ support_email }}</a>
         </div>
+        <div class="contact-line">
+            <p class="pv-fact">Why we ask</p>
+            <p class="pv-text">We are a small crew. What you tell us decides what we change next.</p>
+        </div>
+    </div>
+</header>
+<div>
+    <p class="look-label">Your take</p>
+    <h2>How are we doing so far?</h2>
+    <form class="pv-form pv-gap" method="post" action="{{ url_for('main.feedback') }}" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <fieldset class="pv-field" id="feedback-rating">
+            <legend>Rating (1 = rough, 5 = loved it)</legend>
+            {% set current = values.rating or '' %}
+            <div class="pv-scale">
+                {% for n in [1, 2, 3, 4, 5] %}
+                    <label><input type="radio" name="rating" value="{{ n }}" required aria-label="{{ n }}"{% if current == n|string %} checked{% endif %}><span>{{ n }}</span></label>
+                {% endfor %}
+            </div>
+            {% if errors.rating %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.rating }}</p>{% endif %}
+        </fieldset>
 
-        <div>
+        <div class="pv-field">
             <label for="feedback-text">What should we know?</label>
-            <textarea id="feedback-text" name="text" rows="6" minlength="10" maxlength="2000" required placeholder="What worked? What was missing?">{{ values.text or '' }}</textarea>
+            <textarea id="feedback-text" name="text" rows="3" minlength="10" maxlength="2000" required placeholder="What worked? What was missing?">{{ values.text or '' }}</textarea>
             {% if errors.text %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.text }}</p>{% endif %}
         </div>
 
-        <div>
+        <div class="pv-field">
             <label for="feedback-email">Email (only if you want a reply)</label>
-            <input id="feedback-email" name="email" type="email" autocomplete="email" maxlength="200" value="{{ values.email or '' }}">
+            <input id="feedback-email" name="email" type="email" autocomplete="email" maxlength="200" inputmode="email" autocapitalize="none" spellcheck="false" value="{{ values.email or '' }}">
             {% if errors.email %}<p class="ap-form-note" role="alert" style="color:#ffb6a4">{{ errors.email }}</p>{% endif %}
         </div>
 
-        <button class="exp-button" type="submit">Send feedback</button>
-        <p class="ap-form-note">Anonymous unless you leave an email. We don't share it.</p>
+        <div class="pv-actions">
+            <button class="exp-button" type="submit">Send feedback</button>
+            <p class="pv-note">Anonymous unless you leave an email. We don't share it.</p>
+        </div>
     </form>
-
-    <aside>
-        <div class="contact-line">
-            <p class="ap-eyebrow">PREFER EMAIL?</p>
-            <a href="mailto:{{ support_email }}?subject=Feedback">{{ support_email }}</a>
-        </div>
-        <div class="contact-line">
-            <p class="ap-eyebrow">WHY WE ASK</p>
-            <p>We are a small crew. What you tell us decides what we change next.</p>
-        </div>
-    </aside>
 </div>
+</div></div>
 {% endblock %}
