@@ -1,6 +1,11 @@
 """Conditions on the map: the forecast in words at three heights, and what riders say it is like up there today."""
 import copy
+import functools
+import importlib.util
+import itertools
 import json
+import re
+from collections import defaultdict
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -9,8 +14,10 @@ import requests
 
 from app import db
 from app.models.conditions import WeatherRead
-from app.services import conditions
+from app.models.crew_ping import LiftState
+from app.services import conditions, lift_status, rider_reports
 from app.services.meetups import BANSKO
+from tests.page_words import check_words
 
 # One real reply from the forecast address, read on 24 Dec 2026 at 22:41 in Bansko: 23 Dec 00:00 to 27 Dec 23:00, three heights.
 REPLY = json.loads(Path(__file__).with_name('fixtures').joinpath('weather.json').read_text(encoding='utf-8'))
@@ -285,6 +292,610 @@ def test_day_without_full_riding_hours_is_left_out(app):
     assert len(conditions.dates(without(body, '2026-12-26T08:00', '2026-12-26T17:00'), FIXED)) == 4      # only 09:00 to 16:00 count
     assert conditions.dates(body, bansko(25, 9, 30)) == [date(2026, 12, n) for n in (25, 26, 27)]        # yesterday's copy stops a day short
     assert conditions.dates(without(body, *[label for label in body['time'] if label[11:13] == '10']), FIXED) == []
+
+
+# ---- sentences ----
+_spec = importlib.util.spec_from_file_location('check_wording', Path(__file__).resolve().parents[1] / 'scripts/check_wording.py')
+check_wording = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(check_wording)
+EVENING = bansko(24, 17)                                             # from 16:00 the talk is of tomorrow
+OPEN = {'gate': True, 'gondola_shut': False, 'top_shut': False, 'shut': ''}
+GONDOLA_SHUT, TOP_SHUT = {**OPEN, 'gondola_shut': True}, {**OPEN, 'top_shut': True}
+BY_PLACE = {('snow', 'snow', 'snow'): ('Snowing all the way down to town.', 'Snow down to town'),          # town, mid mountain, up top
+            ('none', 'snow', 'snow'): ('Snow from the gondola top up.', 'Snow from the gondola up'),
+            ('none', 'none', 'snow'): ('Snow up top.', 'Snow up top'),
+            ('rain', 'snow', 'snow'): ('Rain in town, snow from the gondola top up.', 'Rain in town, snow above'),
+            ('rain', 'rain', 'snow'): ('Rain up to the gondola top, snow higher up.', 'Rain low, snow up top'),
+            ('none', 'rain', 'snow'): ('Rain up to the gondola top, snow higher up.', 'Rain low, snow up top'),
+            ('rain', 'rain', 'rain'): ('Rain all the way up.', 'Rain all the way up'),
+            ('rain', 'rain', 'none'): ('Rain up to the gondola top.', 'Rain to the gondola top'),
+            ('rain', 'none', 'none'): ('Rain in town.', 'Rain in town')}
+
+
+def still():
+    """A hand-made forecast, 23 to 27 Dec 2026: every hour clear, calm and cold (2° in town, −3° at mid mountain, −8° up top)."""
+    body = made('2026-12-23T00:00', 120)
+    for pt, t in zip(body['pts'], (2, -3, -8)):
+        pt.update(t=[t] * 120, feel=[t] * 120, wet=[0] * 120, snow=[0] * 120, gust=[10] * 120, code=[0] * 120)
+    return body
+
+
+def put(body, field, value, height=2, day=24, hours=range(9, 17)):
+    """Set one thing at one height (0 town, 1 mid mountain, 2 up top) for those hours of a December day. Snow brings its own water."""
+    for h in hours:
+        i = body['time'].index(f'2026-12-{day:02d}T{h:02d}:00')
+        body['pts'][height][field][i] = value
+        if field == 'snow':
+            body['pts'][height]['wet'][i] = round(value / 0.7, 2)
+    return body
+
+
+def fill(body, field, value, heights=range(3)):
+    """Set one thing for every hour of every day at those heights. value may be a function of the hour of the day."""
+    for height in heights:
+        body['pts'][height][field] = [value(int(label[11:13])) if callable(value) else value for label in body['time']]
+        if field == 'snow':
+            body['pts'][height]['wet'] = [round(value / 0.7, 2)] * len(body['time'])
+    return body
+
+
+def heads(body, at=FIXED, day=None, **lifts):
+    return [said['head'] for said in conditions.clauses(body, day or conditions.lead(at), at, lifts)]
+
+
+def said(body, start, at=FIXED, **lifts):
+    """The one clause whose sentence starts that way."""
+    found = [c for c in conditions.clauses(body, conditions.lead(at), at, lifts) if c['head'].startswith(start)]
+    assert len(found) == 1, (start, found)
+    return found[0]
+
+
+def rows(body, at=FIXED, day=0):
+    """A day's three rows of words, by height: {'top', 'mid', 'town'}."""
+    return dict(zip(('top', 'mid', 'town'), (row['words'] for row in conditions.days(body, at)[day]['rows'])))
+
+
+def lift_read(shut=(), at=FIXED, ago=0):
+    """The resort's page, read well that many minutes before: those lifts closed, the gondola and every other chair open.
+    Returns the map's own list of closed lifts."""
+    lift_status.save({name: name in shut for name in conditions.CHAIRS + conditions.GONDOLA})
+    db.session.get(LiftState, lift_status.CHECKED).updated_at = conditions.utc(at) - timedelta(minutes=ago)
+    db.session.commit()
+    return rider_reports.closed_now()['closed']
+
+
+@functools.lru_cache(maxsize=None)
+def spoken():
+    """Every kind of thing the forecast can say, from a couple of hundred hand-made days, morning and evening: {kind: set of strings}."""
+    out = defaultdict(set)
+
+    def hear(body, times=(FIXED, EVENING), shut=()):
+        for at in times:
+            for lifts in (OPEN,) + (shut if at.hour < 16 else ()):
+                for clause in conditions.clauses(body, conditions.lead(at), at, lifts):
+                    for part in ('head', 'rest', 'short'):
+                        out[part].add(clause[part])
+                told = conditions.forecast(body, lifts, True, at)
+                out['line'].add(told['line'])
+                out['hint'].update(told['hints'])
+                out['chip'].update((told['calm'], told['hold']))
+            for day in told['days']:
+                out['name'].add(day['name'])
+                out['sum'].add(day['sum'])
+                for row in day['rows']:
+                    out['label'].add(row['label'])
+                    out['temp'].add(row['temp'])
+                    out['words'].add(row['words'])
+    for snow in (0.05, 0.3, 0.5, 0.8, 1.2, 2, 4):                    # cm an hour: every bucket turns up overnight, in the day and in a row
+        hear(fill(still(), 'snow', snow))
+    for gust in (10, 30, 45, 60, 85, 120, 250):
+        hear(fill(still(), 'gust', gust), shut=(GONDOLA_SHUT, TOP_SHUT))
+    # the longest and the shortest of each together: snow, gusts, sky, and a mild or a cold day
+    for snow, gust, code, cold in itertools.product((0, 0.05, 4), (10, 30, 45, 60, 85, 120), (0, 45), (False, True)):
+        body = fill(fill(fill(still(), 'snow', snow), 'gust', gust), 'code', code)
+        if cold:                                                     # the widest temperatures a day's own line can hold
+            fill(fill(body, 't', lambda hour: -12.4 if hour < 13 else -10), 'feel', -19.6)
+        hear(body)
+    for triple in itertools.product(('none', 'rain', 'snow'), repeat=3):
+        hear(fallen(triple))
+    for t in (-45, -38, -22, -15, -14, -10, -9, -8, -1, 0, 1, 5, 6, 9, 10, 40):   # every width of temperature, a feels-like well under it, the longest sky word
+        body = fill(fill(still(), 'feel', t - 7), 'code', 2)
+        for height, warmer in enumerate((10, 5, 0)):
+            fill(body, 't', min(40, t + warmer), [height])
+        hear(body)
+    for code in (0, 1, 2, 3, 45, 48, 51, 99):
+        for height in (0, 1, 2):                                     # that sky from this height up
+            hear(fill(still(), 'code', code, range(height, 3)))
+    for first in range(17):                                          # the wind arriving at each hour of the day
+        hear(put(still(), 'gust', 60, hours=range(first, 17)), (bansko(24, 0, 10), FIXED))
+    hear(put(still(), 't', 2, 1, 23, range(12, 16)))                 # a thaw yesterday, frozen since
+    hear(put(still(), 't', 7, 1))                                    # a mild afternoon at mid mountain
+    for gust in (60, 85, 120):
+        hear(everything(gust), shut=(GONDOLA_SHUT, TOP_SHUT))
+    return {kind: found - {''} for kind, found in out.items()}
+
+
+def fallen(triple):
+    """A forecast where that falls at 11:00 on the 24th and 25th: a triple of 'none', 'rain' or 'snow' for town, mid mountain and up top."""
+    body = still()
+    for height, what in enumerate(triple):
+        for day in (24, 25):
+            if what != 'none':
+                put(body, 'snow' if what == 'snow' else 'wet', 1.5, height, day, [11])
+    return body
+
+
+def everything(gust):
+    """A morning with something for every rule to say, the wind getting up at 13:00."""
+    body = put(still(), 'gust', gust, hours=range(13, 17))
+    for height in range(3):
+        put(body, 'snow', 1, height, 23, [22])                       # a little overnight
+        put(body, 'snow', 0.5, height)                               # 4 cm through the day
+    put(body, 't', 2, 1, 23, range(12, 16))                          # a thaw yesterday, frozen since
+    put(body, 't', 6, 1, 24, [14])                                   # and a mild afternoon
+    put(body, 'feel', -20)
+    return put(put(body, 'code', 45), 'code', 45, 1)
+
+
+def test_round_first_then_compare(app):
+    assert [conditions.degrees(t) for t in (-0.4, -0.5, -0.6, 0.4, 0.5, -4.5, -4.6, 3, -45)] == ['0°', '0°', '−1°', '0°', '1°', '−4°', '−5°', '3°', '−45°']
+    assert conditions.degrees(-5) == '−5°'                 # the true minus sign, not a hyphen
+    assert [conditions.near(g) for g in (0, 22.4, 22.5, 52.4, 52.5, 54.6, 57.4, 77.4, 79.6, 97.4, 97.5)] == [0, 20, 25, 50, 55, 55, 55, 75, 80, 95, 100]
+    assert [(conditions.bucket(cm) or (0, None))[1] for cm in (0, 0.4, 0.5, 2.4, 2.5, 7.4, 7.5, 14.4, 14.5, 24.4, 24.5, 90)] == [
+        None, None, 'a dusting', 'a dusting', 'about 5 cm', 'about 5 cm', 'about 10 cm', 'about 10 cm', 'about 20 cm', 'about 20 cm', '30 cm or more', '30 cm or more']
+    assert 0.7 + 0.7 + 0.7 + 0.4 < 2.5 and conditions.whole(0.7 + 0.7 + 0.7 + 0.4) == 3    # a sum a hair under the half still goes up
+    # and the same numbers through the sentences
+    assert heads(put(still(), 't', -0.4)) == ['Clear up top, 0°.'] and heads(put(still(), 't', -0.6)) == ['Clear up top, −1°.']
+    assert conditions.days(put(still(), 't', -0.4), FIXED)[0]['rows'][0]['temp'] == '0°'
+    assert heads(put(still(), 'gust', 52.4)) == ['Clear up top, −8°.'] and rows(put(still(), 'gust', 52.4))['top'] == 'Windy, gusts near 50 km/h. Clear.'
+    assert heads(put(still(), 'gust', 54.6))[0] == 'Strong wind up top, gusts near 55 km/h.'
+    assert heads(put(still(), 'gust', 77.4))[0] == 'Strong wind up top, gusts near 75 km/h.'
+    assert heads(put(still(), 'gust', 79.6))[0] == 'Very strong wind up top, gusts near 80 km/h.'
+    assert heads(put(still(), 'snow', 2.4, hours=[11])) == ['Snow up top.', '−8° up top.']             # a dusting in the day is not worth its own line
+    assert heads(put(still(), 'snow', 2.5, hours=[11])) == ['Snow up top.', 'About 5 cm forecast up top today.']
+    assert heads(put(still(), 'snow', 14.4, hours=[11]))[1] == 'About 10 cm forecast up top today.'
+    assert heads(put(still(), 'snow', 14.5, hours=[11]))[1] == 'About 20 cm forecast up top today.'
+    assert heads(put(still(), 'snow', 0.07))[0] == 'Snow up top.' and heads(put(still(), 'snow', 0.06)) == ['Clear up top, −8°.']    # 0.56 cm and 0.48 cm
+    assert heads(put(still(), 'feel', -14.5)) == ['Clear up top, −8°.'] and heads(put(still(), 'feel', -14.6))[0] == 'Feels like −15° up top.'
+    assert heads(put(still(), 't', 5.4, 1)) == ['Clear up top, −8°.'] and heads(put(still(), 't', 5.5, 1))[0] == 'Likely slush lower down after lunch.'
+
+
+def test_wind_clauses_at_54_55_80_100_say_km_h(app):
+    want = {52: None, 54: ('Strong wind up top, gusts near 55 km/h.', 'Windy up top', 'The top chairs may stop.'),
+            55: ('Strong wind up top, gusts near 55 km/h.', 'Windy up top', 'The top chairs may stop.'),
+            77: ('Strong wind up top, gusts near 75 km/h.', 'Windy up top', 'The top chairs may stop.'),
+            80: ('Very strong wind up top, gusts near 80 km/h.', 'Very windy up top', 'The top chairs may not run, and the gondola may stop.'),
+            97: ('Very strong wind up top, gusts near 95 km/h.', 'Very windy up top', 'The top chairs may not run, and the gondola may stop.'),
+            100: ('Storm winds up top, gusts near 100 km/h.', 'Storm winds up top', 'Lifts may not run.'),
+            250: ('Storm winds up top, gusts near 250 km/h.', 'Storm winds up top', 'Lifts may not run.')}
+    for gust, clause in want.items():
+        got = [(c['head'], c['short'], c['rest']) for c in conditions.clauses(put(still(), 'gust', gust), FIXED.date(), FIXED, OPEN) if 'wind' in c['head'].lower()]
+        assert got == ([clause] if clause else []), gust
+        assert all(head.endswith(' km/h.') and 'gusts near' in head for head, _, _ in got)
+    assert heads(put(still(), 'gust', 60, hours=[16]))[0] == 'Strong wind up top, gusts near 60 km/h.'     # one hour of it is enough
+    for body in (put(still(), 'gust', 120, 1), put(still(), 'gust', 120, 0), put(still(), 'gust', 120, hours=[8, 17])):
+        assert heads(body) == ['Clear up top, −8°.']                 # only up top counts, and only the riding hours
+    assert heads(put(still(), 'gust', 60, hours=[9]), bansko(24, 10, 5)) == ['Clear up top, −8°.']         # an hour already gone
+    assert heads(put(still(), 'gust', 60, day=25, hours=[9]), EVENING)[0] == 'Strong wind up top, gusts near 60 km/h.'
+    # a height's own row, and the short word in the day's line
+    for gust, words, short in ((22, 'Light wind.', 'light wind'), (23, 'Breezy.', 'breezy'), (37, 'Breezy.', 'breezy'), (38, 'Windy, gusts near 40 km/h.', 'windy'),
+                               (52, 'Windy, gusts near 50 km/h.', 'windy'), (53, 'Strong wind, gusts near 55 km/h.', 'windy'),
+                               (77, 'Strong wind, gusts near 75 km/h.', 'windy'), (78, 'Very strong wind, gusts near 80 km/h.', 'very windy'),
+                               (130, 'Very strong wind, gusts near 130 km/h.', 'very windy')):
+        day = conditions.days(put(still(), 'gust', gust), FIXED)[0]
+        assert day['rows'][0]['words'] == f'{words} Clear.' and day['sum'] == f'−8° up top now · clear · {short}', gust
+        assert day['rows'][1]['words'] == day['rows'][2]['words'] == 'Light wind. Clear.'
+
+
+def test_wind_rest_drops_when_top_chairs_or_gondola_shut(app):
+    for gust, start, rests in ((60, 'Strong wind', ('The top chairs may stop.', '', '')),
+                               (85, 'Very strong wind', ('The top chairs may not run, and the gondola may stop.', 'The gondola may stop.', '')),
+                               (120, 'Storm winds', ('Lifts may not run.', 'Lifts may not run.', ''))):
+        body = put(still(), 'gust', gust)
+        assert tuple(said(body, start, **lifts)['rest'] for lifts in (OPEN, TOP_SHUT, GONDOLA_SHUT)) == rests, gust
+        assert said(body, start, **{**GONDOLA_SHUT, 'top_shut': True})['rest'] == ''
+        assert said(body, start)['rest'] == rests[0]                 # nothing known about the lifts: nothing dropped
+    windy = put(still(), 'gust', 85)
+    told = conditions.forecast(windy, OPEN, at=FIXED)
+    assert told['line'] == 'Very strong wind up top, gusts near 85 km/h.' and told['hints'][0] == 'The top chairs may not run, and the gondola may stop.'
+    assert conditions.forecast(windy, TOP_SHUT, at=FIXED)['hints'][0] == 'The gondola may stop.'
+    shut = conditions.forecast(windy, GONDOLA_SHUT, at=FIXED)        # the gondola leads, and the wind is told with no word about lifts
+    assert shut['line'] == 'The gondola is shut right now.' and shut['hints'] == ['Very strong wind up top, gusts near 85 km/h.']
+    assert conditions.forecast(put(still(), 'gust', 60), OPEN, at=FIXED)['hints'] == ['The top chairs may stop.', 'Clear up top, −8°.']
+    assert conditions.forecast(put(still(), 'gust', 60), TOP_SHUT, at=FIXED)['hints'] == ['Clear up top, −8°.']
+    assert all(' will ' not in f' {text} ' for text in spoken()['rest'] | spoken()['hint'])
+
+
+def test_wind_picks_up_only_when_two_hours_off(app):
+    body = put(still(), 'gust', 60, hours=range(13, 17))
+    assert heads(body) == ['Strong wind up top, gusts near 60 km/h.', 'Wind picks up around 1 pm.', 'Clear up top, −8°.']
+    assert said(body, 'Wind picks up') == {'head': 'Wind picks up around 1 pm.', 'rest': '', 'short': '', 'hint_only': True}
+    assert 'Wind picks up around 1 pm.' in heads(body, bansko(24, 11)) and 'Wind picks up around 1 pm.' in heads(body, bansko(24, 0, 10))
+    for at in (bansko(24, 11, 1), bansko(24, 12, 59), bansko(24, 13, 30)):
+        assert heads(body, at) == ['Strong wind up top, gusts near 60 km/h.', 'Clear up top, −8°.'], at    # under two hours off, or here
+    for first, word in ((9, '9 am'), (11, '11 am'), (12, 'noon'), (14, '2 pm'), (16, '4 pm')):
+        assert heads(put(still(), 'gust', 60, hours=range(first, 17)), bansko(24, 6, 59))[1] == f'Wind picks up around {word}.'
+    assert not any('picks up' in head for head in heads(put(still(), 'gust', 60, hours=range(9, 17)), bansko(24, 7, 1)))
+    blowing = put(still(), 'gust', 60, hours=range(6, 17))           # it was already blowing at breakfast: nothing picks up at 9
+    assert heads(blowing, bansko(24, 6, 30)) == ['Strong wind up top, gusts near 60 km/h.', 'Clear up top, −8°.']
+    assert not any('picks up' in head for head in heads(put(still(), 'gust', 60, day=25, hours=range(13, 17)), EVENING))    # today only
+    assert heads(put(still(), 'gust', 50, hours=range(13, 17))) == ['Clear up top, −8°.']                 # no wind clause, nothing to follow
+    stronger = put(put(still(), 'gust', 60, hours=[12, 13]), 'gust', 85, hours=[14, 15, 16])
+    assert heads(stronger)[:2] == ['Very strong wind up top, gusts near 85 km/h.', 'Wind picks up around noon.']
+    told = conditions.forecast(body, OPEN, at=FIXED)                 # it is a hint, straight after its wind, and never the chip
+    assert told['hints'] == ['The top chairs may stop.', 'Wind picks up around 1 pm.', 'Clear up top, −8°.'] and told['calm'] == 'Windy up top'
+    snowy = put(body, 'snow', 5, hours=[10])                         # the rain or snow line comes before this wind; the hint stays with the wind
+    assert heads(snowy) == ['Snow up top.', 'Strong wind up top, gusts near 60 km/h.', 'Wind picks up around 1 pm.', 'About 5 cm forecast up top today.']
+
+
+def test_rain_or_snow_by_place_every_combination(app):
+    fired = 0
+    for triple in itertools.product(('none', 'rain', 'snow'), repeat=3):
+        body, want = fallen(triple), BY_PLACE.get(triple)
+        for at in (FIXED, EVENING):
+            got = [(c['head'], c['short'], c['rest'], c['hint_only']) for c in conditions.clauses(body, conditions.lead(at), at, OPEN)
+                   if (c['head'], c['short']) in BY_PLACE.values()]
+            assert got == ([want + ('', False)] if want else []), (triple, at)
+            words = rows(body, at)                                   # each height still says what falls on it
+            for height, what in zip(('town', 'mid', 'top'), triple):
+                assert words[height].startswith({'snow': 'Snowing. A dusting forecast.', 'rain': 'Rain. Light wind.', 'none': 'Light wind.'}[what]), (triple, height)
+        fired += bool(want)
+    assert fired == 9 and conditions.FALLS == BY_PLACE
+    assert heads(fallen(('rain', 'snow', 'snow')))[0] == 'Rain in town, snow from the gondola top up.'
+    for wet, what in ((0.99, 'none'), (1, 'rain')):                  # a millimetre of rain is the line, in one hour or over several
+        assert conditions.falls(conditions.window(put(still(), 'wet', wet, 0, hours=[11]), 0, FIXED.date(), FIXED)) == what
+    assert conditions.falls(conditions.window(put(still(), 'wet', 0.25, 0, hours=range(12, 16)), 0, FIXED.date(), FIXED)) == 'rain'
+    assert heads(put(still(), 'wet', 2, 0, hours=[9]), bansko(24, 10)) == ['Clear up top, −8°.']           # rain that has passed is not told
+
+
+def test_light_snow_is_not_rain(app):
+    body = put(put(still(), 'snow', 0.8, hours=[11]), 'wet', 1.14, hours=[11])       # 0.8 cm of snow is 1.14 mm of water, at −8°
+    assert conditions.hour(body, 2, bansko(24, 11)) == {'t': -8, 'feel': -8, 'wet': 1.14, 'snow': 0.8, 'gust': 10, 'code': 0}
+    assert conditions.falls(conditions.window(body, 2, FIXED.date(), FIXED)) == 'snow'
+    assert heads(body) == ['Snow up top.', '−8° up top.'] and rows(body)['top'] == 'Snowing. A dusting forecast. Light wind.'
+    light = put(put(still(), 'snow', 0.42, hours=[11]), 'wet', 1.2, hours=[11])      # under half a cm, with a little rain in it
+    assert conditions.falls(conditions.window(light, 2, FIXED.date(), FIXED)) == 'none'
+    assert heads(light) == ['Clear up top, −8°.'] and rows(light)['top'] == 'Light wind. Clear.'
+    wetter = put(put(still(), 'snow', 0.42, hours=[11]), 'wet', 1.7, hours=[11])     # the same snow in real rain
+    assert conditions.falls(conditions.window(wetter, 2, FIXED.date(), FIXED)) == 'rain' and rows(wetter)['top'] == 'Rain. Light wind.'
+    assert not any('Rain' in text for text in heads(body) + heads(light) + list(rows(body).values()) + list(rows(light).values()))
+
+
+def test_overnight_snow_only_before_noon_and_from_midnight_without_yesterday(app):
+    body = put(still(), 'snow', 5, day=23, hours=[20])               # 5 cm the evening before
+    line = 'About 5 cm forecast up top overnight.'
+    assert said(body, 'About 5 cm') == {'head': line, 'rest': '', 'short': '5 cm forecast up top', 'hint_only': False}
+    assert heads(body) == [line, 'Clear up top, −8°.'] and heads(body, bansko(24, 0, 10))[0] == heads(body, bansko(24, 11, 59))[0] == line
+    assert heads(body, bansko(24, 12)) == ['Clear up top, −8°.']     # by noon the night is old news
+    for day, hour, counts in ((23, 16, False), (23, 17, True), (24, 0, True), (24, 8, True), (24, 9, False)):
+        assert (line in heads(put(still(), 'snow', 5, day=day, hours=[hour]))) is counts, (day, hour)    # 17:00 to 08:00
+    for cm, head, short in ((0.4, None, None), (0.5, 'A dusting forecast up top overnight.', 'Dusting forecast up top'),
+                            (10, 'About 10 cm forecast up top overnight.', '10 cm forecast up top'),
+                            (20, 'About 20 cm forecast up top overnight.', '20 cm forecast up top'),
+                            (28, '30 cm or more forecast up top overnight.', 'Big snow forecast up top')):
+        got = conditions.clauses(put(still(), 'snow', cm, hours=[3]), FIXED.date(), FIXED, OPEN)[0]
+        assert (got['head'], got['short']) == ((head, short) if head else ('Clear up top, −8°.', 'Clear up top, −8°')), cm
+    assert heads(put(still(), 'snow', 5, 1, hours=[3])) == heads(put(still(), 'snow', 5, 0, hours=[3])) == ['Clear up top, −8°.']   # only up top
+    # a later day has its night told at any hour
+    tomorrow = put(still(), 'snow', 10, hours=[22])
+    assert conditions.forecast(tomorrow, OPEN, at=EVENING)['line'] == 'Tomorrow: about 10 cm forecast up top overnight.'
+    assert heads(tomorrow, bansko(24, 13), day=date(2026, 12, 25))[0] == 'About 10 cm forecast up top overnight.'
+    # a forecast with nothing from yesterday counts the night from midnight
+    late = without(body, *[label for label in body['time'] if label.startswith('2026-12-23')])
+    assert late['time'][0] == '2026-12-24T00:00' and heads(late) == ['Clear up top, −8°.']
+    assert heads(put(late, 'snow', 5, hours=[2]))[0] == line
+
+
+def test_icy_morning_only_before_eleven_and_needs_yesterday(app):
+    def thaw(high=1, night=-3, snow=0):
+        """Mid mountain: yesterday's warmest hour, the night since, and the snow that fell on it."""
+        body = put(still(), 't', high, 1, 23, [13])
+        put(put(body, 't', night, 1, 23, range(17, 24)), 't', night, 1, 24, range(9))
+        return put(body, 'snow', snow, 1, 24, [2])
+    icy = 'Froze overnight, likely icy first thing.'
+    assert said(thaw(), 'Froze') == {'head': icy, 'rest': '', 'short': 'Likely icy first thing', 'hint_only': False}
+    assert heads(thaw()) == [icy, 'Clear up top, −8°.'] and icy in heads(thaw(), bansko(24, 7, 30)) and icy in heads(thaw(), bansko(24, 10, 59))
+    assert icy not in heads(thaw(), bansko(24, 11))                  # by eleven it is no longer first thing
+    assert icy not in heads(still())                                 # no thaw yesterday: mid mountain stayed at −3°
+    assert icy not in heads(thaw(high=0.4)) and icy in heads(thaw(high=0.5))          # above 0, in whole degrees
+    assert icy not in heads(thaw(night=-1.4)) and icy in heads(thaw(night=-1.6))      # −2 or colder
+    assert icy not in heads(thaw(snow=2.5)) and icy in heads(thaw(snow=2.4))          # 3 cm on top of it and it is not ice
+    assert icy in heads(put(thaw(), 'snow', 9, 2, 24, [2]))          # snow up top does not soften mid mountain
+    assert icy not in heads(put(still(), 't', 4, 2, 23, [13]))       # and a thaw up top is not a thaw at mid mountain
+    gone = without(thaw(), *[label for label in thaw()['time'] if label.startswith('2026-12-23')])
+    assert icy not in heads(gone) and heads(gone) == ['Clear up top, −8°.']           # yesterday not in the forecast: not said
+    assert icy not in heads(without(thaw(), '2026-12-23T12:00'))     # nor with a hole in yesterday's day
+    for body in (thaw(), put(put(thaw(), 't', 1, 1, 24, [13]), 't', -3, 1, 25, range(9))):
+        assert icy not in heads(body, EVENING) and icy not in heads(body, bansko(24, 9, 30), day=date(2026, 12, 25))    # never about tomorrow
+    assert conditions.forecast(thaw(), OPEN, at=FIXED)['calm'] == 'Likely icy first thing'
+
+
+def test_filler_line_when_fewer_than_two_clauses(app):
+    assert conditions.clauses(still(), FIXED.date(), FIXED, OPEN) == [{'head': 'Clear up top, −8°.', 'rest': '', 'short': 'Clear up top, −8°', 'hint_only': False}]
+    assert heads(put(still(), 'gust', 60)) == ['Strong wind up top, gusts near 60 km/h.', 'Clear up top, −8°.']          # one thing to say: still there
+    assert heads(put(still(), 'gust', 60, hours=range(13, 17)))[-1] == 'Clear up top, −8°.'             # the wind's own hint is not a second
+    assert heads(put(put(still(), 'gust', 60), 'feel', -20)) == ['Strong wind up top, gusts near 60 km/h.', 'Feels like −20° up top.']
+    assert heads(still(), **GONDOLA_SHUT) == ['The gondola is shut right now.', 'Clear up top, −8°.']
+    assert heads(put(still(), 'gust', 60), **GONDOLA_SHUT) == ['The gondola is shut right now.', 'Strong wind up top, gusts near 60 km/h.']
+    for code, line in ((0, 'Clear up top, −8°.'), (1, 'Clear up top, −8°.'), (2, 'Some cloud up top, −8°.'), (3, 'Cloudy up top, −8°.'),
+                       (51, '−8° up top.'), (99, '−8° up top.')):  # a code we have no word for says nothing
+        assert heads(put(still(), 'code', code)) == [line], code
+    assert heads(put(put(still(), 'code', 3, hours=range(9, 14)), 'code', 2, hours=range(14, 17))) == ['Cloudy up top, −8°.']        # the commonest
+    mixed = put(put(put(still(), 'code', 1, hours=[11, 12]), 'code', 3, hours=[13, 14, 15]), 'code', 2, hours=[16])
+    assert heads(mixed) == ['Clear up top, −8°.']                    # 0 and 1 are one sky: four clear hours to three cloudy
+    assert heads(put(still(), 'code', 45)) == ['In the cloud up top.', '−8° up top.']                   # the cloud is not said twice
+    assert heads(put(put(still(), 'code', 45), 'code', 48, 1)) == ['In the cloud from the gondola top up.', '−8° up top.']
+    assert heads(put(still(), 'code', 45, hours=range(9, 13))) == ['In the cloud up top.', '−8° up top.']               # half the hours
+    assert heads(put(still(), 'code', 45, hours=range(9, 12))) == ['Clear up top, −8°.'] and heads(put(still(), 'code', 45, 1)) == ['Clear up top, −8°.']
+    assert heads(put(still(), 'snow', 1, hours=[11])) == ['Snow up top.', '−8° up top.']                # nothing about the sky while it snows
+    # today it is this hour's temperature; for a later day, the warmest of its riding hours
+    warm = put(put(still(), 't', -5, hours=[9]), 't', -6, day=25, hours=[14])
+    assert heads(warm) == ['Clear up top, −5°.'] and heads(warm, bansko(24, 10)) == ['Clear up top, −8°.'] and heads(warm, bansko(24, 7)) == ['Clear up top, −8°.']
+    assert heads(warm, EVENING) == ['Clear up top, −6°.']
+    assert conditions.forecast(warm, OPEN, at=FIXED)['calm'] == 'Clear up top, −5°' and conditions.forecast(warm, OPEN, at=FIXED)['hints'] == []
+
+
+def test_clauses_come_in_priority_order(app):
+    assert heads(everything(60), **GONDOLA_SHUT) == [
+        'The gondola is shut right now.', 'A dusting forecast up top overnight.', 'Snowing all the way down to town.',
+        'Strong wind up top, gusts near 60 km/h.', 'Wind picks up around 1 pm.', 'About 5 cm forecast up top today.',
+        'In the cloud from the gondola top up.', 'Froze overnight, likely icy first thing.', 'Likely slush lower down after lunch.', 'Feels like −20° up top.']
+    assert heads(everything(120))[:4] == ['Storm winds up top, gusts near 120 km/h.', 'Wind picks up around 1 pm.',
+                                          'A dusting forecast up top overnight.', 'Snowing all the way down to town.']
+    assert heads(everything(85))[0] == 'Very strong wind up top, gusts near 85 km/h.' and len(heads(everything(85))) == 9
+    told = conditions.forecast(everything(120), OPEN, at=FIXED)      # the heading is the first, and the hints stop at three
+    assert told['line'] == 'Storm winds up top, gusts near 120 km/h.' and told['hold'] == told['calm'] == 'Storm winds up top'
+    assert told['hints'] == ['Lifts may not run.', 'Wind picks up around 1 pm.', 'A dusting forecast up top overnight.']
+    shut = conditions.forecast(everything(120), GONDOLA_SHUT, at=FIXED)
+    assert shut['line'] == 'The gondola is shut right now.' and shut['hold'] == 'Gondola shut' and shut['calm'] == 'Storm winds up top'
+    assert shut['hints'] == ['Storm winds up top, gusts near 120 km/h.', 'Wind picks up around 1 pm.', 'A dusting forecast up top overnight.']
+    assert conditions.forecast(everything(60), OPEN, at=FIXED)['hold'] == ''          # wind under 80 does not hold the chip
+    assert all(len(told['hints']) <= 3 for told in (conditions.forecast(everything(g), lifts, at=FIXED) for g in (60, 85, 120) for lifts in (OPEN, TOP_SHUT)))
+
+
+def test_height_rows_and_the_day_line(app):
+    body = put(put(put(still(), 'snow', 1.3), 'gust', 60), 'code', 45)
+    put(put(body, 't', -4.6, hours=[9]), 'feel', -11.6, hours=[9])
+    put(put(body, 'snow', 0.6, 1), 'gust', 30, 1)
+    put(put(body, 'wet', 0.5, 0), 'code', 61, 0)
+    today = conditions.days(body, FIXED)[0]
+    assert today == {'name': 'Today', 'sum': '−5° up top now · about 10 cm · windy', 'rows': [
+        {'label': 'Up top · 2500 m', 'temp': '−5°', 'words': 'Feels like −12°. Snowing. About 10 cm forecast. Strong wind, gusts near 60 km/h. In the cloud.'},
+        {'label': 'Mid mountain · gondola top, 1600 m', 'temp': '−3°', 'words': 'Snowing. About 5 cm forecast. Breezy.'},
+        {'label': 'Town · 990 m', 'temp': '2°', 'words': 'Rain. Light wind.'}]}
+    assert rows(put(still(), 'feel', -12.4, hours=[9]))['top'] == 'Light wind. Clear.'                  # 4 under: not worth saying
+    assert rows(put(still(), 'feel', -12.6, hours=[9]))['top'] == 'Feels like −13°. Light wind. Clear.'
+    assert rows(put(still(), 'code', 45, 0))['town'] == 'Light wind. Fog.' and rows(put(still(), 'code', 48, 1))['mid'] == 'Light wind. In the cloud.'
+    assert rows(put(still(), 'code', 2))['top'] == 'Light wind. Some cloud.' and rows(put(still(), 'code', 3))['top'] == 'Light wind. Cloudy.'
+    assert rows(put(still(), 'code', 51))['top'] == 'Light wind.'
+    # a row's snow runs from 17:00 the day before to 16:00, so the night's snow is in it and not called falling
+    assert rows(put(still(), 'snow', 10, day=23, hours=[17]))['top'] == 'About 10 cm forecast. Light wind. Clear.'
+    assert rows(put(still(), 'snow', 10, day=23, hours=[16]))['top'] == rows(put(still(), 'snow', 10, hours=[17]))['top'] == 'Light wind. Clear.'
+    assert conditions.days(put(still(), 'snow', 28, hours=[3]), FIXED)[0]['sum'] == '−8° up top now · 30 cm or more · light wind'
+    assert conditions.days(put(still(), 'snow', 1, hours=[3]), FIXED)[0]['sum'] == '−8° up top now · a dusting · light wind'
+    assert conditions.days(put(still(), 'code', 51), FIXED)[0]['sum'] == '−8° up top now · light wind'    # no snow and no sky word: left out
+    # a later day: the riding hours, low to high, and no feels-like
+    later = put(put(put(still(), 't', -9.4, day=25, hours=[9]), 't', -4.4, day=25, hours=[14]), 'feel', -30, day=25)
+    put(put(later, 't', -20, day=25, hours=[8]), 't', 5, day=25, hours=[17])         # outside the riding hours
+    friday = conditions.days(later, FIXED)[1]
+    assert friday['name'] == 'Fri' and friday['sum'] == '−9° to −4° up top · clear · light wind'
+    assert friday['rows'][0] == {'label': 'Up top · 2500 m', 'temp': '−9° to −4°', 'words': 'Light wind. Clear.'}
+    assert friday['rows'][1]['temp'] == '−3°' and friday['rows'][2]['temp'] == '2°'                     # one number when low and high are the same
+    assert conditions.days(put(still(), 't', -0.4, 0, 25), FIXED)[1]['rows'][2]['temp'] == '0°'
+    for day in conditions.days(conditions.read(REPLY, FIXED), FIXED):                # and the real reply
+        assert set(day) == {'name', 'sum', 'rows'} and [row['label'] for row in day['rows']] == list(conditions.LABELS[::-1])
+        assert all(set(row) == {'label', 'temp', 'words'} and row['temp'] and row['words'].endswith('.') for row in day['rows'])
+    assert [day['name'] for day in conditions.days(conditions.read(REPLY, FIXED), FIXED)] == ['Today', 'Fri', 'Sat', 'Sun']
+
+
+def test_lead_day_at_1559_1600_1629_2000_2359_0010(app):
+    body = put(put(still(), 'snow', 10, hours=[22]), 't', -5, day=25, hours=[13])    # 10 cm on the night of the 24th
+    told = conditions.forecast(body, OPEN, at=bansko(24, 15, 59))
+    assert conditions.lead(bansko(24, 15, 59)) == date(2026, 12, 24) and told['line'] == 'Clear up top, −8°.' and told['calm'] == 'Clear up top, −8°'
+    assert [day['name'] for day in told['days']] == ['Today', 'Fri', 'Sat', 'Sun'] and told['days'][0]['sum'] == '−8° up top now · clear · light wind'
+    for at in (bansko(24, 16), bansko(24, 16, 29), bansko(24, 20), bansko(24, 23, 59)):
+        told = conditions.forecast(body, OPEN, at=at)
+        assert conditions.lead(at) == date(2026, 12, 25), at
+        assert told['line'] == 'Tomorrow: about 10 cm forecast up top overnight.' and told['calm'] == 'Tomorrow: 10 cm forecast up top', at
+        assert told['hints'] == ['Clear up top, −5°.'] and told['hold'] == '', at    # only the heading and the chip say tomorrow
+        assert [day['name'] for day in told['days']] == ['Tomorrow', 'Sat', 'Sun'], at
+        assert told['days'][0]['sum'] == '−8° to −5° up top · about 10 cm · light wind' and told['days'][0]['rows'][0]['temp'] == '−8° to −5°', at
+    told = conditions.forecast(body, OPEN, at=bansko(25, 0, 10))     # past midnight it is today again
+    assert conditions.lead(bansko(25, 0, 10)) == date(2026, 12, 25) and told['line'] == 'About 10 cm forecast up top overnight.'
+    assert told['calm'] == '10 cm forecast up top' and [day['name'] for day in told['days']] == ['Today', 'Sat', 'Sun']
+    assert told['days'][0]['sum'] == '−8° up top now · about 10 cm · light wind'
+    # the rest drops its capital, a number stays as it is, and with a storm coming tomorrow nothing holds the chip tonight
+    assert conditions.forecast(still(), OPEN, at=EVENING)['line'] == 'Tomorrow: clear up top, −8°.'
+    assert conditions.forecast(still(), OPEN, at=EVENING)['calm'] == 'Tomorrow: clear up top, −8°'
+    big = conditions.forecast(put(still(), 'snow', 28, hours=[22]), OPEN, at=EVENING)
+    assert big['line'] == 'Tomorrow: 30 cm or more forecast up top overnight.' and big['calm'] == 'Tomorrow: big snow forecast up top'
+    storm = conditions.forecast(put(still(), 'gust', 120, day=25), OPEN, at=EVENING)
+    assert storm['line'] == 'Tomorrow: storm winds up top, gusts near 120 km/h.' and storm['calm'] == 'Tomorrow: storm winds up top' and storm['hold'] == ''
+    assert conditions.forecast(put(still(), 'gust', 120), OPEN, at=FIXED)['hold'] == 'Storm winds up top'
+    assert conditions.forecast(put(still(), 'gust', 85), OPEN, at=FIXED)['hold'] == 'Very windy up top'
+    assert conditions.forecast(None, OPEN, at=EVENING) == conditions.forecast(None, OPEN, at=FIXED) == {'line': '', 'hints': [], 'hold': '', 'calm': '', 'days': []}
+
+
+def test_heading_is_one_sentence_and_46_characters_or_fewer(app):
+    found = spoken()
+    assert len(found['head']) > 60
+    for head in found['head']:
+        assert len(head) <= 46 and head.endswith('.') and not re.search(r'[.?!;]', head[:-1]), head
+    assert max(map(len, found['head'])) == 44 and 'Very strong wind up top, gusts near 85 km/h.' in found['head']
+    for start in ('The gondola is shut', 'Storm winds', 'Very strong wind', 'Strong wind', 'Wind picks up', 'A dusting forecast up top overnight',
+                  '30 cm or more forecast up top overnight', 'About 20 cm forecast up top today', 'About 5 cm forecast up top in the day',
+                  'In the cloud from', 'In the cloud up top', 'Froze overnight', 'Likely slush', 'Feels like', 'Clear up top', 'Some cloud up top',
+                  'Cloudy up top', '−8° up top', 'Some cloud up top, −45°', 'Some cloud up top, 40°', 'Some cloud up top, 0°')\
+            + tuple(head[:-1] for head, _ in BY_PLACE.values()):
+        assert any(head.startswith(start) for head in found['head']), start          # every rule in the table spoke
+    for line in found['line']:                                       # the heading itself, which from 16:00 starts with the day
+        assert line in found['head'] or (line.startswith('Tomorrow: ') and len(line) <= 56 and line.count('.') == 1), line
+        assert not line.startswith('Tomorrow: ') or line[10] == line[10].lower()
+    assert any(line.startswith('Tomorrow: ') for line in found['line']) and 'Wind picks up around 1 pm.' not in found['line']
+
+
+def test_forecast_shorts_fit_24_and_likely_keeps_its_word(app):
+    found = spoken()
+    assert len(found['short']) > 40 and all(len(short) <= 24 and short[-1] not in '.?!' for short in found['short'])
+    assert {'Gondola shut', 'Storm winds up top', 'Very windy up top', 'Windy up top', 'Cloud up top', 'Likely icy first thing', 'Slush likely after lunch',
+            'Dusting forecast up top', '5 cm forecast up top', '10 cm forecast up top', '20 cm forecast up top', 'Big snow forecast up top',
+            'Feels like −45° up top', 'Some cloud up top, −45°'} | {short for _, short in BY_PLACE.values()} <= found['short']
+    for chip in found['chip']:                                       # what reaches the chip: a short, with the day in front from 16:00
+        assert len(chip) <= 34 and (chip in found['short'] or (chip.startswith('Tomorrow: ') and chip[10] == chip[10].lower())), chip
+    assert 'Tomorrow: big snow forecast up top' in found['chip'] and 'Tomorrow: slush likely after lunch' in found['chip']
+    likely = [(c['head'], c['short']) for body in (everything(60),) for c in conditions.clauses(body, FIXED.date(), FIXED, OPEN) if 'likely' in c['head'].lower()]
+    assert likely == [('Froze overnight, likely icy first thing.', 'Likely icy first thing'), ('Likely slush lower down after lunch.', 'Slush likely after lunch')]
+    assert all('about' not in short.lower() for short in found['short'])             # "forecast" carries the hedge on the chip
+
+
+def test_day_summary_is_50_characters_or_fewer(app):
+    found = spoken()
+    assert len(found['sum']) > 90 and all(len(line) <= 50 for line in found['sum'])
+    assert max(map(len, found['sum'])) == 48 and '−12° to −10° up top · 30 cm or more · very windy' in found['sum']
+    for line in found['sum']:
+        parts = line.split(' · ')
+        assert 2 <= len(parts) <= 3 and re.fullmatch(r'−?\d+° up top now|−?\d+°( to −?\d+°)? up top', parts[0]), line
+        assert parts[-1] in ('light wind', 'breezy', 'windy', 'very windy'), line
+        assert len(parts) == 2 or parts[1] in ('a dusting', 'about 5 cm', 'about 10 cm', 'about 20 cm', '30 cm or more', 'clear', 'some cloud', 'cloudy', 'in the cloud'), line
+    assert found['name'] == {'Today', 'Tomorrow', 'Fri', 'Sat', 'Sun'} and found['label'] == set(conditions.LABELS)
+    assert all(re.fullmatch(r'−?\d+°( to −?\d+°)?', temp) for temp in found['temp']) and '−0°' not in ' '.join(found['temp'])
+
+
+def test_gondola_sentence_only_in_gate_hours_with_a_fresh_read(app, monkeypatch):
+    quiet = {'gate': False, 'gondola_shut': False, 'top_shut': False, 'shut': ''}
+    assert conditions.lifts(conditions.GONDOLA, FIXED) == quiet      # the resort's page has never been read
+    closed = lift_read(conditions.GONDOLA)
+    assert set(closed) == set(conditions.GONDOLA) and lift_status.checked_at() == conditions.utc(FIXED)
+    told = conditions.lifts(closed, FIXED)
+    assert told == {'gate': True, 'gondola_shut': True, 'top_shut': False, 'shut': ''}
+    first = {'head': 'The gondola is shut right now.', 'rest': '', 'short': 'Gondola shut', 'hint_only': False}
+    assert conditions.clauses(still(), FIXED.date(), FIXED, told)[0] == first and conditions.clauses(None, FIXED.date(), FIXED, told) == [first]
+    with_none = conditions.forecast(None, told, at=FIXED)            # it needs no forecast
+    assert with_none == {'line': 'The gondola is shut right now.', 'hints': [], 'hold': 'Gondola shut', 'calm': '', 'days': []}
+    assert conditions.forecast(still(), told, at=FIXED)['calm'] == 'Clear up top, −8°'
+    for at, gate in ((bansko(24, 8, 59), False), (bansko(24, 9), True), (bansko(24, 15, 44), True), (bansko(24, 15, 45), False),
+                     (bansko(24, 15, 59), False), (bansko(24, 20), False), (bansko(25, 0, 10), False), (bansko(25, 9), True)):
+        told = conditions.lifts(lift_read(conditions.GONDOLA, at), at)               # read that very minute
+        assert told == ({**quiet, 'gate': True, 'gondola_shut': True} if gate else quiet), at
+        assert ('The gondola is shut right now.' in heads(still(), at, **told)) is gate, at
+    for ago, gate in ((0, True), (30, True), (31, False), (24 * 60, False)):
+        assert conditions.lifts(lift_read(conditions.GONDOLA, FIXED, ago), FIXED)['gondola_shut'] is gate, ago
+    lift_read(conditions.GONDOLA)
+    lift_status.save({})                                             # the last read of the resort's page failed
+    db.session.get(LiftState, lift_status.CHECKED).updated_at = conditions.utc(FIXED)
+    db.session.commit()
+    assert lift_status.checked_at() is None and conditions.lifts(rider_reports.closed_now()['closed'], FIXED) == quiet
+    for stage in conditions.GONDOLA:                                 # one stage alone is not the gondola shut, and it is not a chair
+        assert conditions.lifts(lift_read([stage]), FIXED) == {**quiet, 'gate': True}
+    assert conditions.lifts(lift_read(), FIXED) == {**quiet, 'gate': True}
+    closed = lift_read(conditions.GONDOLA)                           # with no time given it asks the clock
+    monkeypatch.setattr(conditions, 'clock', lambda: FIXED)
+    assert conditions.lifts(closed) == {**quiet, 'gate': True, 'gondola_shut': True}
+    monkeypatch.setattr(conditions, 'clock', lambda: bansko(24, 16, 30))
+    assert conditions.lifts(closed) == quiet
+
+
+def test_chairs_sentence_one_three_many_and_silent_when_all_shut(app):
+    def shut(*names, at=FIXED):
+        return conditions.lifts(lift_read(names, at), at)
+    assert shut('Todorka') == {'gate': True, 'gondola_shut': False, 'top_shut': False, 'shut': 'The Todorka chair is shut right now.'}
+    assert shut('Plato', 'Todorka')['shut'] == 'The Todorka and Plato chairs are shut right now.'       # in the mountain's order, whatever order they come in
+    assert shut('Banderitsa 2', 'Plato', 'Todorka') == {'gate': True, 'gondola_shut': False, 'top_shut': True,
+                                                        'shut': 'The Todorka, Plato and Banderitsa 2 chairs are shut right now.'}
+    assert shut('Plato')['top_shut'] is False and shut('Banderitsa 2')['top_shut'] is False
+    assert shut('Chalin Valog', 'Kolarski', 'Banderitsa 1')['shut'] == 'The Chalin Valog, Kolarski and Banderitsa 1 chairs are shut right now.'
+    for n in range(4, 8):
+        assert shut(*conditions.CHAIRS[:n])['shut'] == f'{n} of the 8 chairs are shut right now.', n
+    assert len(conditions.CHAIRS) == 8 and shut(*conditions.CHAIRS) == {'gate': True, 'gondola_shut': False, 'top_shut': True, 'shut': ''}   # all eight: said by nobody
+    assert shut()['shut'] == '' and shut('Todorka', *conditions.GONDOLA) == {'gate': True, 'gondola_shut': True, 'top_shut': False, 'shut': ''}
+    for at in (bansko(24, 8, 59), bansko(24, 15, 45), bansko(24, 17)):
+        assert shut('Todorka', 'Plato', 'Banderitsa 2', at=at) == {'gate': False, 'gondola_shut': False, 'top_shut': False, 'shut': ''}, at
+    lift_read(['Todorka'])
+    assert conditions.lifts(['Stara kotva', 'Todorka', 'Vlek Chalin'], FIXED)['shut'] == 'The Todorka chair is shut right now.'     # a drag lift is not a chair
+    assert conditions.lifts(['Stara kotva'], FIXED)['shut'] == ''
+    assert conditions.lifts(lift_read(['Todorka'], FIXED, 31), FIXED)['shut'] == ''  # an old read says nothing
+    assert set(conditions.CHAIRS + conditions.GONDOLA) <= set(lift_status.lift_names())                 # our names are the map's names
+
+
+def chairs_sentences():
+    """Every chairs sentence there is: each set of closed chairs, with a fresh read in lift hours."""
+    lift_read()
+    picks = itertools.chain.from_iterable(itertools.combinations(conditions.CHAIRS, n) for n in range(9))
+    return {conditions.lifts(pick, FIXED)['shut'] for pick in picks} - {''}
+
+
+def every_string(value):
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        yield from every_string(list(value.values()))
+    elif isinstance(value, (list, tuple, set)):
+        for item in value:
+            yield from every_string(item)
+
+
+def test_every_sentence_passes_the_wording_rules(app):
+    found = spoken()
+    forecast = set().union(*found.values())
+    chairs = chairs_sentences()
+    assert len(forecast) > 400 and len(chairs) == 8 + 28 + 56 + 4
+    # every piece of rider-facing text the file holds: the form, the labels, the messages, and whatever is added later in capitals
+    held = {name: value for name, value in vars(conditions).items() if name.isupper() and name not in ('URL', 'AGENT', 'FIELDS')}
+    assert {'FORM', 'WORDS', 'THANKS', 'SIGN_IN', 'GONE', 'LABELS', 'FALLS', 'CM', 'GUSTS', 'SKY', 'HOLD'} <= set(held)
+    fixed = set(every_string(list(held.values()))) - {''}
+    assert set(conditions.WORDS.values()) <= fixed and {'Gondola queue', 'Visibility', '1 hour+', 'Plato is scraped, Shiligarnik is good'} <= fixed
+    assert {'Thanks. Riders can see it now.', 'Thanks. Dan or Kevin will look at it.', 'Sign in to the crew map first.', 'That report has gone.'} <= fixed
+    for text in sorted(forecast | chairs | fixed):
+        check_words(text)                                            # tests/page_words.py: the patterns and the selling words
+        assert check_wording.find_banned(text) == [], text           # scripts/check_wording.py: the banned list
+        assert text in fixed or '-' not in text, text                # a hyphen never stands in for the minus sign
+    with pytest.raises(AssertionError):                              # and both checks do bite
+        check_words('Snow up top!')
+    with pytest.raises(AssertionError):
+        check_words('A deal of snow up top.')
+    assert check_wording.find_banned('Your guide to the hill') == ['guide'] and check_wording.find_banned('The official forecast') == ['official']
+
+
+def test_forecast_never_says_fell_new_powder_or_safe(app):
+    found = spoken()
+    forecast = set().union(*found.values()) | chairs_sentences()
+    never = re.compile(r'\b(fell|fallen|new|fresh|powder|safe|safely|safety|bluebird|will|avalanche|piste|because|due)\b', re.I)
+    assert never.search('10 cm of new snow') and never.search('It will be SAFE') and not never.search('Snow up top. Renewed.')
+    for text in forecast:
+        assert not never.search(text), text
+        assert not re.search(r'\d[.,]\d', text) and not re.search(r'\d ?m\b', text.replace('2500 m', '').replace('1600 m', '').replace('990 m', '')), text
+        assert not ('shut' in text and ('km/h' in text or 'wind' in text.lower())), text        # no reason, and no gust figure, beside a closure
+    for text in found['head'] | found['words']:                      # snow in a sentence is always a forecast
+        for sentence in text.split('. '):
+            assert 'forecast' in sentence or not re.search(r'\bcm\b|dusting', sentence), text
+    for text in found['head'] | found['rest'] | found['hint']:       # about lifts: only "may", or that the gondola is shut right now
+        if re.search(r'\b(lifts?|chairs?)\b|\bgondola\b(?! top)', text, re.I):
+            assert ' may ' in text or text == 'The gondola is shut right now.', text
+
+
+def test_words_setting_staff_hides_sentences_from_riders_not_days(app, monkeypatch):
+    body = put(put(still(), 'gust', 85), 't', -4.6, hours=[9])
+    full = {'line': 'Very strong wind up top, gusts near 85 km/h.', 'hints': ['The top chairs may not run, and the gondola may stop.', 'Clear up top, −5°.'],
+            'hold': 'Very windy up top', 'calm': 'Very windy up top', 'days': conditions.days(body, FIXED)}
+    assert len(full['days']) == 4 and full['days'][0]['sum'] == '−5° up top now · clear · very windy'
+    monkeypatch.delenv('WEATHER_WORDS', raising=False)               # not set: everyone gets the sentences
+    assert conditions.forecast(body, OPEN, False, FIXED) == conditions.forecast(body, OPEN, True, FIXED) == full
+    for setting in ('staff', 'STAFF', 'Staff'):
+        monkeypatch.setenv('WEATHER_WORDS', setting)
+        assert conditions.forecast(body, OPEN, True, FIXED) == full, setting
+        rider = conditions.forecast(body, OPEN, False, FIXED)        # no heading, no hints, no wind on the chip; the days as they were
+        assert rider == {'line': '', 'hints': [], 'hold': '', 'calm': '−5° up top', 'days': full['days']}, setting
+    shut = conditions.forecast(body, GONDOLA_SHUT, False, FIXED)     # the gondola is the lift feed's word, not the forecast's
+    assert shut == {'line': 'The gondola is shut right now.', 'hints': [], 'hold': 'Gondola shut', 'calm': '−5° up top', 'days': full['days']}
+    for other in ('', 'off', 'everyone', 'riders'):                  # only the one word turns it on
+        monkeypatch.setenv('WEATHER_WORDS', other)
+        assert conditions.forecast(body, OPEN, False, FIXED) == full, other
+    monkeypatch.setenv('WEATHER_WORDS', 'staff')
+    evening = conditions.forecast(put(body, 't', -6.4, day=25), OPEN, False, EVENING)
+    assert (evening['line'], evening['hints'], evening['hold'], evening['calm']) == ('', [], '', 'Tomorrow: −6° up top')
+    assert [day['name'] for day in evening['days']] == ['Tomorrow', 'Sat', 'Sun'] and evening['days'] == conditions.forecast(body, OPEN, True, EVENING)['days']
+    assert conditions.forecast(body, OPEN, True, EVENING)['line'] == 'Tomorrow: clear up top, −6°.'
+    assert conditions.forecast(None, OPEN, False, FIXED) == {'line': '', 'hints': [], 'hold': '', 'calm': '', 'days': []}
 
 
 # ---- page ----

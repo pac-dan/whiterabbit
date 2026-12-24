@@ -5,10 +5,13 @@ The page draws them; mountain-snow.js holds no words of its own.
 
 The forecast is read from Open-Meteo by the server, at most every thirty minutes (ten after a try that failed),
 and kept in the database so the map never waits on it. Set WEATHER_FEED=off to stop reading it.
+Set WEATHER_WORDS=staff to show the sentences made from the forecast to staff only; riders still get the day rows.
 """
 import json
 import os
+from collections import Counter
 from datetime import datetime, time, timedelta
+from math import floor
 
 from flask import current_app
 from sqlalchemy import and_, or_, update
@@ -16,6 +19,7 @@ from sqlalchemy.exc import IntegrityError
 
 from app import db
 from app.models.conditions import WeatherRead
+from app.services import lift_status
 from app.services.meetups import BANSKO, UTC
 
 # The report form: the places, then the rows of taps, then the one short line.
@@ -95,7 +99,7 @@ def utc(at):
 def key(dt, off):
     """The name a kept forecast gives the hour holding dt. off is the provider's seconds ahead of UTC when it was read,
     so an hour is found by the clock and stays right when the clocks change."""
-    return (utc(dt) + timedelta(seconds=off)).strftime('%Y-%m-%dT%H:00')
+    return (utc(dt) + timedelta(seconds=off)).isoformat(timespec='hours') + ':00'    # the same as strftime, many times quicker
 
 
 def _local(day, hour):
@@ -230,6 +234,251 @@ def body(at=None):
     if not _sound(got) or not covers(got, lead(at)):
         return None, None
     return got, row.read_at
+
+
+# ---- the forecast in words: every number is rounded first and compared after ----
+LABELS = ('Town · 990 m', 'Mid mountain · gondola top, 1600 m', 'Up top · 2500 m')    # in the order of PLACES
+GONDOLA = ('Bansko to Chalin Valog', 'Chalin Valog to Banderishka Polyana')            # both stages closed: the gondola is shut
+TOP_CHAIRS = ('Plato', 'Banderitsa 2')
+CHAIRS = ('Chalin Valog', 'Kolarski', 'Banderitsa 1', 'Mosta', 'Shiligarnik', 'Todorka', 'Plato', 'Banderitsa 2')
+FRESH = timedelta(minutes=30)                                   # a lift read older than this says nothing
+# Forecast snow: from this many whole cm, how a sentence says it, how the chip says it. Under 1 cm says nothing.
+CM = ((25, '30 cm or more', 'Big snow'), (15, 'about 20 cm', '20 cm'), (8, 'about 10 cm', '10 cm'), (3, 'about 5 cm', '5 cm'), (1, 'a dusting', 'Dusting'))
+# Gusts: from this many km/h, the words in a height's row, and the short word in a day's own line.
+GUSTS = ((80, 'Very strong wind, gusts near {n} km/h.', 'very windy'), (55, 'Strong wind, gusts near {n} km/h.', 'windy'),
+         (40, 'Windy, gusts near {n} km/h.', 'windy'), (25, 'Breezy.', 'breezy'), (0, 'Light wind.', 'light wind'))
+SKY = {0: 'Clear', 1: 'Clear', 2: 'Some cloud', 3: 'Cloudy'}    # the provider's weather code -> the sky in a word; any other code says nothing
+# Rain or snow by place: what falls in town, at mid mountain and up top -> the sentence, and the chip's words.
+FALLS = {('snow', 'snow', 'snow'): ('Snowing all the way down to town.', 'Snow down to town'),
+         ('none', 'snow', 'snow'): ('Snow from the gondola top up.', 'Snow from the gondola up'),
+         ('none', 'none', 'snow'): ('Snow up top.', 'Snow up top'),
+         ('rain', 'snow', 'snow'): ('Rain in town, snow from the gondola top up.', 'Rain in town, snow above'),
+         ('rain', 'rain', 'snow'): ('Rain up to the gondola top, snow higher up.', 'Rain low, snow up top'),
+         ('none', 'rain', 'snow'): ('Rain up to the gondola top, snow higher up.', 'Rain low, snow up top'),
+         ('rain', 'rain', 'rain'): ('Rain all the way up.', 'Rain all the way up'),
+         ('rain', 'rain', 'none'): ('Rain up to the gondola top.', 'Rain to the gondola top'),
+         ('rain', 'none', 'none'): ('Rain in town.', 'Rain in town')}
+HOLD = ('Gondola shut', 'Storm winds up top', 'Very windy up top')    # these keep the chip even when a rider has just said something
+
+
+def whole(x):
+    """To the nearest whole number, a half going up."""
+    return int(floor(round(x, 2) + 0.5))
+
+
+def degrees(t):
+    """A temperature as a rider reads it: whole degrees, with the true minus sign only below zero."""
+    n = whole(t)
+    return f'{"−" if n < 0 else ""}{abs(n)}°'
+
+
+def near(gust):
+    """Gusts to the nearest 5 km/h. Every wind rule is on this number."""
+    return 5 * int(floor(gust / 5 + 0.5))
+
+
+def bucket(cm):
+    """Forecast snow in round words: its row of CM, or None under 1 cm."""
+    n = whole(cm)
+    return next((row for row in CM if n >= row[0]), None)
+
+
+def _cap(text):
+    return text[:1].upper() + text[1:]
+
+
+def span(body, pt, first, last):
+    """One height's hours from first to last, both counted, leaving out any the forecast lacks."""
+    first, last = first.astimezone(UTC), last.astimezone(UTC)
+    hours = (hour(body, pt, first + timedelta(hours=n)) for n in range((last - first) // timedelta(hours=1) + 1))
+    return [h for h in hours if h]
+
+
+def window(body, pt, day, at):
+    """A height's riding hours on a day: 09:00 to 16:00, and today only from the hour we are in."""
+    return span(body, pt, _local(day, max(9, at.hour) if day == at.date() else 9), _local(day, 16))
+
+
+def night(body, pt, day):
+    """The night before a day: 17:00 the day before to 08:00, or from 00:00 when the forecast lacks that evening."""
+    return span(body, pt, _local(day - timedelta(days=1), 17), _local(day, 8))
+
+
+def falls(hours):
+    """What falls over those hours: 'snow' from 1 cm, else 'rain' from 1 mm of rain alone, else 'none'.
+    The provider counts 0.7 cm of snow for each mm of water, so that much of the wet is snow and not rain."""
+    if whole(sum(h['snow'] for h in hours)) >= 1:
+        return 'snow'
+    return 'rain' if round(sum(max(0, h['wet'] - h['snow'] / 0.7) for h in hours), 2) >= 1 else 'none'
+
+
+def _cloud(hours):
+    return bool(hours) and 2 * sum(h['code'] in (45, 48) for h in hours) >= len(hours)
+
+
+def sky(hours, fog=False):
+    """The sky over those hours in a word, or '': in the cloud when half of them are (fog, in town),
+    else the commonest of the SKY words, and that only when nothing is falling."""
+    if _cloud(hours):
+        return 'Fog' if fog else 'In the cloud'
+    if not hours or falls(hours) != 'none':
+        return ''
+    return Counter(SKY.get(h['code'], '') for h in hours).most_common(1)[0][0]
+
+
+def lifts(closed, at=None):
+    """What the lift read lets us say right now: {'gate', 'gondola_shut', 'top_shut', 'shut'}. closed is the map's own list of closed lifts.
+
+    Nothing is said (the gate is shut) outside 09:00 to 15:45, or when the resort's page was not read well in the last thirty minutes:
+    before opening, "not open yet" may look the same as "closed". shut is the one sentence about chairs, and '' when the gondola
+    is shut, when no chair is, or when all eight are."""
+    at = at or clock()
+    read = lift_status.checked_at()
+    gate = bool(read) and time(9) <= at.time() < time(15, 45) and utc(at) - read <= FRESH
+    closed = set(closed) if gate else set()
+    gondola, chairs, shut = closed >= set(GONDOLA), [name for name in CHAIRS if name in closed], ''
+    if gondola or len(chairs) in (0, len(CHAIRS)):
+        pass
+    elif len(chairs) > 3:
+        shut = f'{len(chairs)} of the {len(CHAIRS)} chairs are shut right now.'
+    elif len(chairs) == 1:
+        shut = f'The {chairs[0]} chair is shut right now.'
+    else:
+        shut = f"The {', '.join(chairs[:-1])} and {chairs[-1]} chairs are shut right now."
+    return {'gate': gate, 'gondola_shut': gondola, 'top_shut': closed >= set(TOP_CHAIRS), 'shut': shut}
+
+
+def _picks_up(body, at):
+    """The clock hour today's gusts up top first reach 55 ('1 pm'), when that is two hours or more from now. Else None."""
+    start = at.astimezone(UTC).replace(minute=0, second=0, microsecond=0)
+    for n in range(17):
+        then = (start + timedelta(hours=n)).astimezone(BANSKO)
+        got = hour(body, 2, then)
+        if then.date() != at.date() or then.hour > 16 or not got:
+            return None
+        if near(got['gust']) >= 55:
+            if start + timedelta(hours=n) - at < timedelta(hours=2):
+                return None
+            return 'noon' if then.hour == 12 else f"{then.hour % 12 or 12} {'am' if then.hour < 12 else 'pm'}"
+    return None
+
+
+def _up_top(body, day, at):
+    """The temperature up top to lead with: this hour's today, the riding hours' high on a later day. '' when the forecast lacks it."""
+    here = hour(body, 2, at) if day == at.date() else None
+    hours = window(body, 2, day, at)
+    return degrees(here['t']) if here else degrees(max(h['t'] for h in hours)) if hours else ''
+
+
+def clauses(body, day, at=None, lifts=None):
+    """What there is to say about a day, most pressing first: a list of {'head', 'rest', 'short', 'hint_only'}.
+
+    head is one sentence, rest what follows it when it is a hint, short the chip's words. A hint_only one never leads.
+    lifts is what lifts() gave; left out, nothing is known to be shut. With no forecast only the gondola can speak.
+    Snow is always "forecast", lifts only ever "may" stop, and a shut lift is never given a reason."""
+    at, lifts, out = at or clock(), lifts or {}, []
+    gondola, chairs, today = lifts.get('gondola_shut'), lifts.get('top_shut'), day == at.date()
+
+    def say(head, short='', rest='', hint_only=False):
+        out.append({'head': head, 'rest': rest, 'short': short, 'hint_only': hint_only})
+    if gondola:
+        say('The gondola is shut right now.', HOLD[0])
+    town, mid, top = (window(body, pt, day, at) for pt in range(3)) if body else ([], [], [])
+    if not top:
+        return out
+    gust = max(near(h['gust']) for h in top)
+    later = _picks_up(body, at) if today and gust >= 55 else None
+
+    def wind(head, short, rest):
+        say(f'{head} up top, gusts near {gust} km/h.', short, rest)
+        if later:
+            say(f'Wind picks up around {later}.', hint_only=True)
+    if gust >= 100:
+        wind('Storm winds', HOLD[1], '' if gondola else 'Lifts may not run.')
+    elif gust >= 80:
+        wind('Very strong wind', HOLD[2], '' if gondola else 'The gondola may stop.' if chairs else 'The top chairs may not run, and the gondola may stop.')
+    fell = bucket(sum(h['snow'] for h in night(body, 2, day)))
+    if fell and (not today or at.hour < 12):
+        say(f'{_cap(fell[1])} forecast up top overnight.', f'{fell[2]} forecast up top')
+    place = FALLS.get(tuple(falls(hours) for hours in (town, mid, top)))
+    if place:
+        say(*place)
+    if 55 <= gust < 80:
+        wind('Strong wind', 'Windy up top', '' if gondola or chairs else 'The top chairs may stop.')
+    lands = bucket(sum(h['snow'] for h in top))
+    if lands and lands[0] >= 3:
+        say(f"{_cap(lands[1])} forecast up top {'today' if today else 'in the day'}.", f'{lands[2]} forecast up top')
+    if _cloud(top):
+        say('In the cloud from the gondola top up.' if _cloud(mid) else 'In the cloud up top.', 'Cloud up top')
+    eve = day - timedelta(days=1)
+    dark = night(body, 1, day)
+    if today and at.hour < 11 and dark and covers(body, eve):   # a thaw yesterday, a hard frost since, and little snow on it
+        if (whole(max(h['t'] for h in span(body, 1, _local(eve, 0), _local(eve, 23)))) > 0 and whole(min(h['t'] for h in dark)) <= -2
+                and whole(sum(h['snow'] for h in dark)) < 3):
+            say('Froze overnight, likely icy first thing.', 'Likely icy first thing')
+    if (not today or at.hour < 13) and whole(max(h['t'] for h in mid)) >= 6:
+        say('Likely slush lower down after lunch.', 'Slush likely after lunch')
+    cold = min(h['feel'] for h in top)
+    if whole(cold) <= -15:
+        say(f'Feels like {degrees(cold)} up top.', f'Feels like {degrees(cold)} up top')
+    if sum(not said['hint_only'] for said in out) < 2:          # not much to say: the sky and the temperature
+        word, temp = sky(top), _up_top(body, day, at)
+        short = f'{temp} up top' if word in ('', 'In the cloud') else f'{word} up top, {temp}'
+        say(f'{short}.', short)
+    return out
+
+
+def _row(body, pt, day, at):
+    """One height on one day: its row for the box, and its words for the day's own line."""
+    hours = window(body, pt, day, at)
+    here = hour(body, pt, at) if day == at.date() else None
+    low, high = (degrees(pick(h['t'] for h in hours)) for pick in (min, max))
+    temp = degrees(here['t']) if here else low if low == high else f'{low} to {high}'
+    fall, above = falls(hours), sky(hours, fog=pt == 0)
+    cm = bucket(sum(h['snow'] for h in span(body, pt, _local(day - timedelta(days=1), 17), _local(day, 16))))
+    gust = max(near(h['gust']) for h in hours)
+    blow = next(row for row in GUSTS if gust >= row[0])
+    words = [f"Feels like {degrees(here['feel'])}." if here and whole(here['t']) - whole(here['feel']) >= 5 else '',
+             {'snow': 'Snowing.', 'rain': 'Rain.', 'none': ''}[fall], f'{_cap(cm[1])} forecast.' if cm else '',
+             blow[1].format(n=gust), f'{above}.' if above else '']
+    brief = [f'{temp} up top now' if here else f'{temp} up top', cm[1] if cm else above.lower(), blow[2]]
+    return {'label': LABELS[pt], 'temp': temp, 'words': ' '.join(filter(None, words))}, ' · '.join(filter(None, brief))
+
+
+def days(body, at=None):
+    """The day rows: [{'name', 'sum', 'rows'}], each with up top, mid mountain and town in that order.
+    Today shows this hour's temperature; a later day its riding hours, low to high. sum is the day in one line, all for up top."""
+    at, out = at or clock(), []
+    for day in dates(body, at):
+        if not window(body, 2, day, at):
+            continue
+        rows = [_row(body, pt, day, at) for pt in (2, 1, 0)]
+        name = 'Today' if day == at.date() else 'Tomorrow' if day == lead(at) else day.strftime('%a')
+        out.append({'name': name, 'sum': rows[0][1], 'rows': [row for row, _ in rows]})
+    return out
+
+
+def forecast(body, lifts=None, staff=False, at=None):
+    """The forecast's share of the chip and the box, for this viewer: {'line', 'hints', 'hold', 'calm', 'days'}.
+
+    line is the heading, '' when neither the forecast nor the gondola has one. hints follow it, three at most.
+    hold is what keeps the chip whatever riders say (the gondola shut, gusts of 80 and over); calm is the chip when nobody has spoken.
+    From 16:00 it is all about tomorrow. With WEATHER_WORDS=staff only staff get the sentences; everyone still gets the days."""
+    at = at or clock()
+    day = lead(at)
+    late = day != at.date()
+    said = clauses(body if staff or os.environ.get('WEATHER_WORDS', '').lower() != 'staff' else None, day, at, lifts)
+
+    def tomorrow(text):
+        return f'Tomorrow: {text[:1].lower()}{text[1:]}' if late and text else text
+    first = said[0] if said else {'head': '', 'rest': '', 'short': ''}
+    hints = [first['rest']] + [f"{c['head']} {c['rest']}".strip() for c in said[1:]]
+    shorts = [c['short'] for c in said if c['short'] not in ('', HOLD[0])]
+    temp = _up_top(body, day, at) if body else ''
+    return {'line': tomorrow(first['head']), 'hints': [hint for hint in hints if hint][:3],
+            'hold': first['short'] if first['short'] in HOLD and not late else '',
+            'calm': tomorrow(shorts[0] if shorts else f'{temp} up top' if temp else ''),
+            'days': days(body, at) if body else []}
 
 
 def now(rider=None, staff=False, closed=(), at=None):
