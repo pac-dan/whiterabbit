@@ -2,7 +2,21 @@
 
 Every sentence and every label a rider reads is a string in this file, so one test can read them all.
 The page draws them; mountain-snow.js holds no words of its own.
+
+The forecast is read from Open-Meteo by the server, at most every thirty minutes (ten after a try that failed),
+and kept in the database so the map never waits on it. Set WEATHER_FEED=off to stop reading it.
 """
+import json
+import os
+from datetime import datetime, time, timedelta
+
+from flask import current_app
+from sqlalchemy import and_, or_, update
+from sqlalchemy.exc import IntegrityError
+
+from app import db
+from app.models.conditions import WeatherRead
+from app.services.meetups import BANSKO, UTC
 
 # The report form: the places, then the rows of taps, then the one short line.
 FORM = {'places': [['base', 'Gondola queue'], ['low', 'Lower down'], ['mid', 'Mid mountain'], ['top', 'Up top']],
@@ -54,9 +68,168 @@ SIGN_IN = 'Sign in to the crew map first.'
 GONE = 'That report has gone.'
 
 
+# The forecast: one outside read for the three heights, always in this order.
+URL = ('https://api.open-meteo.com/v1/forecast?latitude=41.8270,41.7813,41.7579&longitude=23.4773,23.4395,23.4358&elevation=990,1600,2510'
+       '&timezone=Europe%2FSofia&past_days=1&forecast_days=4&wind_speed_unit=kmh'
+       '&hourly=temperature_2m,apparent_temperature,precipitation,snowfall,wind_gusts_10m,weather_code')
+AGENT = {'User-Agent': 'Mozilla/5.0 (compatible; mountain-map)'}
+PLACES = ('town', 'mid', 'top')
+V = 1                                                           # the format we keep; body() shows nothing kept in another
+FIELDS = {'t': 'temperature_2m', 'feel': 'apparent_temperature', 'wet': 'precipitation', 'snow': 'snowfall',
+          'gust': 'wind_gusts_10m', 'code': 'weather_code'}     # our name -> the provider's
+SANE = {'t': (-45, 40), 'gust': (0, 250), 'snow': (0, 30)}      # a value outside these throws the whole read away
+ANY = (-999, 999)                                               # the rest only have to be numbers
+EVERY, RETRY, KEEP = timedelta(minutes=30), timedelta(minutes=10), timedelta(hours=24)
+
+
+def clock():
+    """Now in Bansko. Every time in this file starts here, so a test or a local serve can set the clock in one place."""
+    return datetime.now(BANSKO)
+
+
+def utc(at):
+    """A Bansko time as the database keeps times: UTC with no zone on it."""
+    return at.astimezone(UTC).replace(tzinfo=None)
+
+
+def key(dt, off):
+    """The name a kept forecast gives the hour holding dt. off is the provider's seconds ahead of UTC when it was read,
+    so an hour is found by the clock and stays right when the clocks change."""
+    return (utc(dt) + timedelta(seconds=off)).strftime('%Y-%m-%dT%H:00')
+
+
+def _local(day, hour):
+    return datetime.combine(day, time(hour), tzinfo=BANSKO)
+
+
+def _sane(name, value):
+    low, high = SANE.get(name, ANY)
+    return type(value) in (int, float) and low <= value <= high
+
+
+def read(payload, at=None):
+    """The forecast as we keep it, from the provider's reply: {'v', 'off', 'time', 'pts'}, with pts town, mid, top.
+
+    {} unless the reply is three whole heights holding every hour from today 00:00 to the end of the third day after,
+    none of them empty or absurd. Yesterday's hours are kept where they are whole."""
+    start = datetime.combine((at or clock()).date(), time(0))
+    try:
+        hourly = [point['hourly'] for point in payload]
+        times = hourly[0]['time']
+        if len(payload) != 3 or any(h['time'] != times or len(h[theirs]) != len(times) for h in hourly for theirs in FIELDS.values()):
+            return {}
+        spot = {label: i for i, label in enumerate(times)}
+        out = {'v': V, 'off': int(payload[0]['utc_offset_seconds']), 'time': [], 'pts': [{name: [] for name in FIELDS} for _ in hourly]}
+        for n in range(-24, 96):
+            label = (start + timedelta(hours=n)).strftime('%Y-%m-%dT%H:00')
+            i = spot.get(label)
+            if i is not None and all(_sane(name, h[theirs][i]) for h in hourly for name, theirs in FIELDS.items()):
+                out['time'].append(label)
+                for pt, h in zip(out['pts'], hourly):
+                    for name, theirs in FIELDS.items():
+                        pt[name].append(h[theirs][i])
+            elif n >= 0:
+                return {}
+        return out
+    except (KeyError, IndexError, TypeError, ValueError, AttributeError):
+        return {}
+
+
 def refresh_if_old():
-    """STUB until the forecast read is built: does nothing, and never asks anything outside."""
-    return
+    """Read the forecast if it is due. Only the map's conditions address calls this; the page itself never does."""
+    if current_app.config.get('TESTING') or os.environ.get('WEATHER_FEED', '').lower() == 'off':
+        return
+    refresh()
+
+
+def refresh(at=None):
+    """Read the forecast from outside, if the last try is thirty minutes old (ten if it failed), and keep it.
+
+    The try is stamped first, in one statement only one caller can win, so two who arrive together cannot both read.
+    A bad read keeps the forecast we had. Never raises. True when a new forecast was kept."""
+    try:
+        at = at or clock()
+        now = utc(at)
+        if not db.session.get(WeatherRead, 1):
+            try:
+                db.session.add(WeatherRead(id=1))
+                db.session.commit()
+            except IntegrityError:                              # someone else made the row just now
+                db.session.rollback()
+        due = or_(WeatherRead.tried_at.is_(None), and_(WeatherRead.failed, WeatherRead.tried_at < now - RETRY), WeatherRead.tried_at < now - EVERY)
+        won = db.session.execute(update(WeatherRead).where(WeatherRead.id == 1, due).values(tried_at=now, failed=True)
+                                 .execution_options(synchronize_session=False)).rowcount
+        db.session.commit()                                     # hands the database back before the outside read
+        if won != 1:
+            return False
+        import requests
+        try:
+            reply = requests.get(URL, timeout=(2, 3), headers=AGENT)
+            got = read(reply.json(), at) if reply.status_code == 200 else {}
+        except (requests.RequestException, ValueError):
+            got = {}
+        if not got:                                             # the stamp already says this try failed
+            return False
+        row = db.session.get(WeatherRead, 1)
+        row.body, row.read_at, row.failed = json.dumps(got, separators=(',', ':')), now, False
+        db.session.commit()
+        return True
+    except Exception:                                           # the map must still load if this goes wrong
+        db.session.rollback()
+        current_app.logger.warning('Forecast read failed', exc_info=True)
+        return False
+
+
+def _sound(got):
+    """A kept forecast in the shape read() makes."""
+    try:
+        return got['v'] == V and type(got['off']) is int and all(type(label) is str for label in got['time']) and len(got['pts']) == 3 and all(
+            len(pt[name]) == len(got['time']) for pt in got['pts'] for name in FIELDS)
+    except (KeyError, TypeError):
+        return False
+
+
+def lead(at):
+    """The day the chip and the heading talk about: today, and tomorrow from 16:00."""
+    return at.date() + timedelta(days=at.hour >= 16)
+
+
+def covers(body, day):
+    """True when the forecast holds every riding hour of that day, 09:00 to 16:00."""
+    have = set(body['time'])
+    return all(key(_local(day, hour), body['off']) in have for hour in range(9, 17))
+
+
+def dates(body, at=None):
+    """The days the box can show, in order: the lead day to three days after today, leaving out any the forecast does not cover."""
+    at = at or clock()
+    first = lead(at)
+    return [day for day in (first + timedelta(days=n) for n in range((at.date() - first).days + 4)) if covers(body, day)]
+
+
+def hour(body, pt, dt):
+    """One height's values for the hour holding dt, found by the clock (pt: 0 town, 1 mid, 2 top). None if the forecast lacks that hour."""
+    name = key(dt, body['off'])
+    if name not in body['time']:
+        return None
+    i = body['time'].index(name)
+    return {field: body['pts'][pt][field][i] for field in FIELDS}
+
+
+def body(at=None):
+    """(the kept forecast, when it was read in UTC), or (None, None) when there is none to show: nothing kept, not readable,
+    another format, a read 24 hours old or more, or one that does not hold the lead day's riding hours."""
+    at = at or clock()
+    row = db.session.get(WeatherRead, 1)
+    if not row or not row.body or not row.read_at or utc(at) - row.read_at >= KEEP:
+        return None, None
+    try:
+        got = json.loads(row.body)
+    except ValueError:
+        return None, None
+    if not _sound(got) or not covers(got, lead(at)):
+        return None, None
+    return got, row.read_at
 
 
 def now(rider=None, staff=False, closed=(), at=None):
