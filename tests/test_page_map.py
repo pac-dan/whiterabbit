@@ -10,7 +10,7 @@ from tests.page_words import check_lines, check_words, main_html, titles, words
 WORDS = EXPERIENCE['map_page']
 # Every control the map's own code looks for on a visitor's page. The three adding parts (map-clip-open,
 # map-clip-box, map-claim) are staff only since 13 Dec 2026: tests/test_admin_only_dec13.py covers both sides.
-MAP_IDS = ['mountain-map', 'map-locate', 'map-crew-open', 'map-share', 'map-crew',
+MAP_IDS = ['mountain-map', 'map-locate', 'map-crew-open', 'map-share', 'map-crew', 'map-snow-open', 'map-snow',
            'map-where', 'map-stage', 'map-badges', 'map-in', 'map-out', 'map-left', 'map-right', 'map-tilt',
            'map-reset', 'map-full', 'map-pan-up', 'map-pan-left', 'map-pan-right', 'map-pan-down', 'map-caption', 'map-fallback', 'map-panel', 'mountain-map-data']
 
