@@ -1683,6 +1683,19 @@ def test_snow_link_gets_no_sign_in_box(client, monkeypatch):
     assert 'id="home-signin"' in client.get('/map').get_data(as_text=True)   # the plain map link still gets it
 
 
+def test_small_phone_rules_measured_in_j3(app):
+    """Three things the small-phone measuring (run folder tools/small.sh) found, which no page test would see break."""
+    css = Path(app.static_folder, 'css/mountain-map.css').read_text(encoding='ascii')          # and so the file is still pure ASCII
+    module = Path(app.static_folder, 'js/mountain-snow.js').read_text(encoding='utf-8')
+    short = '(max-width:900px) and (max-height:672px)'
+    # the status line is cut to three lines up to 672 px tall (two up to 604), and the ask goes first wherever it is cut: one rule, two files
+    assert f'@media{short}{{.map-where{{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;' in css
+    assert '@media(max-width:900px) and (max-height:604px){.map-where{-webkit-line-clamp:2}}' in css and f"matchMedia('{short}')" in module
+    # the chip may shrink (or it runs out of the map at 320 px wide), and is tighter at 360 so 34 characters show whole
+    assert '.map-says .map-snow-chip{display:flex;align-items:center;justify-self:start;min-width:0;max-width:100%;' in css
+    assert '@media(max-width:380px){.map-says .map-snow-chip{padding-left:30px;padding-right:12px;font-size:.86rem}' in css
+
+
 def config_of(html):
     """What the map page hands its scripts."""
     return json.loads(re.search(r'<script type="application/json" id="mountain-map-data"[^>]*>(.*?)</script>', html, re.S).group(1))
@@ -1704,6 +1717,9 @@ def test_map_carries_conditions_config_chip_and_box(app, client, clock, monkeypa
     snow = config_of(html)['conditions']
     assert set(snow) == {'js', 'url', 'do', 'form', 'words', 'now'} and reads == []              # the page itself never sets off a forecast read
     assert re.fullmatch(r'/static/js/mountain-snow\.js\?v=map-\d+', snow['js'])
+    # the chip is dead until the map's script, the 3D library it imports and this file are all in: the page asks for all three at once
+    assert f'<link rel="modulepreload" href="{snow["js"]}">' in html and '<link rel="modulepreload" href="/static/vendor/three.module.min.js">' in html
+    assert "from '../vendor/three.module.min.js'" in Path(app.static_folder, 'js/mountain-map.js').read_text(encoding='utf-8')
     assert (snow['url'], snow['do']) == ('/map/conditions.json', '/map/conditions/WHAT')
     assert snow['form'] == conditions.FORM and snow['words'] == conditions.WORDS
     assert snow['now'] == box(client) and reads == [1] and set(snow['now']) == TOP_KEYS         # the same thing the address gives, and that does read

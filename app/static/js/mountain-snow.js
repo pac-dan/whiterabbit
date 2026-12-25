@@ -6,7 +6,7 @@ export function start({cfg, $}) {
   const esc = t => String(t).replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`);
   const token = document.querySelector('meta[name=csrf-token]')?.content || '';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const short = matchMedia('(max-width:900px) and (max-height:604px)');   // a short phone, where the status line is held to two lines
+  const short = matchMedia('(max-width:900px) and (max-height:672px)');   // a short phone, where the status line is held to two or three lines (mountain-map.css)
   const clock = () => Date.now() / 1000;
   const BASE = [23.477267, 41.827020];   // the bottom of the gondola
   let data = c.now, skew = data.now - clock(), offline = false, api = null, last = 0;
