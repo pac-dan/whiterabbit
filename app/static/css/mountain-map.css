@@ -173,8 +173,8 @@ html.map-is-full{overflow:hidden}
 /* A short phone: the status line under the chip keeps to three lines, and to two on the shortest, so the two together stay
    above the arrows (measured at 360 px wide: the longest line a rider gets is five lines, and reaches the arrows up to 672 px tall).
    The room under the words is a clear border here, and the hairline a shadow: in a padding the top of the next line would show. */
-@media(max-width:900px) and (max-height:672px){.map-where{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:0;border-bottom:12px solid #0000;box-shadow:0 1px 0 var(--line),0 10px 30px #0006}}
-@media(max-width:900px) and (max-height:604px){.map-where{-webkit-line-clamp:2}}
+@media(max-width:900px) and (max-height:672px){.map-where:not(:has(.map-pick-go)){display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;padding-bottom:0;border-bottom:12px solid #0000;box-shadow:0 1px 0 var(--line),0 10px 30px #0006}}
+@media(max-width:900px) and (max-height:604px){.map-where:not(:has(.map-pick-go)){-webkit-line-clamp:2}}
 
 /* ---- under the map: the boxes the dock opens, a run's own panel, the lists ---- */
 .map-crew,.map-panel{scroll-margin-top:104px;margin:16px 0 0;padding:clamp(20px,3vw,34px);border-radius:18px;background:var(--surface);border:1px solid var(--line);color:var(--ink);line-height:1.6}
@@ -277,6 +277,7 @@ body.alpine-page .pg-map .mountain-map .map-tag-form .exp-button{margin:0}
 .map-crew .map-snow-off{margin:0 0 12px;color:var(--coral-soft);font-weight:600}
 .map-crew .map-snow-hints{margin:0;padding:0;list-style:none;display:grid;gap:4px;max-width:70ch;line-height:1.55;text-wrap:pretty}
 .map-snow-pick{display:flex;flex-wrap:wrap;gap:8px}
+#map-snow[aria-busy=true] button{opacity:.55;pointer-events:none}
 .map-snow-pick button{padding:6px 12px}
 .map-crew .map-snow-said{margin:20px 0 0;padding:0;list-style:none;display:grid;grid-template-columns:minmax(0,1fr);gap:18px;max-width:720px;overflow-wrap:anywhere}
 .map-snow-said .map-crew-ask{max-width:none}
@@ -290,6 +291,8 @@ body.alpine-page .pg-map .mountain-map .map-tag-form .exp-button{margin:0}
 /* Wider than a phone there is room for the text buttons on the chips' own line, at the far end of it. */
 @media(min-width:601px){.map-snow-said li{display:flex;flex-wrap:wrap;align-items:center;column-gap:28px}.map-snow-said li>p{flex:0 0 100%}
  .map-snow-said .map-snow-pick{flex:1 1 auto}.map-snow-pick+.map-snow-flag{margin-top:10px}}
+[data-snow-old]::after{content:"";display:inline-block;margin:0 0 3px 10px;width:6px;height:6px;border:solid var(--muted);border-width:0 2px 2px 0;transform:rotate(45deg)}
+[data-snow-old][aria-expanded=true]::after{margin-bottom:-1px;transform:rotate(-135deg)}
 .map-crew .map-snow-old{margin-top:8px;padding-left:16px;border-left:1px solid var(--line-strong)}
 .map-crew .map-snow-none{margin:20px 0 0}
 .map-crew .map-snow-say{margin:20px 0 0}

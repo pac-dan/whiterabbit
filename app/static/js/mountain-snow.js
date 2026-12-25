@@ -10,7 +10,7 @@ export function start({cfg, $}) {
   const clock = () => Date.now() / 1000;
   const BASE = [23.477267, 41.827020];   // the bottom of the gondola
   let data = c.now, skew = data.now - clock(), offline = false, api = null, last = 0;
-  let view = 'list', form = {}, msg = '', day = 0, old = false, lapsed = false, busy = false, asking = false, asked = '';
+  let view = 'list', form = {}, msg = '', day = 0, old = false, lapsed = false, busy = false, asking = false, asked = '', seq = 0;
   const now = () => clock() + skew;   // the server's clock, so a wrong phone clock does not matter
   // How old a thing is: "just now", "12 min ago", and from an hour on the clock time the server gave.
   const age = (at, late) => { const n = Math.floor((now() - at) / 60); return n < 1 ? words.just_now : n < 60 ? words.min_ago.replace('{n}', n) : late; };
@@ -19,12 +19,12 @@ export function start({cfg, $}) {
   const typing = () => box.contains(document.activeElement) && /INPUT|TEXTAREA/.test(document.activeElement.tagName);
 
   async function post(what, body) {
-    if (busy) return null; busy = true;
+    if (busy) return null; busy = true; box.setAttribute('aria-busy', 'true');
     try {
-      const r = await fetch(c.do.replace('WHAT', what), {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': token}, body: JSON.stringify(body || {})});
+      const r = await fetch(c.do.replace('WHAT', what), {method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json', 'X-CSRFToken': token}, body: JSON.stringify(body || {}), signal: AbortSignal.timeout?.(15000)});
       const got = await r.json().catch(() => ({}));
       return r.ok ? got : {error: got.error || words.oops, join: got.join === true};
-    } catch { return {error: words.no_signal}; } finally { busy = false; }
+    } catch { return {error: words.no_signal}; } finally { busy = false; box.removeAttribute('aria-busy'); }
   }
 
   // The chip: a rider's word with its age while it is fresh, then back to what the forecast or the lifts say.
@@ -32,7 +32,7 @@ export function start({cfg, $}) {
     const k = data.chip, said = Boolean(k.said && !(k.until && now() >= k.until)), text = said || !k.said ? k.text : data.calm;
     chip.firstElementChild.textContent = text;
     chip.lastElementChild.textContent = said ? ` · ${age(k.at, data.said.find(r => r.at === k.at)?.clock || k.when)}` : '';
-    chip.classList.toggle('is-said', said); chip.hidden = !text;
+    chip.classList.toggle('is-said', said); chip.hidden = !text && box.hidden;
     draw(force); ask();
   }
 
@@ -80,12 +80,12 @@ export function start({cfg, $}) {
      ${data.said.length || [words.none, words.none_late].includes(data.line) ? '' : `<p class="map-crew-none map-snow-none">${esc(data.tomorrow ? words.none_late : words.none)}</p>`}
      ${stale.length ? `<button type="button" class="map-tag-add" data-snow-old aria-expanded="${old}">${esc(words.earlier)}</button>${old ? `<ul class="map-snow-said map-snow-old">${stale.map(r => row(r, true)).join('')}</ul>` : ''}` : ''}
      ${me() ? `<p class="map-snow-say"><button class="exp-button" data-snow-say>${esc(words.say)}</button></p>` : '<div class="map-snow-say" data-signin></div>'}
-     ${data.days.length ? `<ul class="map-crew-out map-snow-days${data.tomorrow ? ' is-late' : ''}">${data.days.map((d, i) => `<li><button type="button" data-snow-day="${i}" aria-expanded="${i === day}"><strong>${esc(d.name)}</strong><span>${esc(d.sum).replaceAll(' · ', dot)}</span></button>
+     ${data.days.length ? `<ul class="map-crew-out map-snow-days${data.tomorrow ? ' is-late' : ''}">${data.days.map((d, i) => `<li><button type="button" data-snow-day="${i}" aria-expanded="${i === day}"><strong>${esc(d.name)}</strong><span>${d.sum.split(' · ').map(part => esc(part).replaceAll(' ', '&nbsp;')).join(dot)}</span></button>
        ${i === day ? `<div class="map-snow-now">${d.rows.map(h => `<div><span>${esc(h.label)}</span><strong>${esc(h.temp)}</strong><p>${esc(h.words)}</p></div>`).join('')}</div>` : ''}</li>`).join('')}</ul>` : ''}
-     <p class="map-crew-small map-snow-foot">${esc(foot)} ${esc(words.foot)}<br><a href="${esc(words.credit_url)}" rel="noopener">${esc(words.credit)}</a></p>`;
+     <p class="map-crew-small map-snow-foot">${esc(foot)} ${esc(foot === words.no_forecast ? words.foot_bare : words.foot)}<br><a href="${esc(words.credit_url)}" rel="noopener">${esc(words.credit)}</a></p>`;
     // A visitor gets the sign-in block where the button would be. One that is already drawn is kept, so a redraw does not ask Google again.
     const slot = box.querySelector('[data-signin]');
-    if (slot && kept?.firstChild) slot.replaceWith(kept); else if (slot && api) api.crew.signIn(slot, words.signin);
+    if (slot && kept?.firstChild && !kept.querySelector('.map-crew-error')) slot.replaceWith(kept); else if (slot && api) api.crew.signIn(slot, words.signin);
     // A redraw (a tap, or the minute going by) leaves the focus on the button that had it, when that button is still there.
     const again = press()[at]; if (again && again.textContent === held.textContent) { again.focus({preventScroll: true}); again.setSelectionRange?.(99, 99); }   // in the typed line, the end of it
   }
@@ -103,6 +103,7 @@ export function start({cfg, $}) {
     const at = place || spot();
     form = {place: at, dot: place ? '' : at, changed: Boolean(place)}; view = 'form'; msg = '';
     if (box.hidden) open(); else draw(true);
+    box.querySelector('button')?.focus({preventScroll: true});
     box.scrollIntoView({behavior: still ? 'auto' : 'smooth', block: 'start'});
   }
   // Send it. A refusal says why and leaves the form as it was; a sent report goes back to the list, where it now shows.
@@ -126,12 +127,12 @@ export function start({cfg, $}) {
     const a = document.createElement('a'); a.href = '#map-snow'; a.dataset.snowAsk = ''; a.textContent = words.ask;
     if (short.matches) status.prepend(a, ' '); else status.append(' ', a);   // first on a short phone, where the end of the line is cut
   }
-  function use(got, force) { data = got; skew = data.now - clock(); offline = false; last = clock(); paint(force); }
+  function use(got, force) { seq++; data = got; skew = data.now - clock(); offline = false; last = clock(); paint(force); }
   async function load() {
-    last = clock();
+    const mine = seq;
     try {
       const r = await fetch(c.url, {credentials: 'same-origin'}); if (!r.ok) throw r.status;
-      use(await r.json());
+      const got = await r.json(); if (seq === mine) use(got);   // a tap's answer that came in meanwhile is newer
     } catch { offline = true; paint(); }   // what is on screen stays
   }
   function open(yes = true) {
@@ -148,7 +149,7 @@ export function start({cfg, $}) {
     else if ('snowDay' in d) { day = day === Number(d.snowDay) ? -1 : Number(d.snowDay); draw(true); }
     else if ('snowOld' in d) { old = !old; draw(true); }
     else if ('snowSay' in d || 'snowChanged' in d) write(d.snowChanged);
-    else if ('snowBack' in d) { view = 'list'; msg = ''; draw(true); }
+    else if ('snowBack' in d) { view = 'list'; msg = ''; draw(true); box.querySelector('[data-snow-say]')?.focus({preventScroll: true}); }
     else if ('snowPick' in d) { form[d.snowPick] = form[d.snowPick] === d.value ? '' : d.value; msg = ''; draw(true); }   // a second tap lets go
     else if ('snowLine' in d) { form.line = true; draw(true); box.querySelector('[data-snow-note]').focus(); }
     else if ('snowSend' in d) send();
@@ -161,10 +162,11 @@ export function start({cfg, $}) {
   paint(); if (new URLSearchParams(location.search).has('snow')) open(); else load();
   setInterval(paint, 60000); setInterval(() => { if (!document.hidden) load(); }, 600000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden && clock() - last >= 600) load(); });
+  addEventListener('online', load);
   return {
     // The crew part arrives later: it brings the sign-in block, the rider's dot for the form and the ask, and says when a rider signs in or out and when a lift changes.
     join(a) {
-      api = a; let was = Boolean(a.crew.state.me), shut = null;
+      api = a; let was = Boolean(a.crew.state.me), shut = JSON.stringify(cfg.closed || []);
       a.crew.on(state => { const signed = Boolean(state.me), closed = JSON.stringify(state.closed || []); lapsed = false; if (signed !== was || closed !== shut) { was = signed; shut = closed; load(); } ask(); });
       new MutationObserver(ask).observe(status, {childList: true, attributes: true, attributeFilter: ['hidden']});
       // A tap on the ask ends it and opens the form. The status line's own tap, which puts the line away, leaves links alone.

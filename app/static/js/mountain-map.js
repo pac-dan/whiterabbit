@@ -14,7 +14,7 @@ const small = innerWidth < 760, lite = (navigator.deviceMemory || 8) <= 4;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // Conditions start here, before the terrain files, so the chip works while the map is still loading and without a sign-in.
-const snow = cfg.conditions && $('map-snow-open') ? import(cfg.conditions.js).then(m => m.start({cfg, $})).catch(error => console.warn('Conditions unavailable', error)) : null;
+const snow = cfg.conditions && $('map-snow-open') ? import(cfg.conditions.js).then(m => m.start({cfg, $})).catch(error => { $('map-snow-open').hidden = true; console.warn('Conditions unavailable', error); }) : null;
 const [runsData, meta, bin, places] = await Promise.all([
   fetch(cfg.runs).then(r => r.json()), fetch(cfg.meta).then(r => r.json()),
   fetch(lite || !cfg.heightsBig ? cfg.heights : cfg.heightsBig).then(r => r.arrayBuffer()),

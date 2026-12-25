@@ -1102,3 +1102,26 @@ Develop against B0's stub payload. For the other states, `tools/snowshot.mjs` an
 - **Skip expired snow flags inside `tricks.waiting_reports()` and sweep in `today_rows()`.** Done as one function, `conditions.sweep()`, called by the admin page before it lists. Same result, no write hidden in a read, and it does not depend on the tier C table.
 - **Lead figures from the highest open height when the top chairs are shut.** Parked (section 13): with the gate opening at 09:00 the chip would change place names mid-morning. Revisit after B10.
 - **Forecast sentences staff-only for the first week.** Built as a switch (`WEATHER_WORDS=staff`), default off, and put to Dan as question 4. Whether the launch waits is his call.
+
+---
+
+# Changed after the review round (25 Dec 2026)
+
+Five reviewers read the finished build. These rules replace the ones above where they differ; the code and tests follow this list.
+
+- **Forecast snow is never said as falling.** The three snow-only place sentences are "Snow forecast all the way down to town." / "Snow forecast from the gondola top up." / "Snow forecast up top." (chips "Snow forecast to town", "Snow forecast above town", "Snow forecast up top"). A height row no longer says "Snowing."; its amount ("About 5 cm forecast.") says it. "Snow forecast up top." is left out when the amount sentence for the day is there.
+- **Rain before a little snow.** A height is "rain" when it has 1 mm or more of rain and more of its water is rain than snow; otherwise "snow" from 1 cm.
+- **Wind that is two hours or more away says when.** "Strong wind up top from around 1 pm." with the rest "Gusts near 60 km/h. The top chairs may stop."; chip "Windy from 1 pm" / "Very windy from 1 pm" / "Storm winds from 1 pm". It does not hold the chip against a rider's word until it is here. The separate "Wind picks up around ..." hint is gone.
+- **One snow figure per screen.** Today's height rows and today's line count only the riding hours still to come. The night before is said once, by the heading. Later days keep night plus day.
+- **The night that has passed is in the past tense.** From 06:00 on the day: "About 10 cm was forecast up top overnight."
+- **"25 cm or more"**, not "30 cm or more" (the row starts at 25).
+- **Icy first thing** needs a real thaw the day before (4° or more at mid mountain) and shows 06:00 to 10:00 only.
+- **Slush** from 13:00 reads "Likely slush lower down." (chip "Slush likely lower down").
+- **Wind under 25 km/h says nothing** in a row or a day's line.
+- **Heading with no forecast sentence:** the rider's fresh word, else the temperature up top, else the no-reports line, else "Nothing new from the hill since 9:30." The foot with no forecast reads "No forecast just now. A report is one rider's view. Follow the resort's signs and ski patrol."
+- **Bans:** a ban closes the flags that member left open, and "Keep it" cannot put back a banned member's report.
+- **Privacy words** say a snow report shows the part of the mountain picked, and that posting one shares where you are.
+- **A forecast reply with a clock offset beyond 14 hours is refused**; a failed read logs why.
+- **Page:** a tap gives up after 15 seconds and the box dims while it waits; a failed read is tried again on coming back to the page or back on line; a late read cannot overwrite a newer answer; the first crew state no longer causes a second read; the chip stays while its box is open and hides if its script did not load; focus follows a change of view; the status-line cut leaves the staff "Add a spot here" line whole; "Earlier today" has an arrow.
+
+Looked at and left: short links without "http" in a rider's line (flags and Pull it cover them), a gust figure in a hint under "The gondola is shut right now." (no reason is given for the closure), flags on a report its rider took down (cleared at midnight), `tzdata` (meet-ups already use the same zone on the live host), Google's button reloading on the minute redraw for a visitor.
