@@ -286,10 +286,15 @@ def mountain_map():
                       'tricks': url_for('main.map_tricks', what='WHAT'), 'meetups': url_for('main.map_meetups', what='WHAT'),
                       'privacy': url_for('main.privacy'), 'battleDays': tricks.battle_days(),
                       'me': {'id': rider.id, 'name': rider.name, 'google': bool(rider.google_sub), 'email': bool(rider.email), 'news': rider.news_ok} if rider else None}
+    from app.services import conditions
+    config['conditions'] = {'js': url_for('static', filename='js/mountain-snow.js', v='map-1'), 'url': url_for('main.map_conditions'),
+                            'do': url_for('main.map_conditions_do', what='WHAT'), 'form': conditions.FORM, 'words': conditions.WORDS,
+                            'now': conditions.now(rider, staff, closed=config['closed'])}   # from the database only: the page never waits on the forecast
     response = current_app.make_response(render_template(
         'mountain_map.html', runs=data.runs(), spot=spot, map_config=config, closed_runs=config['closedRuns'],
-        spots=spots, credit=data.map_data()['credit'], staff=staff, member=bool(rider),
-        signin=None if (staff or rider) else _signin_words(), google_client_id=crew.google_client_id()))
+        spots=spots, credit=data.map_data()['credit'], staff=staff, member=bool(rider), snow=config['conditions']['now'],
+        signin=None if (staff or rider or 'snow' in request.args) else _signin_words(),   # a shared /map?snow link opens the conditions box, so no sign-in box over it
+        google_client_id=crew.google_client_id()))
     if staff or rider:
         response.headers['Cache-Control'] = 'private, no-store'  # a member's or staff view is never kept by a shared cache
     return response
@@ -509,6 +514,48 @@ def map_reports(what):
     response = jsonify({**rider_reports.closed_now(rider), 'message': message})
     response.headers['Cache-Control'] = 'no-store'
     return response
+
+
+@main_bp.route('/map/conditions.json')
+@limiter.limit('400 per hour')
+def map_conditions():
+    """What it is like up there: the forecast in words and today's rider reports. The only address that sets off a forecast read."""
+    from app.services import conditions, crew, rider_reports
+    rider = crew.current_rider()
+    conditions.refresh_if_old()
+    response = jsonify(conditions.now(rider, _staff(), closed=rider_reports.closed_now(rider)['closed']))
+    response.headers['Cache-Control'] = 'no-store'
+    return response
+
+
+@main_bp.route('/map/conditions/<what>', methods=['POST'])
+@limiter.limit('60 per hour')
+def map_conditions_do(what):
+    """Members only: say how it is up there, say a report is still true, take your own down, flag one. Staff can pull one."""
+    from app.services import conditions, crew, rider_reports
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
+    rider, staff = crew.current_rider(), _staff()
+
+    def answer(body, status=200):
+        response = jsonify(body)
+        response.headers['Cache-Control'] = 'no-store'
+        return response, status
+    if not rider and not (staff and what == 'pull'):   # staff may have no rider cookie
+        return answer({'error': conditions.SIGN_IN, 'join': True}, 403)
+    if what == 'post':
+        row, why = conditions.post(rider, data, staff)
+        if not row:
+            return answer({'error': why}, 400)
+    elif what == 'pull':
+        if not staff or not conditions.staff_set(data.get('report'), 'pulled'):
+            return answer({'error': conditions.GONE}, 404)
+    elif what in ('same', 'off', 'flag'):
+        if not getattr(conditions, what)(rider, data.get('report')):
+            return answer({'error': conditions.GONE}, 404)
+    else:
+        abort(404)
+    return answer({**conditions.now(rider, staff, closed=rider_reports.closed_now(rider)['closed']), 'message': conditions.THANKS[what]})
 
 
 @main_bp.route('/map/tags/<what>', methods=['POST'])

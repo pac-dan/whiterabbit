@@ -13,6 +13,8 @@ const EXAG = 1.3, UNIT = 100; // 1 unit = 100 m
 const small = innerWidth < 760, lite = (navigator.deviceMemory || 8) <= 4;
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// Conditions start here, before the terrain files, so the chip works while the map is still loading and without a sign-in.
+const snow = cfg.conditions && $('map-snow-open') ? import(cfg.conditions.js).then(m => m.start({cfg, $})).catch(error => { $('map-snow-open').hidden = true; console.warn('Conditions unavailable', error); }) : null;
 const [runsData, meta, bin, places] = await Promise.all([
   fetch(cfg.runs).then(r => r.json()), fetch(cfg.meta).then(r => r.json()),
   fetch(lite || !cfg.heightsBig ? cfg.heights : cfg.heightsBig).then(r => r.arrayBuffer()),
@@ -529,7 +531,7 @@ function build() {
   let fixed = []; // where the buttons and the colour key sit, so names stay out from under them
   function size() {
     const w = stage.clientWidth, h = stage.clientHeight, s = stage.getBoundingClientRect(); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); dirty = true;
-    fixed = [...stage.querySelectorAll('.map-tools,.map-key,.map-pan,.map-dock,.map-says')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
+    fixed = [...stage.querySelectorAll('.map-tools,.map-key,.map-pan,.map-dock,.map-says>:not([hidden])')].map(n => n.getBoundingClientRect()).map(r => [r.left - s.left + r.width / 2, r.top - s.top + r.height / 2, r.width + 8, r.height + 8]);
   }
   new ResizeObserver(size).observe(stage); size();
   new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(stage);
@@ -815,10 +817,11 @@ if (cfg.crew) import(cfg.crew.js).then(async m => {
   const api = {cfg, runs, runsData, view: () => view, dots, describe, heightM, metres, inBox, dense, esc, say, setClosed, panel, status, stage, $};
   const crew = window.__map.crew = m.start(api);
   if (cfg.crew.members) window.__map.members = (await import(cfg.crew.members)).start({...api, crew, spotById, openSpot, freshSpots, setSpotView: fn => { spotView = fn; }, shownSpot: () => document.querySelector('[data-spot][aria-pressed=true]')?.dataset.spot || ''});
+  const s = await snow; if (s) { s.join({...api, crew}); window.__map.snow = s; }
 }).catch(error => console.warn('Crew pings unavailable', error));
 // The dock is on the map (22 Dec 2026), so it is there in full screen too. Its boxes open under the map, one at a time:
 // opening one shuts the others, leaves full screen, and brings the page to it.
-const boxes = ['map-crew', 'map-meet', 'map-trick', 'map-clip-box'].map($).filter(Boolean);
+const boxes = ['map-crew', 'map-meet', 'map-trick', 'map-snow', 'map-clip-box'].map($).filter(Boolean);
 const boxWatch = new MutationObserver(list => {
   const opened = list.map(m => m.target).find(b => !b.hidden); if (!opened) return;
   for (const b of boxes) if (b !== opened && !b.hidden) { b.hidden = true; root.querySelector(`[aria-controls="${b.id}"]`)?.setAttribute('aria-expanded', 'false'); }
