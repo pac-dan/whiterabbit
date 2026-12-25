@@ -14,12 +14,13 @@ from datetime import datetime, time, timedelta
 from math import floor
 
 from flask import current_app
-from sqlalchemy import and_, or_, update
+from sqlalchemy import and_, or_, select, update
 from sqlalchemy.exc import IntegrityError
 
 from app import db
-from app.models.conditions import WeatherRead
-from app.services import lift_status
+from app.models.conditions import SnowBack, SnowReport, WeatherRead
+from app.models.members import MemberReport
+from app.services import lift_status, tricks
 from app.services.meetups import BANSKO, UTC
 
 # The report form: the places, then the rows of taps, then the one short line.
@@ -481,44 +482,220 @@ def forecast(body, lifts=None, staff=False, at=None):
             'days': days(body, at) if body else []}
 
 
-def now(rider=None, staff=False, closed=(), at=None):
-    """Everything the chip and the box show, for this viewer.
+# ---- what riders say: today's reports, each with a place, a few taps and one short line ----
+WHERE = {'base': 'gondola queue', 'low': 'lower down', 'mid': 'mid mountain', 'top': 'up top'}    # the place, as a report's row says it
+# Each tap: what it says in a report's row, and its word on the chip. A queue only reaches the chip from the gondola queue itself.
+TAPS = {'snow': {'powder': ('Powder.', 'Powder'), 'groomed': ('Groomed.', 'Groomed'), 'icy': ('Icy.', 'Icy'), 'slush': ('Slush.', 'Slush')},
+        'sight': {'clear': ('Clear.', 'Clear'), 'flat': ('Flat light.', 'Flat light'), 'cloud': ('In the cloud.', 'Cloud')},
+        'wind': {'calm': ('Calm.', 'No wind'), 'breezy': ('Breezy.', 'Breezy'), 'strong': ('Blowing hard.', 'Windy')},
+        'queue': {'none': ('No lift queues.', ''), 'q15': ('Lift queues about 15 min.', ''), 'q30': ('Lift queues about 30 min.', ''),
+                  'q60': ('Lift queues an hour or more.', '')}}
+AT_BASE = {'none': ('Walk on at the gondola.', 'Walk on at the gondola'), 'q15': ('Gondola queue about 15 min.', 'Gondola queue 15 min'),
+           'q30': ('Gondola queue about 30 min.', 'Gondola queue 30 min'), 'q60': ('Gondola queue an hour or more.', 'Gondola queue an hour')}
+SHELF = {'snow': 240, 'sight': 120, 'wind': 120, 'queue': 45}   # minutes a tap stays true, counted from the report's clock
+ON_CHIP = 90                                                    # minutes a rider's word can hold the chip
+QUEUE_UNTIL = 11                                                # before this hour a gondola queue report comes first on the chip
+A_DAY = 12                                                      # reports one rider can post in a Bansko day
+REFUSED = {'place': 'Say where you are.', 'tap': 'Tap at least one.', 'link': 'Leave links out.', 'cap': 'That is a lot for one day. Try again tomorrow.'}
+# Who a row is by. A visitor is told no names, except for a report by the crew.
+WHO = {'you': 'You', 'more': '{who} and {n} more', 'one': 'A rider', 'many': '{n} riders', 'at': 'at {t}'}
 
-    STUB, to be replaced by the real thing: the same made-up morning for everyone (24 Dec 2026, 10:50 in Bansko),
-    in the shape the page is built against. Nothing here is read from the database or from outside."""
-    top, mid, town = 'Up top · 2500 m', 'Mid mountain · gondola top, 1600 m', 'Town · 990 m'
-    return {
-        'date': '2026-12-24', 'now': 1798102200, 'clock': '10:50', 'open': True, 'tomorrow': False,
-        'chip': {'text': 'Icy up top', 'said': True, 'at': 1798101000, 'when': '20 min ago', 'until': 1798106400},
-        'calm': '10 cm forecast up top',
-        'line': 'About 10 cm forecast up top overnight.',
-        'hints': ['Rain in town, snow from the gondola top up.',
-                  'Strong wind up top, gusts near 60 km/h. The top chairs may stop.',
-                  'Wind picks up around 1 pm.'],
-        'shut': 'The Todorka chair is shut right now.',
-        'days': [
-            {'name': 'Today', 'sum': '−5° up top now · about 10 cm · windy', 'rows': [
-                {'label': top, 'temp': '−5°', 'words': 'Feels like −12°. Snowing. About 10 cm forecast. Strong wind, gusts near 60 km/h. In the cloud.'},
-                {'label': mid, 'temp': '−1°', 'words': 'Snowing. About 5 cm forecast. Breezy.'},
-                {'label': town, 'temp': '3°', 'words': 'Rain. Light wind.'}]},
-            {'name': 'Fri', 'sum': '−9° to −4° up top · about 10 cm · breezy', 'rows': [
-                {'label': top, 'temp': '−9° to −4°', 'words': 'Snowing. About 10 cm forecast. Breezy.'},
-                {'label': mid, 'temp': '−5° to −1°', 'words': 'Snowing. About 5 cm forecast. Light wind.'},
-                {'label': town, 'temp': '0° to 3°', 'words': 'Rain. Light wind.'}]},
-            {'name': 'Sat', 'sum': '−12° to −8° up top · clear · light wind', 'rows': [
-                {'label': top, 'temp': '−12° to −8°', 'words': 'Light wind. Clear.'},
-                {'label': mid, 'temp': '−8° to −3°', 'words': 'Light wind. Clear.'},
-                {'label': town, 'temp': '−3° to 2°', 'words': 'Light wind. Clear.'}]},
-            {'name': 'Sun', 'sum': '−6° to −2° up top · cloudy · very windy', 'rows': [
-                {'label': top, 'temp': '−6° to −2°', 'words': 'Very strong wind, gusts near 85 km/h. Cloudy.'},
-                {'label': mid, 'temp': '−3° to 1°', 'words': 'Windy, gusts near 45 km/h. Cloudy.'},
-                {'label': town, 'temp': '1° to 5°', 'words': 'Breezy. Cloudy.'}]},
-        ],
-        'read': {'at': 1798101000},
-        'said': [
-            {'id': 41, 'who': 'Kev and 1 more', 'crew': False, 'place': 'top', 'where': 'up top',
-             'at': 1798101000, 'clock': 'at 10:30', 'stale': 1798115400,
-             'words': 'Icy. Flat light. Blowing hard.', 'note': 'Left side of Plato is scraped',
-             'more': 1, 'mine': False, 'backed': False},
-        ],
-    }
+
+def _epoch(when):
+    """A time from the database as seconds since 1970, which is how the page gets every time."""
+    return int(when.replace(tzinfo=UTC).timestamp())
+
+
+def _picked(value, allowed):
+    return value if isinstance(value, str) and value in allowed else None
+
+
+def _up(at):
+    """Reports that are up right now: live, and from today (each one runs out at Bansko midnight)."""
+    return SnowReport.query.filter(SnowReport.status == 'live', SnowReport.expires_at > utc(at))
+
+
+def _one(report_id, at):
+    return _up(at).filter(SnowReport.id == report_id).first() if type(report_id) is int else None
+
+
+def post(rider, data, staff=False, at=None):
+    """A member says how it is where they are. Returns (the report, the thanks) or (None, why not).
+
+    It needs a place and at least one tap; from the gondola queue only the queue counts. One report up per rider per place:
+    a new one takes the place of theirs. Twelve a day each, counting the ones replaced. It runs out at the next Bansko midnight."""
+    at = at or clock()
+    place = _picked(data.get('place'), WHERE)
+    if not place:
+        return None, REFUSED['place']
+    taps = {field: _picked(data.get(field), TAPS[field]) if place != 'base' or field == 'queue' else None for field in TAPS}
+    if not any(taps.values()):
+        return None, REFUSED['tap']
+    note = ' '.join(str(data.get('note') or '').split())
+    if 'http' in note.lower() or 'www.' in note.lower():
+        return None, REFUSED['link']
+    today = SnowReport.query.filter(SnowReport.rider_id == rider.id, SnowReport.created_at >= utc(_local(at.date(), 0)))
+    if today.count() >= A_DAY:
+        return None, REFUSED['cap']
+    # theirs from this place goes, also one that flags hid or staff pulled, so putting that one back cannot make two
+    today.filter(SnowReport.place == place, SnowReport.status.in_(('live', 'hidden', 'pulled'))).update({'status': 'off'}, synchronize_session=False)
+    row = SnowReport(rider_id=rider.id, place=place, note=note[:FORM['note']['max']] or None, crew=bool(staff), created_at=utc(at),
+                     expires_at=utc(_local(at.date() + timedelta(days=1), 0)), **taps)    # not 24 hours on: the two differ when the clocks change
+    db.session.add(row)
+    db.session.commit()
+    return row, THANKS['post']
+
+
+def same(rider, report_id, at=None):
+    """Still true: one per rider per report, not on your own. Tapping again moves its time on, and the report's clock with it."""
+    at = at or clock()
+    row = _one(report_id, at)
+    if not row or row.rider_id == rider.id:
+        return None
+    back = next((b for b in row.backs if b.rider_id == rider.id), None)
+    if not back:
+        back = SnowBack(rider_id=rider.id)
+        row.backs.append(back)
+    back.created_at = utc(at)
+    db.session.commit()
+    return row
+
+
+def off(rider, report_id, at=None):
+    """A rider takes their own report down."""
+    row = _one(report_id, at or clock())
+    if not row or row.rider_id != rider.id:
+        return False
+    row.status = 'off'
+    db.session.commit()
+    return True
+
+
+def flag(rider, report_id, at=None):
+    """A member flags a report for staff. Only one that is up, not their own and not the crew's.
+    One open flag takes it off the chip and out of the flagger's own list; three hide it from everyone until staff look."""
+    row = _one(report_id, at or clock())
+    return bool(row and row.rider_id != rider.id and not row.crew and tricks.report(rider, 'snow', row.id))
+
+
+def staff_set(report_id, status, at=None):
+    """Staff pull a report ('pulled'), or keep it up ('live'), which puts back one that flags hid or staff pulled.
+    True when the report is now as asked.
+
+    Putting back works only while the report is still today's, and never on one its rider took down or replaced.
+    Either way the open flags on it are closed, so it leaves the list staff work from."""
+    row = db.session.get(SnowReport, report_id) if type(report_id) is int else None
+    if not row or status not in ('live', 'pulled'):
+        return False
+    done = row.status in ('live', 'hidden', 'pulled') and row.expires_at > utc(at or clock()) if status == 'live' else row.status != 'off'
+    if done:
+        row.status = status
+    MemberReport.query.filter_by(kind='snow', target_id=row.id, status='new').update({'status': 'kept' if status == 'live' else 'pulled'})
+    db.session.commit()
+    return done
+
+
+def sweep(at=None):
+    """Flags still open on reports that have run out are closed as kept, so they do not wait for staff for ever."""
+    gone = select(SnowReport.id).where(SnowReport.expires_at <= utc(at or clock()))
+    MemberReport.query.filter(MemberReport.kind == 'snow', MemberReport.status == 'new', MemberReport.target_id.in_(gone)).update(
+        {'status': 'kept'}, synchronize_session=False)
+    db.session.commit()
+
+
+def on_ban(rider, banned):
+    """A banned member's reports go out of sight; they come back if the ban is lifted."""
+    old, new = ('live', 'banned') if banned else ('banned', 'live')
+    SnowReport.query.filter_by(rider_id=rider.id, status=old).update({'status': new})
+    db.session.commit()
+
+
+def sentence(row):
+    """What a report's taps say, in the order snow, visibility, wind, queue: 'Icy. Flat light. Blowing hard.'"""
+    return ' '.join((AT_BASE if field == 'queue' and row.place == 'base' else TAPS[field])[getattr(row, field)][0]
+                    for field in TAPS if getattr(row, field))
+
+
+def _who(row, mine, named):
+    more = len(row.backs)
+    lead = WHO['you'] if mine else row.rider.name if named else ''
+    if not lead:
+        return WHO['many'].format(n=more + 1) if more else WHO['one']
+    return WHO['more'].format(who=lead, n=more) if more else lead
+
+
+def live(rider=None, staff=False, at=None):
+    """Today's reports as this viewer gets them, and the rider's word for the chip: (said, word).
+
+    said is the crew's first, then the freshest. A report's clock is when it was posted, or the last Still true if that is newer.
+    A visitor gets no name and no line, except on a report by the crew. A member does not get a report they flagged.
+    word is {'text', 'at', 'when', 'until'}, or None: from the newest report whose clock is 90 minutes old or less and that nobody
+    has flagged. Before 11:00 a gondola queue report (good for 45 minutes) comes first; a queue anywhere else never gets there."""
+    at = at or clock()
+    now, rows, said, words = utc(at), _up(at).all(), [], []
+    flags = MemberReport.query.filter(MemberReport.kind == 'snow', MemberReport.status == 'new',
+                                      MemberReport.target_id.in_([row.id for row in rows])).all() if rows else []
+    flagged, by_me = {f.target_id for f in flags}, {f.target_id for f in flags if rider and f.rider_id == rider.id}
+    for row in rows:
+        if row.id in by_me:
+            continue
+        mine, taps = bool(rider) and row.rider_id == rider.id, [field for field in TAPS if getattr(row, field)]
+        seen = max([row.created_at] + [b.created_at for b in row.backs])
+        local = seen.replace(tzinfo=UTC).astimezone(BANSKO)
+        named = bool(rider or staff or row.crew)
+        said.append({'id': row.id, 'who': _who(row, mine, named), 'crew': row.crew, 'place': row.place, 'where': WHERE[row.place],
+                     'at': _epoch(seen), 'clock': WHO['at'].format(t=f'{local.hour}:{local.minute:02d}'),
+                     'stale': _epoch(seen + timedelta(minutes=max(SHELF[field] for field in taps))),
+                     'words': sentence(row), 'note': (row.note or '') if named else '', 'more': len(row.backs), 'mine': mine,
+                     'backed': bool(rider) and any(b.rider_id == rider.id for b in row.backs)})
+        fact = 'queue' if row.place == 'base' else next((field for field in ('snow', 'sight', 'wind') if getattr(row, field)), None)
+        good = timedelta(minutes=min(ON_CHIP, SHELF[fact])) if fact else None
+        if fact and row.id not in flagged and now - seen <= good and (fact != 'queue' or at.hour < QUEUE_UNTIL):
+            minutes = (now - seen) // timedelta(minutes=1)
+            until = min(seen + good, utc(_local(at.date(), QUEUE_UNTIL))) if fact == 'queue' else seen + good
+            words.append((fact == 'queue', seen, row.id, {
+                'text': AT_BASE[row.queue][1] if fact == 'queue' else f'{TAPS[fact][getattr(row, fact)][1]} {WHERE[row.place]}', 'at': _epoch(seen),
+                'when': WORDS['just_now'] if minutes < 1 else WORDS['min_ago'].format(n=minutes) if minutes < 60 else said[-1]['clock'],
+                'until': _epoch(until)}))
+    said.sort(key=lambda r: (not r['crew'], -r['at'], -r['id']))
+    return said, max(words, key=lambda w: w[:3])[3] if words else None
+
+
+NOTHING = {'line': '', 'hints': [], 'hold': '', 'calm': '', 'days': []}    # what the forecast gives when it has nothing to give
+
+
+def now(rider=None, staff=False, closed=(), at=None):
+    """Everything the chip and the box show, for this viewer. From the database only, and it never raises: the map page itself calls it.
+
+    Three parts, each made on its own, so a fault in one cannot take the others with it: what riders say, the lifts, the forecast.
+    closed is the map's own list of closed lifts. The chip is the first of these that there is: from 16:00 tomorrow's forecast;
+    the gondola shut; gusts of 80 and over; a rider's fresh word with its age; the forecast; and with nothing at all it is empty.
+    The heading is the forecast's or the gondola's, else the rider's word. With neither it says nobody has reported, and when
+    somebody has (only not freshly), the temperature up top if this viewer has no more of the forecast, else that there is none."""
+    at = at or clock()
+
+    def part(make, empty):
+        try:
+            return make()
+        except Exception:
+            db.session.rollback()
+            current_app.logger.warning('Conditions: one part could not be made', exc_info=True)
+            return empty
+
+    def told(got=True):
+        kept, read_at = body(at) if got else (None, None)
+        return forecast(kept, shut, staff, at), read_at
+    said, word = part(lambda: live(rider, staff, at), ([], None))
+    shut = part(lambda: lifts(closed, at), {})
+    cast, read_at = part(told, None) or part(lambda: told(False), None) or (NOTHING, None)    # a forecast we cannot read: the lifts still speak
+    late = at.hour >= 16
+    if word and not late and not cast['hold']:
+        chip = {'text': word['text'], 'said': True, 'at': word['at'], 'when': word['when'], 'until': word['until']}
+    else:
+        chip = {'text': cast['hold'] or cast['calm'], 'said': False, 'at': None, 'when': '', 'until': None}
+    line = cast['line'] or (f"{word['text']}." if word else WORDS['none_late' if late else 'none'] if not said
+                            else f"{cast['calm']}." if cast['calm'] else WORDS['no_forecast'])
+    return {'date': at.date().isoformat(), 'now': int(at.timestamp()), 'clock': at.strftime('%H:%M'),
+            'open': time(8, 30) <= at.time() < time(16), 'tomorrow': late, 'chip': chip, 'calm': cast['calm'],
+            'line': line, 'hints': cast['hints'], 'shut': shut.get('shut', ''), 'days': cast['days'],
+            'read': {'at': _epoch(read_at)} if read_at else None, 'said': said}

@@ -13,11 +13,16 @@ import pytest
 import requests
 
 from app import db
-from app.models.conditions import WeatherRead
-from app.models.crew_ping import LiftState
-from app.services import conditions, lift_status, rider_reports
+from app.models.conditions import SnowBack, SnowReport, WeatherRead
+from app.models.crew_ping import CrewRider, LiftState
+from app.models.map_spot import SpotClip
+from app.models.members import Meetup, MemberReport
+from app.services import conditions, crew, lift_status, rider_reports, tricks
 from app.services.meetups import BANSKO
+from tests.members_help import CLIP, PLATO, google_on, member
 from tests.page_words import check_words
+from tests.test_admin_only_dec13 import ADDING_PARTS
+from tests.test_meetups import make
 
 # One real reply from the forecast address, read on 24 Dec 2026 at 22:41 in Bansko: 23 Dec 00:00 to 27 Dec 23:00, three heights.
 REPLY = json.loads(Path(__file__).with_name('fixtures').joinpath('weather.json').read_text(encoding='utf-8'))
@@ -29,6 +34,8 @@ SIX = ('t', 'feel', 'wet', 'snow', 'gust', 'code')
 TABLES = {'weather_reads', 'snow_reports', 'snow_backs'}
 TOP_KEYS = {'date', 'now', 'clock', 'open', 'tomorrow', 'chip', 'calm', 'line', 'hints', 'shut', 'days', 'read', 'said'}
 SAID_KEYS = {'id', 'who', 'crew', 'place', 'where', 'at', 'clock', 'stale', 'words', 'note', 'more', 'mine', 'backed'}
+NO_CHIP = {'text': '', 'said': False, 'at': None, 'when': '', 'until': None}
+GONE = {'error': 'That report has gone.'}
 
 
 # ---- forecast ----
@@ -898,6 +905,677 @@ def test_words_setting_staff_hides_sentences_from_riders_not_days(app, monkeypat
     assert conditions.forecast(None, OPEN, False, FIXED) == {'line': '', 'hints': [], 'hold': '', 'calm': '', 'days': []}
 
 
+# ---- reports ----
+@pytest.fixture(autouse=True)
+def who_is_asking_is_worked_out_on_every_request(app):
+    """The suite keeps one app context open, so Flask-Login would remember the last person across phones.
+    A real server starts each request clean; this makes the tests do the same."""
+    from flask import g
+
+    def forget():
+        g.pop('_login_user', None)
+    app.before_request_funcs.setdefault(None, []).insert(0, forget)
+
+
+@pytest.fixture
+def clock(monkeypatch):
+    """The clock, at FIXED to begin with. clock(bansko(24, 11)) moves it."""
+    def move(at):
+        monkeypatch.setattr(conditions, 'clock', lambda: at)
+    move(FIXED)
+    return move
+
+
+def riders(app, monkeypatch, *names):
+    """Those members, each on a phone of their own."""
+    google_on(monkeypatch)
+    return [member(app, name) for name in names]
+
+
+def who(name):
+    return CrewRider.query.filter_by(name=name).one()
+
+
+def staff_on(phone, user):
+    """Sign that phone in to the site as this user as well (staff, when the user is an admin)."""
+    with phone.session_transaction() as session:
+        session['_user_id'], session['_fresh'] = str(user.id), True
+    return phone
+
+
+def say(phone, place='top', **taps):
+    return phone.post('/map/conditions/post', json={'place': place, **taps})
+
+
+def do(phone, what, report):
+    return phone.post(f'/map/conditions/{what}', json={'report': report})
+
+
+def box(phone):
+    return phone.get('/map/conditions.json').get_json()
+
+
+def epoch(at):
+    return int(at.timestamp())
+
+
+def keep(body, at=FIXED):
+    """Keep that forecast as if it was read then."""
+    db.session.merge(WeatherRead(id=1, body=body if isinstance(body, str) else json.dumps(body), read_at=conditions.utc(at),
+                                 tried_at=conditions.utc(at), failed=False))
+    db.session.commit()
+
+
+def statuses():
+    return [row.status for row in SnowReport.query.order_by(SnowReport.id)]
+
+
+def flags():
+    return [(flag.kind, flag.target_id, flag.rider.name, flag.status) for flag in MemberReport.query.order_by(MemberReport.id)]
+
+
+def test_visitor_post_is_403_with_join(app, client, sample_user, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    assert say(kev, snow='icy').status_code == 200
+    account = staff_on(app.test_client(), sample_user)               # signed in to the site, but not staff and not on the crew map
+    for phone in (client, account):
+        for what, body in (('post', {'place': 'top', 'snow': 'powder'}), ('same', {'report': 1}), ('off', {'report': 1}),
+                           ('flag', {'report': 1}), ('pull', {'report': 1})):
+            answer = phone.post(f'/map/conditions/{what}', json=body)
+            assert answer.status_code == 403 and answer.get_json() == {'error': 'Sign in to the crew map first.', 'join': True}, what
+            assert answer.headers['Cache-Control'] == 'no-store', what
+    assert statuses() == ['live'] and SnowBack.query.count() == MemberReport.query.count() == 0
+    assert kev.post('/map/conditions/shout', json={'report': 1}).status_code == 404 and kev.get('/map/conditions/post').status_code == 405
+
+
+def test_place_and_one_tap_required(app, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    for body, why in (({}, 'Say where you are.'), ({'snow': 'icy'}, 'Say where you are.'), ({'place': 'summit', 'snow': 'icy'}, 'Say where you are.'),
+                      ({'place': ['top'], 'snow': 'icy'}, 'Say where you are.'), ({'place': 'top'}, 'Tap at least one.'),
+                      ({'place': 'top', 'note': 'Plato is scraped'}, 'Tap at least one.'),               # a line alone is not a report
+                      ({'place': 'top', 'snow': 'ICY', 'sight': 'fog', 'wind': 3, 'queue': None}, 'Tap at least one.')):
+        answer = kev.post('/map/conditions/post', json=body)
+        assert answer.status_code == 400 and answer.get_json() == {'error': why} and answer.headers['Cache-Control'] == 'no-store', body
+    for body in (['top', 'icy'], 'top', 7):                          # not a form at all
+        assert kev.post('/map/conditions/post', json=body).get_json() == {'error': 'Say where you are.'}, body
+    assert kev.post('/map/conditions/post', data='place=top').status_code == 400 and SnowReport.query.count() == 0
+    answer = say(kev, snow='icy', sight='fog', wind=['strong'])      # what is not on the form is dropped, the rest is kept
+    seen = answer.get_json()
+    assert answer.status_code == 200 and answer.headers['Cache-Control'] == 'no-store' and set(seen) == TOP_KEYS | {'message'}
+    assert seen['message'] == 'Thanks. Riders can see it now.'
+    row = SnowReport.query.one()
+    assert (row.place, row.snow, row.sight, row.wind, row.queue, row.note, row.crew, row.status) == ('top', 'icy', None, None, None, None, False, 'live')
+    assert seen['said'] == [{'id': row.id, 'who': 'You', 'crew': False, 'place': 'top', 'where': 'up top', 'at': epoch(FIXED), 'clock': 'at 9:30',
+                             'stale': epoch(FIXED) + 240 * 60, 'words': 'Icy.', 'note': '', 'more': 0, 'mine': True, 'backed': False}]
+    assert set(seen['said'][0]) == SAID_KEYS
+    mid = say(kev, 'mid', snow='powder', sight='flat', wind='strong', queue='q15', note='Plato is scraped').get_json()['said'][0]
+    assert (mid['words'], mid['note'], mid['where']) == ('Powder. Flat light. Blowing hard. Lift queues about 15 min.', 'Plato is scraped', 'mid mountain')
+
+
+def test_base_keeps_only_the_queue(app, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    answer = say(kev, 'base', snow='icy', sight='flat', wind='strong')
+    assert answer.status_code == 400 and answer.get_json() == {'error': 'Tap at least one.'}
+    seen = say(kev, 'base', snow='icy', sight='flat', wind='strong', queue='q30', note='Slow at the gates').get_json()['said'][0]
+    row = SnowReport.query.one()
+    assert (row.place, row.snow, row.sight, row.wind, row.queue, row.note) == ('base', None, None, None, 'q30', 'Slow at the gates')
+    assert (seen['where'], seen['words'], seen['stale']) == ('gondola queue', 'Gondola queue about 30 min.', epoch(FIXED) + 45 * 60)
+    heard = [say(kev, 'base', queue=queue).get_json()['said'][0]['words'] for queue in ('none', 'q15', 'q30', 'q60')]
+    assert heard == ['Walk on at the gondola.', 'Gondola queue about 15 min.', 'Gondola queue about 30 min.', 'Gondola queue an hour or more.']
+
+
+def test_link_in_note_refused(app, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    for note in ('see http://snow.example', 'HTTPS://snow.example', 'www.snow.example', 'look at WWW.snow', 'ahttpb'):
+        answer = say(kev, snow='icy', note=note)
+        assert answer.status_code == 400 and answer.get_json() == {'error': 'Leave links out.'}, note
+    assert SnowReport.query.count() == 0
+    say(kev, snow='icy', note='  Plato   is\n scraped,\tShiligarnik is good ' + 'x' * 100)       # the spaces are closed up, then it is cut at 80
+    kept_note = SnowReport.query.one().note
+    assert kept_note == ('Plato is scraped, Shiligarnik is good ' + 'x' * 100)[:80] and len(kept_note) == 80
+    say(kev, 'mid', snow='icy', note=' \n ')
+    assert SnowReport.query.filter_by(place='mid').one().note is None
+    say(kev, 'low', snow='icy', note='<b>Icy</b> & "hard"')           # kept as typed: the page escapes it
+    assert box(kev)['said'][0]['note'] == '<b>Icy</b> & "hard"' and '<b>Icy' not in kev.get('/map').get_data(as_text=True)
+
+
+def test_one_live_report_per_rider_per_place(app, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    say(kev, snow='icy'); say(kev, snow='powder')
+    assert statuses() == ['off', 'live'] and [row['words'] for row in box(mila)['said']] == ['Powder.']
+    say(kev, 'mid', snow='groomed'); say(mila, snow='slush')         # another place, another rider: all three stay
+    assert statuses() == ['off', 'live', 'live', 'live'] and len(box(mila)['said']) == 3
+    assert conditions.staff_set(2, 'pulled') and say(kev, snow='icy').status_code == 200         # a new one also takes the place of one staff pulled,
+    assert statuses() == ['off', 'off', 'live', 'live', 'live'] and conditions.staff_set(2, 'live') is False    # so putting that back cannot make two
+    assert statuses() == ['off', 'off', 'live', 'live', 'live'] and SnowReport.query.count() == 5                # and no row is ever deleted
+
+
+def test_twelve_a_day_cap(app, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    clock(bansko(23, 23, 59))
+    assert say(kev, snow='icy').status_code == 200                  # yesterday's does not count, though it is the same day in UTC
+    clock(bansko(24, 0, 10))
+    for n in range(12):
+        assert say(kev, ('top', 'mid')[n % 2], snow='icy').status_code == 200, n
+    answer = say(kev, 'low', snow='icy')
+    assert answer.status_code == 400 and answer.get_json() == {'error': 'That is a lot for one day. Try again tomorrow.'}
+    assert SnowReport.query.count() == 13 and len(box(mila)['said']) == 2                        # the ones replaced count too
+    assert say(mila, snow='icy').status_code == 200                 # each rider has their own twelve
+    clock(bansko(24, 23, 59))
+    assert say(kev, 'low', snow='icy').status_code == 400
+    clock(bansko(25, 0, 0))
+    assert say(kev, 'low', snow='icy').status_code == 200 and conditions.A_DAY == 12
+
+
+def test_gone_at_bansko_midnight(app, client, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    clock(bansko(24, 23, 30))
+    say(kev, snow='icy')
+    clock(bansko(24, 23, 59))
+    assert [len(box(phone)['said']) for phone in (kev, mila, client)] == [1, 1, 1]
+    clock(bansko(25, 0, 0))
+    for phone in (kev, mila, client):
+        assert box(phone)['said'] == [] and box(phone)['line'] == 'No word from the hill yet today.' and box(phone)['chip'] == NO_CHIP
+    for answer in (do(mila, 'same', 1), do(mila, 'flag', 1), do(kev, 'off', 1)):
+        assert answer.status_code == 404 and answer.get_json() == GONE
+    assert statuses() == ['live'] and SnowBack.query.count() == MemberReport.query.count() == 0   # the row is kept, only out of sight
+
+
+def test_expires_at_is_next_bansko_midnight_at_2330_and_on_the_march_change(app, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+
+    def runs_out(at):
+        clock(at)
+        assert say(kev, snow='icy').status_code == 200
+        row = SnowReport.query.order_by(SnowReport.id.desc()).first()
+        assert row.created_at == conditions.utc(at)
+        return row.expires_at
+    assert runs_out(bansko(24, 23, 30)) == datetime(2026, 12, 24, 22)                            # half an hour on, not a day
+    assert runs_out(bansko(25, 0, 0)) == datetime(2026, 12, 25, 22)
+    assert runs_out(bansko(27, 12, month=3, year=2027)) == datetime(2027, 3, 27, 22)
+    # Bansko's clocks go forward at 03:00 on 28 Mar 2027: that day is 23 hours long, and its midnight comes an hour sooner in UTC
+    assert runs_out(bansko(28, 0, 30, month=3, year=2027)) == datetime(2027, 3, 28, 21)          # 22 and a half hours on; a day on would be 22:30
+    assert runs_out(bansko(28, 12, month=3, year=2027)) == datetime(2027, 3, 28, 21)
+    assert runs_out(bansko(28, 23, 59, month=3, year=2027)) == datetime(2027, 3, 28, 21)
+
+
+def test_take_your_own_down(app, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    say(kev, snow='icy')
+    answer = do(mila, 'off', 1)                                      # not somebody else's
+    assert answer.status_code == 404 and answer.get_json() == GONE and answer.headers['Cache-Control'] == 'no-store'
+    for wrong in (True, '1', 1.5, [1], None, 2):                     # only a whole number that names a report
+        assert do(kev, 'off', wrong).status_code == 404, wrong
+    assert statuses() == ['live']
+    answer = do(kev, 'off', 1)
+    assert answer.status_code == 200 and answer.get_json()['message'] == '' and answer.get_json()['said'] == [] and statuses() == ['off']
+    assert do(kev, 'off', 1).status_code == 404 and box(mila)['said'] == [] and SnowReport.query.count() == 1    # taken down, never deleted
+
+
+def test_still_true_not_on_your_own_refreshes_clock_and_counts(app, client, clock, monkeypatch):
+    kev, mila, zoe = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe')
+    say(kev, snow='icy', wind='strong')
+    for answer in (do(kev, 'same', 1), do(mila, 'same', 2), do(mila, 'same', '1')):               # not your own, and not one that is not there
+        assert answer.status_code == 404 and answer.get_json() == GONE
+    assert SnowBack.query.count() == 0
+    clock(bansko(24, 10))
+    answer = do(mila, 'same', 1)
+    row = answer.get_json()['said'][0]
+    assert answer.status_code == 200 and answer.get_json()['message'] == 'Thanks.' and set(answer.get_json()) == TOP_KEYS | {'message'}
+    assert (row['who'], row['more'], row['backed'], row['mine']) == ('Kev and 1 more', 1, True, False)
+    assert (row['at'], row['clock'], row['stale']) == (epoch(bansko(24, 10)), 'at 10:00', epoch(bansko(24, 14)))    # the report's clock starts again
+    mine = box(kev)['said'][0]
+    assert (mine['who'], mine['more'], mine['backed'], mine['mine']) == ('You and 1 more', 1, False, True)
+    assert box(client)['said'][0]['who'] == '2 riders' and box(zoe)['said'][0]['backed'] is False
+    clock(bansko(24, 10, 20))
+    assert do(mila, 'same', 1).get_json()['said'][0]['at'] == epoch(bansko(24, 10, 20))           # tapping again moves the time on, and counts once
+    assert SnowBack.query.count() == 1 and box(kev)['said'][0]['more'] == 1
+    clock(bansko(24, 10, 10))
+    assert do(zoe, 'same', 1).get_json()['said'][0]['who'] == 'Kev and 2 more' and box(client)['said'][0]['who'] == '3 riders'
+    assert box(zoe)['said'][0]['at'] == epoch(bansko(24, 10, 20))    # the newest Still true is the clock
+    clock(bansko(24, 11, 50))                                        # 140 minutes after it was posted, 90 after the last Still true
+    chip = box(client)['chip']
+    assert chip == {'text': 'Icy up top', 'said': True, 'at': epoch(bansko(24, 10, 20)), 'when': 'at 10:20', 'until': epoch(bansko(24, 11, 50))}
+    clock(bansko(24, 11, 51))
+    assert box(client)['chip'] == NO_CHIP
+
+
+def test_stale_stamp_queue_45_wind_120_snow_240(app, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    say(kev, 'base', queue='q15'); say(kev, 'low', wind='breezy'); say(kev, 'mid', sight='cloud'); say(kev, 'top', snow='powder')
+    say(mila, 'low', queue='q30'); say(mila, 'mid', wind='calm', queue='none'); say(mila, 'top', snow='slush', sight='clear', wind='calm', queue='q60')
+    seen = box(mila)['said']
+    minutes = {(row['who'], row['place']): (row['stale'] - row['at']) / 60 for row in seen}
+    assert minutes == {('Kev', 'base'): 45, ('Kev', 'low'): 120, ('Kev', 'mid'): 120, ('Kev', 'top'): 240,
+                       ('You', 'low'): 45, ('You', 'mid'): 120, ('You', 'top'): 240}             # a row is stale when its longest-lived tap is
+    assert all(row['at'] == epoch(FIXED) for row in seen) and conditions.SHELF == {'snow': 240, 'sight': 120, 'wind': 120, 'queue': 45}
+
+
+def test_stale_row_stays_in_said_until_midnight(app, client, clock, monkeypatch):
+    mila, kev = riders(app, monkeypatch, 'Mila', 'Kev')
+    clock(bansko(24, 8, 50))
+    say(mila, 'base', queue='q30')
+    for at in (bansko(24, 9, 36), bansko(24, 11), bansko(24, 23, 59)):                           # past its 45 minutes
+        clock(at)
+        seen = box(kev)
+        row, = seen['said']
+        assert row['stale'] == epoch(bansko(24, 9, 35)) < seen['now'] == epoch(at), at
+        assert (row['who'], row['clock'], row['words'], row['where']) == ('Mila', 'at 8:50', 'Gondola queue about 30 min.', 'gondola queue'), at
+        assert seen['chip'] == NO_CHIP and box(client)['said'][0]['who'] == 'A rider', at
+    clock(bansko(25, 0, 0))
+    assert box(kev)['said'] == [] and statuses() == ['live']
+
+
+def test_rider_phrases_are_23_characters_or_fewer(app, clock, monkeypatch):
+    riders(app, monkeypatch, 'Kev')
+    phrases, sentences = {}, {}
+    for place, field in itertools.product(conditions.WHERE, conditions.TAPS):
+        for value in conditions.TAPS[field] if (place == 'base') == (field == 'queue') or field == 'queue' else ():
+            row = SnowReport(rider_id=1, place=place, created_at=conditions.utc(FIXED), expires_at=conditions.utc(bansko(25, 0)), **{field: value})
+            db.session.add(row)
+            db.session.commit()
+            (told,), word = conditions.live(at=FIXED)
+            sentences[place, value], phrases[place, value] = told['words'], word and word['text']
+            assert told['where'] == {'base': 'gondola queue', 'low': 'lower down', 'mid': 'mid mountain', 'top': 'up top'}[place]
+            row.status = 'off'
+            db.session.commit()
+    label = {'powder': 'Powder', 'groomed': 'Groomed', 'icy': 'Icy', 'slush': 'Slush', 'clear': 'Clear', 'flat': 'Flat light', 'cloud': 'Cloud',
+             'calm': 'No wind', 'breezy': 'Breezy', 'strong': 'Windy'}
+    where = {'low': 'lower down', 'mid': 'mid mountain', 'top': 'up top'}
+    want = {(place, value): f'{label[value]} {where[place]}' for place in where for value in label}
+    want.update({('base', 'none'): 'Walk on at the gondola', ('base', 'q15'): 'Gondola queue 15 min', ('base', 'q30'): 'Gondola queue 30 min',
+                 ('base', 'q60'): 'Gondola queue an hour'})
+    on_chip = {spot: phrase for spot, phrase in phrases.items() if phrase}
+    assert on_chip == want and len(on_chip) == 34 == len(set(on_chip.values()))
+    assert max(map(len, on_chip.values())) == 23 == len(on_chip['mid', 'flat']) and on_chip['mid', 'flat'] == 'Flat light mid mountain'
+    assert [spot for spot, phrase in phrases.items() if not phrase] == [(place, queue) for place in where for queue in ('none', 'q15', 'q30', 'q60')]
+    row_words = {'powder': 'Powder.', 'groomed': 'Groomed.', 'icy': 'Icy.', 'slush': 'Slush.', 'clear': 'Clear.', 'flat': 'Flat light.', 'cloud': 'In the cloud.',
+                 'calm': 'Calm.', 'breezy': 'Breezy.', 'strong': 'Blowing hard.', 'none': 'No lift queues.', 'q15': 'Lift queues about 15 min.',
+                 'q30': 'Lift queues about 30 min.', 'q60': 'Lift queues an hour or more.'}
+    assert all(sentences[place, value] == row_words[value] for place in where for value in row_words) and len(sentences) == 3 * 14 + 4
+    assert [sentences['base', queue] for queue in ('none', 'q15', 'q30', 'q60')] == [
+        'Walk on at the gondola.', 'Gondola queue about 15 min.', 'Gondola queue about 30 min.', 'Gondola queue an hour or more.']
+    for text in list(on_chip.values()) + list(sentences.values()):
+        check_words(text)
+        assert check_wording.find_banned(text) == [], text
+
+
+def test_chip_prefers_fresh_rider_word_and_falls_back_after_90_min(app, client, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    monkeypatch.delenv('WEATHER_WORDS', raising=False)
+    keep(still())
+    calm = {'text': 'Clear up top, −8°', 'said': False, 'at': None, 'when': '', 'until': None}
+    assert box(client)['chip'] == calm and box(client)['calm'] == 'Clear up top, −8°'
+    say(kev, snow='icy', sight='flat', wind='strong', note='Left side of Plato is scraped')
+    for at, when in ((FIXED + timedelta(seconds=59), 'just now'), (bansko(24, 9, 31), '1 min ago'), (bansko(24, 9, 50), '20 min ago'),
+                     (bansko(24, 10, 29), '59 min ago'), (bansko(24, 10, 30), 'at 9:30'), (bansko(24, 11), 'at 9:30')):
+        clock(at)
+        for phone in (client, kev, mila):
+            seen = box(phone)
+            assert seen['chip'] == {'text': 'Icy up top', 'said': True, 'at': epoch(FIXED), 'when': when, 'until': epoch(bansko(24, 11))}, at
+            assert (seen['calm'], seen['line'], seen['hints']) == ('Clear up top, −8°', 'Clear up top, −8°.', []), at   # a rider's word never rewrites the forecast
+    clock(bansko(24, 11, 1))
+    assert box(client)['chip'] == calm and len(box(client)['said']) == 1                         # the row stays in the box
+    say(mila, 'mid', sight='flat', wind='strong')                    # the newest report, and the first thing it says: snow, then visibility, then wind
+    assert box(client)['chip']['text'] == 'Flat light mid mountain'
+    say(kev, 'low', wind='calm')
+    assert box(client)['chip']['text'] == 'No wind lower down'
+    for phone in (client, kev):                                      # the line a rider typed never reaches the chip or the heading
+        assert 'Plato' not in json.dumps([box(phone)[part] for part in ('chip', 'calm', 'line', 'hints')])
+
+
+def test_chip_takes_base_queue_before_eleven(app, client, clock, monkeypatch):
+    mila, kev, zoe = riders(app, monkeypatch, 'Mila', 'Kev', 'Zoe')
+    clock(bansko(24, 9))
+    say(mila, 'base', queue='q30')
+    clock(bansko(24, 9, 10))
+    say(kev, snow='icy')                                             # newer, but before 11:00 the queue at the gondola comes first
+    clock(bansko(24, 9, 20))
+    assert box(client)['chip'] == {'text': 'Gondola queue 30 min', 'said': True, 'at': epoch(bansko(24, 9)), 'when': '20 min ago',
+                                   'until': epoch(bansko(24, 9, 45))}
+    clock(bansko(24, 9, 45))
+    assert box(client)['chip']['text'] == 'Gondola queue 30 min'
+    clock(bansko(24, 9, 46))                                         # a queue is good for 45 minutes
+    assert box(client)['chip']['text'] == 'Icy up top'
+    clock(bansko(24, 10, 40))
+    say(zoe, 'base', queue='none')
+    chip = box(client)['chip']
+    assert (chip['text'], chip['when'], chip['until']) == ('Walk on at the gondola', 'just now', epoch(bansko(24, 11)))   # and it lets go of the chip at 11:00
+    clock(bansko(24, 10, 59))
+    assert box(client)['chip']['text'] == 'Walk on at the gondola'
+    clock(bansko(24, 11))
+    assert box(client)['chip'] == NO_CHIP and len(box(client)['said']) == 3
+    say(zoe, 'base', queue='q60')                                    # from 11:00 a queue report shows in the box only
+    assert box(client)['chip'] == NO_CHIP and box(client)['said'][0]['words'] == 'Gondola queue an hour or more.'
+    say(kev, 'mid', snow='powder')
+    assert box(client)['chip']['text'] == 'Powder mid mountain' and conditions.QUEUE_UNTIL == 11
+
+
+def test_queue_away_from_base_never_takes_the_chip(app, client, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    for queue in ('none', 'q15', 'q30', 'q60'):
+        say(kev, queue=queue)
+        assert box(client)['chip'] == NO_CHIP, queue
+    assert [row['words'] for row in box(client)['said']] == ['Lift queues an hour or more.']    # it shows in the box
+    clock(bansko(24, 9, 31))
+    say(mila, 'mid', snow='icy', queue='q60')                        # with something else beside it, the something else can
+    seen = box(client)
+    assert seen['chip']['text'] == 'Icy mid mountain' and seen['said'][0]['words'] == 'Icy. Lift queues an hour or more.'
+    do(mila, 'off', 5)
+    assert box(client)['chip'] == NO_CHIP
+
+
+def test_gondola_shut_and_storm_hold_the_chip_over_a_rider_word(app, client, admin_user, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    monkeypatch.delenv('WEATHER_WORDS', raising=False)
+    keep(still())
+    say(kev, snow='icy')
+    assert box(client)['chip']['text'] == 'Icy up top'
+    lift_read(conditions.GONDOLA)
+    seen = box(client)
+    assert seen['chip'] == {'text': 'Gondola shut', 'said': False, 'at': None, 'when': '', 'until': None}
+    assert seen['line'] == 'The gondola is shut right now.' and seen['calm'] == 'Clear up top, −8°' and len(seen['said']) == 1
+    lift_read()
+    for gust, chip in ((120, 'Storm winds up top'), (85, 'Very windy up top')):
+        keep(put(still(), 'gust', gust))
+        seen = box(client)
+        assert seen['chip'] == {'text': chip, 'said': False, 'at': None, 'when': '', 'until': None} and seen['calm'] == chip and len(seen['said']) == 1, gust
+    keep(put(still(), 'gust', 60))                                   # strong wind alone does not hold it: what a rider just saw comes first
+    seen = box(client)
+    assert (seen['chip']['text'], seen['chip']['said'], seen['calm']) == ('Icy up top', True, 'Windy up top')
+    monkeypatch.setenv('WEATHER_WORDS', 'staff')                     # forecast words for staff only: the storm holds the chip for staff, not for riders
+    keep(put(still(), 'gust', 120))
+    assert box(client)['chip']['text'] == box(kev)['chip']['text'] == 'Icy up top' and box(client)['calm'] == '−8° up top'
+    assert box(staff_on(app.test_client(), admin_user))['chip']['text'] == 'Storm winds up top'
+    lift_read(conditions.GONDOLA)                                    # the gondola is the lift feed's word, so it still holds for everyone
+    assert box(client)['chip']['text'] == box(kev)['chip']['text'] == 'Gondola shut'
+
+
+def test_chip_is_tomorrow_from_1600(app, client, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    monkeypatch.delenv('WEATHER_WORDS', raising=False)
+    keep(put(still(), 'snow', 10, hours=[22]))                       # 10 cm on the night of the 24th
+    clock(bansko(24, 15, 50))
+    say(kev, snow='icy')
+    clock(bansko(24, 15, 59))
+    seen = box(client)
+    assert (seen['chip']['text'], seen['chip']['said'], seen['tomorrow'], seen['open'], seen['days'][0]['name']) == ('Icy up top', True, False, True, 'Today')
+    clock(bansko(24, 16))
+    seen = box(client)
+    assert seen['chip'] == {'text': 'Tomorrow: 10 cm forecast up top', 'said': False, 'at': None, 'when': '', 'until': None} and seen['calm'] == seen['chip']['text']
+    assert seen['line'] == 'Tomorrow: about 10 cm forecast up top overnight.' and (seen['tomorrow'], seen['open'], seen['date']) == (True, False, '2026-12-24')
+    assert [day['name'] for day in seen['days']] == ['Tomorrow', 'Sat', 'Sun'] and [row['words'] for row in seen['said']] == ['Icy.']   # today's reports stay listed
+    lift_read(conditions.GONDOLA, bansko(24, 16))                    # and no lift word after hours
+    assert box(client)['chip'] == seen['chip'] and box(client)['shut'] == '' and box(client)['line'] == seen['line']
+    monkeypatch.setenv('WEATHER_WORDS', 'staff')                     # forecast words for staff only: tomorrow's temperature, and the heading is the rider's word
+    assert box(client)['chip']['text'] == box(client)['calm'] == 'Tomorrow: −8° up top' and box(client)['line'] == 'Icy up top.'
+    assert len(box(client)['days']) == 3 and box(client)['hints'] == []
+
+
+def test_chip_is_empty_when_there_is_nothing(app, client, admin_user, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    empty = {'date': '2026-12-24', 'now': epoch(FIXED), 'clock': '09:30', 'open': True, 'tomorrow': False, 'chip': NO_CHIP, 'calm': '',
+             'line': 'No word from the hill yet today.', 'hints': [], 'shut': '', 'days': [], 'read': None, 'said': []}
+    for phone in (client, kev, staff_on(app.test_client(), admin_user)):
+        assert box(phone) == empty
+    assert re.search(r'<button[^>]*id="map-snow-open"[^>]*\shidden[^>]*>', client.get('/map').get_data(as_text=True))    # the chip steps aside
+    for at, is_open in ((bansko(24, 8, 29), False), (bansko(24, 8, 30), True), (bansko(24, 15, 59), True), (bansko(24, 16), False)):
+        clock(at)
+        assert box(client)['open'] is is_open, at                    # the hours a member up there is asked how it is
+    assert box(client) == {**empty, 'now': epoch(bansko(24, 16)), 'clock': '16:00', 'open': False, 'tomorrow': True, 'line': 'Nobody reported today.'}
+    clock(FIXED)
+    say(kev, snow='icy')                                             # no forecast: the heading is what a rider just said
+    assert (box(client)['line'], box(client)['chip']['text'], box(client)['calm']) == ('Icy up top.', 'Icy up top', '')
+    clock(bansko(24, 11, 1))                                         # no longer fresh, but still in the box: the heading cannot say nobody has spoken
+    seen = box(client)
+    assert seen['chip'] == NO_CHIP and seen['line'] == 'No forecast just now.' and len(seen['said']) == 1 and seen['read'] is None
+    keep(still(), bansko(24, 11))
+    monkeypatch.setenv('WEATHER_WORDS', 'staff')                     # forecast words for staff only: then it is the temperature up top
+    assert box(client)['line'] == '−8° up top.' and box(client)['chip']['text'] == '−8° up top' and box(client)['read'] == {'at': epoch(bansko(24, 11))}
+    do(kev, 'off', 1)
+    assert box(client)['line'] == 'No word from the hill yet today.' and box(client)['chip']['text'] == '−8° up top'
+
+
+def test_visitor_sees_no_name_and_no_note_but_crew_named(app, client, admin_user, sample_user, clock, monkeypatch):
+    monkeypatch.delenv('GOOGLE_CLIENT_ID', raising=False)
+    old = app.test_client()                                          # joined by name before Google sign-in was on: a visitor once it is
+    assert old.post('/map/crew/join', json={'name': 'Old', 'email': 'old@example.com'}).status_code == 200
+    boss, quillon, zorro = riders(app, monkeypatch, 'Boss', 'Quillon', 'Zorro')
+    secrets = ('Quillon', 'Zorro', 'Zebra', 'fence', 'Yak', 'gully')
+    assert not any(secret in client.get('/map').get_data(as_text=True) for secret in secrets)
+    say(staff_on(boss, admin_user), 'mid', snow='groomed', note='Shiligarnik is good')
+    clock(bansko(24, 9, 31))
+    say(quillon, snow='icy', note='Zebra stripes by the fence')
+    clock(bansko(24, 9, 32))
+    say(zorro, 'low', snow='slush', note='Yak tracks in the gully')
+    clock(bansko(24, 9, 35))
+    do(zorro, 'same', 2)
+    for phone in (client, staff_on(app.test_client(), sample_user), old):
+        answer = phone.get('/map/conditions.json')
+        assert [(row['who'], row['note'], row['crew'], row['mine'], row['backed']) for row in answer.get_json()['said']] == [
+            ('Boss', 'Shiligarnik is good', True, False, False), ('2 riders', '', False, False, False), ('A rider', '', False, False, False)]
+        assert [row['words'] for row in answer.get_json()['said']] == ['Groomed.', 'Icy.', 'Slush.']      # the taps, the place and the age are for everyone
+        pages = answer.get_data(as_text=True) + phone.get('/map').get_data(as_text=True) + phone.get('/map?snow').get_data(as_text=True)
+        assert not [secret for secret in secrets if secret in pages] and 'Shiligarnik is good' in pages
+    named = [('Boss', 'Shiligarnik is good'), ('Quillon and 1 more', 'Zebra stripes by the fence'), ('Zorro', 'Yak tracks in the gully')]
+    assert [(row['who'], row['note']) for row in box(member(app, 'Mila'))['said']] == named      # a member gets the names and the lines
+    assert [(row['who'], row['note']) for row in box(staff_on(app.test_client(), admin_user))['said']] == named     # and so do staff, rider or not
+    assert [(row['who'], row['mine'], row['backed']) for row in box(quillon)['said']] == [('Boss', False, False), ('You and 1 more', True, False), ('Zorro', False, False)]
+    assert [(row['who'], row['mine'], row['backed']) for row in box(zorro)['said']] == [('Boss', False, False), ('Quillon and 1 more', False, True), ('You', True, False)]
+    assert [(row['who'], row['crew'], row['mine']) for row in box(boss)['said']][0] == ('You', True, True)
+    assert box(client)['chip']['text'] == 'Icy up top'               # the chip never shows a name
+    crew.ban(who('Zorro'))                                           # a banned member's phone is a visitor's
+    assert [(row['who'], row['note']) for row in box(zorro)['said']] == [('Boss', 'Shiligarnik is good'), ('2 riders', '')]
+    assert 'Quillon' not in zorro.get('/map').get_data(as_text=True) + zorro.get('/map/conditions.json').get_data(as_text=True)
+
+
+def test_crew_flag_set_only_for_staff_and_sorted_first(app, client, admin_user, sample_user, clock, monkeypatch):
+    boss, mila, kev = riders(app, monkeypatch, 'Boss', 'Mila', 'Kev')
+    say(staff_on(boss, admin_user), 'mid', snow='groomed', note='Shiligarnik is good')
+    clock(bansko(24, 9, 40))
+    say(mila, snow='icy', crew=True)                                 # a member cannot say they are the crew
+    clock(bansko(24, 9, 50))
+    say(staff_on(kev, sample_user), 'low', snow='slush')             # and a site account that is not an admin is not the crew
+    assert [(row.rider.name, row.crew) for row in SnowReport.query.order_by(SnowReport.id)] == [('Boss', True), ('Mila', False), ('Kev', False)]
+    for phone in (client, mila, boss):
+        assert [(row['place'], row['crew']) for row in box(phone)['said']] == [('mid', True), ('low', False), ('top', False)]   # the crew's first, then the newest
+    assert box(client)['chip']['text'] == 'Slush lower down'         # on the chip the newest word still wins
+    assert SnowReport.query.first().expires_at == conditions.utc(bansko(25, 0))                  # the same midnight as any other
+    lone = staff_on(app.test_client(), admin_user)                   # staff with no rider cookie can read and pull, not post
+    assert say(lone, snow='powder').status_code == 403 and SnowReport.query.count() == 3
+
+
+# ---- flags, staff, ban ----
+def test_one_flag_leaves_chip_and_hides_for_flagger(app, client, clock, monkeypatch):
+    kev, mila, zoe = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe')
+    say(zoe, 'mid', snow='groomed')
+    clock(bansko(24, 9, 40))
+    say(kev, snow='icy')
+    assert box(client)['chip']['text'] == 'Icy up top'
+    answer = do(mila, 'flag', 2)
+    seen = answer.get_json()
+    assert answer.status_code == 200 and seen['message'] == 'Thanks. Dan or Kevin will look at it.' and set(seen) == TOP_KEYS | {'message'}
+    assert [row['id'] for row in seen['said']] == [1] == [row['id'] for row in box(mila)['said']]   # the row goes for the rider who flagged it
+    for phone in (kev, zoe, client):
+        assert [row['id'] for row in box(phone)['said']] == [2, 1]   # and for nobody else
+    for phone in (kev, zoe, client, mila):
+        assert box(phone)['chip']['text'] == 'Groomed mid mountain'  # but one flag takes it off the chip for everyone
+    assert flags() == [('snow', 2, 'Mila', 'new')] and statuses() == ['live', 'live']
+    assert do(mila, 'flag', 2).status_code == 200 and len(flags()) == 1                          # a second tap is the same flag
+    assert conditions.staff_set(2, 'live') and flags() == [('snow', 2, 'Mila', 'kept')]          # staff keep it: back on the chip, and back for her
+    assert box(mila)['chip']['text'] == 'Icy up top' and len(box(mila)['said']) == 2
+
+
+def test_three_flags_hide(app, client, clock, monkeypatch):
+    kev, mila, zoe, ana = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe', 'Ana')
+    say(kev, snow='icy')
+    do(mila, 'flag', 1); do(zoe, 'flag', 1)
+    assert statuses() == ['live'] and [len(box(phone)['said']) for phone in (ana, client, kev, mila)] == [1, 1, 1, 0]   # two flags: still up
+    assert do(ana, 'flag', 1).get_json()['said'] == [] and statuses() == ['hidden'] and tricks.HIDE_AT == 3
+    for phone in (kev, mila, client):
+        assert box(phone)['said'] == [] and box(phone)['chip'] == NO_CHIP                        # hidden from everyone, its own rider too
+    waiting, = tricks.waiting_reports()
+    assert (waiting['kind'], waiting['target'].id, [flag.rider.name for flag in waiting['reports']]) == ('snow', 1, ['Mila', 'Zoe', 'Ana'])
+
+
+def test_flag_your_own_is_404(app, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    say(kev, snow='icy')
+    answer = do(kev, 'flag', 1)
+    assert answer.status_code == 404 and answer.get_json() == GONE and answer.headers['Cache-Control'] == 'no-store'
+    assert flags() == [] and statuses() == ['live'] and conditions.flag(who('Kev'), 1) is False
+
+
+def test_flag_on_expired_off_or_pulled_is_404(app, clock, monkeypatch):
+    kev, mila, zoe = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe')
+    say(kev, snow='icy'); say(kev, 'mid', snow='icy'); say(kev, 'low', snow='icy'); say(zoe, snow='slush'); say(zoe, 'mid', snow='slush')
+    do(kev, 'off', 1)
+    conditions.staff_set(2, 'pulled')
+    db.session.get(SnowReport, 3).status = 'hidden'
+    db.session.commit()
+    crew.ban(who('Zoe'))
+    assert statuses() == ['off', 'pulled', 'hidden', 'banned', 'banned']
+    for report in (1, 2, 3, 4, 5, 6, None, '4', True):               # a flag looks a report up by its number alone, so each of these is checked first
+        answer = do(mila, 'flag', report)
+        assert answer.status_code == 404 and answer.get_json() == GONE, report
+    crew.ban(who('Zoe'), False)
+    clock(bansko(25, 0, 0))                                          # still 'live' in the table, but yesterday's
+    assert db.session.get(SnowReport, 4).status == 'live' and do(mila, 'flag', 4).status_code == 404
+    assert flags() == [] and tricks.waiting_reports() == []          # nothing reached the list staff work from
+    clock(bansko(24, 23, 59))                                        # the same report a minute before midnight
+    assert do(mila, 'flag', 4).status_code == 200 and flags() == [('snow', 4, 'Mila', 'new')]
+
+
+def test_crew_row_cannot_be_flagged(app, admin_user, clock, monkeypatch):
+    boss, mila = riders(app, monkeypatch, 'Boss', 'Mila')
+    say(staff_on(boss, admin_user), snow='icy')
+    answer = do(mila, 'flag', 1)
+    assert answer.status_code == 404 and answer.get_json() == GONE and flags() == [] and conditions.flag(who('Mila'), 1) is False
+    assert box(mila)['said'][0]['crew'] is True and statuses() == ['live']
+    assert do(mila, 'same', 1).get_json()['said'][0]['who'] == 'Boss and 1 more'                 # it can still be backed
+
+
+def test_staff_pull_on_map_and_stranger_pull_is_404(app, client, admin_user, sample_user, clock, monkeypatch):
+    kev, mila, zoe = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe')
+    say(kev, snow='icy')
+    do(mila, 'flag', 1)
+    for phone in (mila, kev, staff_on(zoe, sample_user)):            # members who are not staff, the report's own rider among them
+        answer = do(phone, 'pull', 1)
+        assert answer.status_code == 404 and answer.get_json() == GONE and answer.headers['Cache-Control'] == 'no-store'
+    for phone in (client, staff_on(app.test_client(), sample_user)):                             # and somebody who is not signed in to the map at all
+        assert do(phone, 'pull', 1).status_code == 403
+    assert statuses() == ['live'] and flags() == [('snow', 1, 'Mila', 'new')]
+    staff = staff_on(app.test_client(), admin_user)                  # staff need no rider cookie for this
+    for wrong in (2, None, '1', True):
+        assert do(staff, 'pull', wrong).status_code == 404 and do(staff, 'pull', wrong).get_json() == GONE, wrong
+    answer = do(staff, 'pull', 1)
+    seen = answer.get_json()
+    assert answer.status_code == 200 and answer.headers['Cache-Control'] == 'no-store' and seen['message'] == 'Pulled.' and set(seen) == TOP_KEYS | {'message'}
+    assert seen['said'] == [] and statuses() == ['pulled'] and flags() == [('snow', 1, 'Mila', 'pulled')] and box(kev)['said'] == []
+    for what in ('same', 'off', 'flag', 'post'):                     # pulling is all staff can do without a rider cookie
+        assert do(staff, what, 1).status_code == 403, what
+    say(kev, 'mid', snow='powder')
+    do(kev, 'off', 2)
+    assert do(staff, 'pull', 2).status_code == 404 and statuses() == ['pulled', 'off']           # one its rider took down has gone already
+    say(mila, snow='slush')
+    assert do(staff_on(member(app, 'Boss'), admin_user), 'pull', 3).get_json()['said'] == []     # staff who are on the crew map too
+
+
+def test_put_back_only_from_hidden_or_pulled(app, clock, monkeypatch):
+    kev, mila, zoe, ana = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe', 'Ana')
+    say(kev, snow='icy')                                             # 1: three flags hide it, staff put it back
+    for phone in (mila, zoe, ana):
+        do(phone, 'flag', 1)
+    assert statuses() == ['hidden'] and conditions.staff_set(1, 'live') is True
+    assert statuses() == ['live'] and {flag[3] for flag in flags()} == {'kept'} and len(box(mila)['said']) == 1
+    assert conditions.staff_set(1, 'pulled') is True and statuses() == ['pulled'] and box(mila)['said'] == []
+    assert conditions.staff_set(1, 'live') is True and statuses() == ['live']                    # pulled, and back
+    assert conditions.staff_set(1, 'live') is True and statuses() == ['live']                    # keeping one that is up leaves it up
+    say(kev, 'mid', snow='icy')                                      # 2: its rider took it down
+    do(kev, 'off', 2)
+    say(kev, 'low', snow='icy'); say(kev, 'low', snow='powder')      # 3: replaced by 4
+    say(zoe, snow='slush')                                           # 5: its rider is banned
+    crew.ban(who('Zoe'))
+    for report, status in ((2, 'off'), (3, 'off'), (5, 'banned')):
+        assert conditions.staff_set(report, 'live') is False and db.session.get(SnowReport, report).status == status, report
+    assert conditions.staff_set(2, 'pulled') is False and conditions.staff_set(3, 'pulled') is False                 # nor is there anything left to pull
+    for wrong in (None, '1', True, 1.0, 99):
+        assert conditions.staff_set(wrong, 'live') is False and conditions.staff_set(wrong, 'pulled') is False, wrong
+    for status in ('hidden', 'off', 'banned', '', None):
+        assert conditions.staff_set(1, status) is False, status
+    assert statuses() == ['live', 'off', 'off', 'live', 'banned']
+    assert conditions.staff_set(4, 'pulled') is True
+    clock(bansko(25, 0, 0))                                          # after midnight nothing comes back
+    assert conditions.staff_set(4, 'live') is False and conditions.staff_set(1, 'live') is False
+    assert statuses() == ['live', 'off', 'off', 'pulled', 'banned']
+    clock(bansko(24, 23, 59))
+    assert conditions.staff_set(4, 'live') is True
+
+
+def test_flags_on_expired_reports_are_swept(app, clock, monkeypatch):
+    kev, mila, zoe = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe')
+    say(kev, snow='icy')
+    do(mila, 'flag', 1); do(zoe, 'flag', 1)
+    make(kev)
+    mila.post('/map/meetups/report', json={'meetup': 1})             # a flag on something else is left alone
+    for at in (FIXED, bansko(24, 23, 59)):                           # today's wait for staff
+        clock(at)
+        conditions.sweep()
+        assert [flag[3] for flag in flags()] == ['new', 'new', 'new'], at
+    clock(bansko(25, 0, 0))
+    say(kev, snow='powder')
+    do(mila, 'flag', 2)                                              # a new day's report, flagged
+    assert [(waiting['kind'], waiting['target'].id) for waiting in tricks.waiting_reports()] == [('snow', 1), ('meetup', 1), ('snow', 2)]
+    conditions.sweep()
+    assert flags() == [('snow', 1, 'Mila', 'kept'), ('snow', 1, 'Zoe', 'kept'), ('meetup', 1, 'Mila', 'new'), ('snow', 2, 'Mila', 'new')]
+    assert [(waiting['kind'], waiting['target'].id) for waiting in tricks.waiting_reports()] == [('meetup', 1), ('snow', 2)]
+    assert statuses() == ['live', 'live']                            # the report itself is left as it was
+
+
+def test_ban_hides_and_unban_restores(app, client, clock, monkeypatch):
+    kev, mila = riders(app, monkeypatch, 'Kev', 'Mila')
+    say(kev, snow='icy'); say(kev, snow='powder'); say(kev, 'mid', snow='groomed')
+    clock(bansko(24, 9, 20))
+    say(mila, 'low', snow='slush')
+    clock(FIXED)
+    do(mila, 'same', 2)
+    assert statuses() == ['off', 'live', 'live', 'live'] and box(client)['chip']['text'] == 'Groomed mid mountain'
+    crew.ban(who('Kev'))
+    assert statuses() == ['off', 'banned', 'banned', 'live']
+    for phone in (mila, client, kev):
+        assert [row['place'] for row in box(phone)['said']] == ['low'] and box(phone)['chip']['text'] == 'Slush lower down'
+    for answer in (say(kev, snow='icy'), do(kev, 'off', 2), do(kev, 'flag', 4)):                 # their phone is a visitor's now
+        assert answer.status_code == 403
+    assert box(kev)['said'][0]['who'] == 'A rider' and do(mila, 'same', 2).status_code == 404 and do(mila, 'flag', 3).status_code == 404
+    crew.ban(who('Kev'), False)
+    assert statuses() == ['off', 'live', 'live', 'live'] and SnowBack.query.count() == 1        # back, but not the one they had replaced
+    assert [(row['place'], row['who']) for row in box(kev)['said']] == [('mid', 'You'), ('top', 'You and 1 more'), ('low', 'Mila')]
+
+
+def test_clip_and_meetup_flags_still_work(app, clock, monkeypatch):
+    kev, mila, zoe, ana = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe', 'Ana')
+    assert kev.post('/map/tricks/claim', json={**PLATO, 'video': CLIP, 'trick': 'Method'}).status_code == 200
+    assert make(kev).status_code == 200 and say(kev, snow='icy').status_code == 200            # a clip, a meetup and a snow report, each of them number 1
+    assert tricks.FLAGGED == {'clip': SpotClip, 'meetup': Meetup, 'snow': SnowReport}
+    for answer in (kev.post('/map/tricks/report', json={'clip': 1}), kev.post('/map/meetups/report', json={'meetup': 1}), do(kev, 'flag', 1)):
+        assert answer.status_code == 404                             # not your own, whatever it is
+    for phone in (mila, zoe):
+        assert phone.post('/map/tricks/report', json={'clip': 1, 'why': 'not a trick'}).status_code == 200
+        assert phone.post('/map/meetups/report', json={'meetup': 1}).status_code == 200
+        assert do(phone, 'flag', 1).status_code == 200
+    assert sorted(flag[:2] for flag in flags()) == [('clip', 1)] * 2 + [('meetup', 1)] * 2 + [('snow', 1)] * 2
+    assert (db.session.get(SpotClip, 1).hidden, db.session.get(Meetup, 1).status, statuses()) == (None, 'live', ['live'])
+    for answer in (ana.post('/map/tricks/report', json={'clip': 1}), ana.post('/map/meetups/report', json={'meetup': 1}), do(ana, 'flag', 1)):
+        assert answer.status_code == 200
+    assert (db.session.get(SpotClip, 1).hidden, db.session.get(Meetup, 1).status, statuses()) == ('reports', 'hidden', ['hidden'])   # three flags hide each
+    assert [(waiting['kind'], type(waiting['target']), len(waiting['reports'])) for waiting in tricks.waiting_reports()] == [
+        ('clip', SpotClip, 3), ('meetup', Meetup, 3), ('snow', SnowReport, 3)]
+    assert tricks.report(who('Ana'), 'run', 1) is False and tricks.report(who('Ana'), 'snow', 99) is False and tricks.report(who('Ana'), 'snow', None) is False
+    db.session.add(MemberReport(kind='other', target_id=1, rider_id=who('Ana').id))               # a kind nobody knows is passed over, not guessed at
+    db.session.commit()
+    assert len(tricks.waiting_reports()) == 3
+
+
 # ---- page ----
 def test_conditions_json_shape_for_visitor(client):
     answer = client.get('/map/conditions.json')
@@ -933,3 +1611,110 @@ def test_snow_link_gets_no_sign_in_box(client, monkeypatch):
     html = client.get('/map?snow').get_data(as_text=True)
     assert 'id="home-signin"' not in html and 'experience/js/signin.js' not in html and 'css/signin-box.css' not in html
     assert 'id="home-signin"' in client.get('/map').get_data(as_text=True)   # the plain map link still gets it
+
+
+def config_of(html):
+    """What the map page hands its scripts."""
+    return json.loads(re.search(r'<script type="application/json" id="mountain-map-data"[^>]*>(.*?)</script>', html, re.S).group(1))
+
+
+def chip_of(html):
+    """The chip as the page was sent: (its opening tag, its two spans)."""
+    found = re.search(r'(<button[^>]*id="map-snow-open"[^>]*>)<span>(.*?)</span><span>(.*?)</span></button>', html, re.S)
+    return found.group(1), (found.group(2), found.group(3))
+
+
+def test_map_carries_conditions_config_chip_and_box(app, client, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    monkeypatch.delenv('WEATHER_WORDS', raising=False)
+    reads = []
+    monkeypatch.setattr(conditions, 'refresh_if_old', lambda: reads.append(1))
+    keep(still())
+    html = client.get('/map').get_data(as_text=True)
+    snow = config_of(html)['conditions']
+    assert set(snow) == {'js', 'url', 'do', 'form', 'words', 'now'} and reads == []              # the page itself never sets off a forecast read
+    assert re.fullmatch(r'/static/js/mountain-snow\.js\?v=map-\d+', snow['js'])
+    assert (snow['url'], snow['do']) == ('/map/conditions.json', '/map/conditions/WHAT')
+    assert snow['form'] == conditions.FORM and snow['words'] == conditions.WORDS
+    assert snow['now'] == box(client) and reads == [1] and set(snow['now']) == TOP_KEYS         # the same thing the address gives, and that does read
+    assert snow['now']['line'] == 'Clear up top, −8°.' and len(snow['now']['days']) == 4 and snow['now']['read'] == {'at': epoch(FIXED)}
+    tag, spans = chip_of(html)
+    assert spans == ('Clear up top, −8°', '') and 'class="map-snow-chip"' in tag and ' hidden' not in tag
+    assert 'aria-controls="map-snow"' in tag and 'aria-expanded="false"' in tag and '<div id="map-snow" class="map-crew" hidden></div>' in html
+    say(kev, snow='icy', note='Plato is scraped')
+    clock(bansko(24, 9, 50))
+    assert reads == [1]                                              # nor does a post
+    for phone, name, note in ((client, 'A rider', ''), (kev, 'You', 'Plato is scraped')):
+        page = phone.get('/map')
+        tag, spans = chip_of(page.get_data(as_text=True))
+        assert spans == ('Icy up top', ' · 20 min ago') and 'class="map-snow-chip is-said"' in tag and ' hidden' not in tag    # a rider's word, with its age
+        now = config_of(page.get_data(as_text=True))['conditions']['now']
+        assert now == box(phone) and [(row['who'], row['note']) for row in now['said']] == [(name, note)]
+    assert 'no-store' in kev.get('/map').headers['Cache-Control'] and reads == [1, 1, 1]         # a member's page is never kept by a shared cache
+
+
+def test_visitor_page_still_lacks_staff_words(app, client, admin_user, sample_user, clock, monkeypatch):
+    boss, kev = riders(app, monkeypatch, 'Boss', 'Kev')
+    keep(still())
+    say(staff_on(boss, admin_user), snow='groomed', note='Shiligarnik is good')
+    say(kev, 'mid', snow='icy', note='Hard by the fence')
+
+    def names(value):
+        """Every key in what the page is handed, however deep."""
+        if isinstance(value, dict):
+            for name, inner in value.items():
+                yield name
+                yield from names(inner)
+        elif isinstance(value, list):
+            for inner in value:
+                yield from names(inner)
+    for phone in (client, staff_on(app.test_client(), sample_user), kev):                        # a stranger, a site account that is not an admin, a member
+        for path in ('/map', '/map?snow', '/map?pick=1'):
+            html = phone.get(path).get_data(as_text=True)
+            for part in ADDING_PARTS:
+                assert part not in html, (path, part)
+            snow = config_of(html)['conditions']
+            assert not {'clips', 'claim', 'pick'} & set(names(snow)) and len(snow['now']['said']) == 2 and 'id="map-snow-open"' in html, path
+    html = staff_on(app.test_client(), admin_user).get('/map?pick=1').get_data(as_text=True)     # staff still get theirs, and the conditions beside them
+    assert '"clips"' in html and '"claim"' in html and 'id="map-snow-open"' in html and len(config_of(html)['conditions']['now']['said']) == 2
+
+
+def test_now_survives_a_broken_body(app, client, clock, monkeypatch):
+    kev, = riders(app, monkeypatch, 'Kev')
+    monkeypatch.delenv('WEATHER_WORDS', raising=False)
+    good = still()
+    keep(good)
+    say(kev, snow='icy', note='Plato is scraped')
+    whole = box(client)
+    assert (whole['line'], whole['read'], len(whole['days'])) == ('Clear up top, −8°.', {'at': epoch(FIXED)}, 4)
+    hours = len(good['time'])
+    broken = ['', 'not json', '{', '[]', 'null', '7', '"forecast"', {'v': 1}, {**good, 'v': 2}, {**good, 'time': []}, {**good, 'pts': []},
+              {**good, 'pts': [{name: [] for name in SIX}] * 3}, {'v': 1, 'off': 7200, 'time': [], 'pts': [{name: [] for name in SIX}] * 3},
+              {**good, 'off': 10 ** 20}, {**good, 'off': 'two hours'}, {**good, 'time': 'today'}, {name: good[name] for name in ('v', 'off', 'time')},
+              {**good, 'pts': [{name: ['x'] * hours for name in SIX}] * 3}, {**good, 'pts': [{name: [None] * hours for name in SIX}] * 3},
+              {**good, 'pts': [{**pt, 'gust': [{}] * hours} for pt in good['pts']]}, {**good, 'pts': [{**pt, 't': ['cold'] * hours} for pt in good['pts']]}]
+    for body in broken:
+        keep(body)
+        for phone, name in ((client, 'A rider'), (kev, 'You')):
+            page = phone.get('/map')
+            seen = box(phone)
+            assert page.status_code == 200 and config_of(page.get_data(as_text=True))['conditions']['now'] == seen, body
+            assert (seen['line'], seen['hints'], seen['days'], seen['read'], seen['calm'], seen['shut']) == ('Icy up top.', [], [], None, '', ''), body
+            assert [(row['who'], row['words']) for row in seen['said']] == [(name, 'Icy.')] and seen['chip']['text'] == 'Icy up top', body   # the reports still show
+    closed = lift_read(conditions.GONDOLA)                           # and the lifts still speak over a forecast that cannot be read
+    assert (box(client)['line'], box(client)['chip']['text'], len(box(client)['said'])) == ('The gondola is shut right now.', 'Gondola shut', 1)
+    assert conditions.now(closed=closed, at=FIXED)['line'] == 'The gondola is shut right now.'
+
+    def boom(*args, **more):
+        raise RuntimeError('a fault in one part')
+    keep(good)
+    lift_read(['Todorka'])
+    whole = box(client)
+    assert (whole['shut'], len(whole['days']), len(whole['said'])) == ('The Todorka chair is shut right now.', 4, 1)
+    for part, lost in (('live', {'said': [], 'chip': {**NO_CHIP, 'text': 'Clear up top, −8°'}}), ('lifts', {'shut': ''}),
+                       ('forecast', {'line': 'Icy up top.', 'calm': '', 'days': [], 'read': None}),
+                       ('body', {'line': 'Icy up top.', 'calm': '', 'days': [], 'read': None})):
+        with monkeypatch.context() as patch:                         # a fault in one part leaves the other two standing
+            patch.setattr(conditions, part, boom)
+            assert client.get('/map').status_code == 200 and box(client) == {**whole, **lost}, part
+    assert box(client) == whole

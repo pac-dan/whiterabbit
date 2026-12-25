@@ -533,17 +533,29 @@ def map_conditions():
 def map_conditions_do(what):
     """Members only: say how it is up there, say a report is still true, take your own down, flag one. Staff can pull one."""
     from app.services import conditions, crew, rider_reports
+    data = request.get_json(silent=True)
+    data = data if isinstance(data, dict) else {}
     rider, staff = crew.current_rider(), _staff()
+
+    def answer(body, status=200):
+        response = jsonify(body)
+        response.headers['Cache-Control'] = 'no-store'
+        return response, status
     if not rider and not (staff and what == 'pull'):   # staff may have no rider cookie
-        return jsonify({'error': conditions.SIGN_IN, 'join': True}), 403
-    if what not in conditions.THANKS:
+        return answer({'error': conditions.SIGN_IN, 'join': True}, 403)
+    if what == 'post':
+        row, why = conditions.post(rider, data, staff)
+        if not row:
+            return answer({'error': why}, 400)
+    elif what == 'pull':
+        if not staff or not conditions.staff_set(data.get('report'), 'pulled'):
+            return answer({'error': conditions.GONE}, 404)
+    elif what in ('same', 'off', 'flag'):
+        if not getattr(conditions, what)(rider, data.get('report')):
+            return answer({'error': conditions.GONE}, 404)
+    else:
         abort(404)
-    if what == 'pull' and not staff:
-        return jsonify({'error': conditions.GONE}), 404
-    # STUB until reports are built: nothing is saved, every action answers the made-up payload and its message.
-    response = jsonify({**conditions.now(rider, staff, closed=rider_reports.closed_now(rider)['closed']), 'message': conditions.THANKS[what]})
-    response.headers['Cache-Control'] = 'no-store'
-    return response
+    return answer({**conditions.now(rider, staff, closed=rider_reports.closed_now(rider)['closed']), 'message': conditions.THANKS[what]})
 
 
 @main_bp.route('/map/tags/<what>', methods=['POST'])
