@@ -1481,6 +1481,76 @@ def test_staff_pull_on_map_and_stranger_pull_is_404(app, client, admin_user, sam
     assert do(staff_on(member(app, 'Boss'), admin_user), 'pull', 3).get_json()['said'] == []     # staff who are on the crew map too
 
 
+def act(staff, action, report):
+    """Staff press a button on Admin > Members; the page they land on."""
+    return staff.post('/admin/members', data={'action': action, 'id': report}, follow_redirects=True).get_data(as_text=True)
+
+
+def test_admin_pull_and_keep_snow(app, client, admin_user, sample_user, clock, monkeypatch):
+    kev, mila, zoe, ana = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe', 'Ana')
+    kev.post('/map/conditions/post', json={'place': 'top', 'snow': 'icy', 'sight': 'flat', 'note': 'Left side of <b>Plato</b> is scraped'})
+    say(kev, 'base', queue='q30'); say(kev, 'mid', snow='slush')
+    for report in (1, 2, 3):
+        do(mila, 'flag', report)
+    do(zoe, 'flag', 3); do(ana, 'flag', 3)
+    assert statuses() == ['live', 'live', 'hidden']
+    staff = staff_on(app.test_client(), admin_user)
+    page = staff.get('/admin/members').get_data(as_text=True)
+    assert 'Snow report: up top, Icy. Flat light. "Left side of &lt;b&gt;Plato&lt;/b&gt; is scraped"</td><td>Kev</td>' in page   # the line is text, never markup
+    assert 'Snow report: gondola queue, Gondola queue about 30 min.</td><td>Kev</td>' in page                   # no line: no empty quotes
+    assert 'Snow report: mid mountain, Slush.</td><td>Kev</td>' in page and '<td>Mila, Zoe, Ana</td>' in page    # and who flagged it
+    assert page.count('value="pull-snow"') == 3 == page.count('value="keep-snow"') and 'Clips, meetups and snow reports go up at once.' in page
+    assert "One flag already takes a snow report off the map's top line." in page.replace('&#39;', "'")
+    for phone in (client, kev, staff_on(app.test_client(), sample_user)):                        # only staff get to press them
+        answer = phone.post('/admin/members', data={'action': 'pull-snow', 'id': 1})
+        assert answer.status_code == 302 and statuses() == ['live', 'live', 'hidden'], answer.headers['Location']
+    page = act(staff, 'pull-snow', 1)
+    assert 'Report pulled.' in page and 'Snow report: up top' not in page and 'Snow report: gondola queue' in page
+    assert statuses() == ['pulled', 'live', 'hidden'] and flags()[0] == ('snow', 1, 'Mila', 'pulled')
+    assert [row['id'] for row in box(kev)['said']] == [2]
+    page = act(staff, 'keep-snow', 2)                                # kept: it stays up and the flag is closed
+    assert 'Report is back up.' in page and 'Snow report: gondola queue' not in page and flags()[1] == ('snow', 2, 'Mila', 'kept')
+    page = act(staff, 'keep-snow', 3)                                # three flags had hidden this one
+    assert 'Report is back up.' in page and 'Nothing flagged.' in page and statuses() == ['pulled', 'live', 'live']
+    assert {flag[3] for flag in flags()[2:]} == {'kept'} and [row['id'] for row in box(mila)['said']] == [3, 2]
+    assert 'Report is back up.' in act(staff, 'keep-snow', 1) and statuses() == ['live', 'live', 'live']             # a pulled one can come back the same day
+    for action, report in (('keep-snow', 99), ('pull-snow', 99), ('pull-snow', ''), ('keep-snow', 'one'), ('keep-snow', '')):
+        page = act(staff, action, report)
+        assert 'Report pulled.' not in page and 'Report is back up.' not in page, (action, report)
+    do(kev, 'off', 2)
+    assert 'Report is back up.' not in act(staff, 'keep-snow', 2) and statuses() == ['live', 'off', 'live']         # never one its rider took down
+    assert 'Report pulled.' in act(staff, 'pull-snow', 3)
+    do(zoe, 'flag', 1)                                               # a new flag, from somebody who had not flagged it before
+    assert 'Snow report: up top' in staff.get('/admin/members').get_data(as_text=True)
+    clock(bansko(25, 0, 0))                                          # midnight: the page stops listing yesterday's flag, and nothing comes back
+    assert 'Nothing flagged.' in staff.get('/admin/members').get_data(as_text=True) and flags()[-1] == ('snow', 1, 'Zoe', 'kept')
+    assert 'Report is back up.' not in act(staff, 'keep-snow', 3) and statuses() == ['live', 'off', 'pulled']
+
+
+def test_staff_page_says_when_the_forecast_was_read(app, client, admin_user, clock, monkeypatch):
+    staff = staff_on(app.test_client(), admin_user)
+
+    def page():
+        return staff.get('/admin/crew-map').get_data(as_text=True).replace('&#39;', "'")
+    settings = 'Set WEATHER_FEED=off to stop the reading, and WEATHER_WORDS=staff to show the forecast sentences to staff only.'
+    assert conditions.board() == {'read_at': None, 'tried_at': None, 'failed': False}
+    assert "The map's forecast has not been read yet.\n " + settings in page().replace('\r', '')
+    outside(monkeypatch, Reply(REPLY, 429))
+    assert conditions.refresh() is False                             # 09:30 in Bansko is 07:30 UTC
+    assert conditions.board() == {'read_at': None, 'tried_at': datetime(2026, 12, 24, 7, 30), 'failed': True}
+    assert "The map's forecast has not been read yet: the last try, 24 Dec, 07:30 UTC, did not work." in page()
+    clock(bansko(24, 9, 45))
+    outside(monkeypatch, Reply(REPLY))
+    assert conditions.refresh() is True
+    assert conditions.board() == {'read_at': datetime(2026, 12, 24, 7, 45), 'tried_at': datetime(2026, 12, 24, 7, 45), 'failed': False}
+    assert "The map's forecast was last read 24 Dec, 07:45 UTC." in page() and settings in page()
+    clock(bansko(24, 10, 30))
+    outside(monkeypatch, requests.Timeout())
+    assert conditions.refresh() is False
+    assert conditions.board() == {'read_at': datetime(2026, 12, 24, 7, 45), 'tried_at': datetime(2026, 12, 24, 8, 30), 'failed': True}
+    assert "The map's forecast was last read 24 Dec, 07:45 UTC, and the last try since did not work, so the map still shows that one." in page()
+
+
 def test_put_back_only_from_hidden_or_pulled(app, clock, monkeypatch):
     kev, mila, zoe, ana = riders(app, monkeypatch, 'Kev', 'Mila', 'Zoe', 'Ana')
     say(kev, snow='icy')                                             # 1: three flags hide it, staff put it back

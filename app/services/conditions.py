@@ -699,3 +699,9 @@ def now(rider=None, staff=False, closed=(), at=None):
             'open': time(8, 30) <= at.time() < time(16), 'tomorrow': late, 'chip': chip, 'calm': cast['calm'],
             'line': line, 'hints': cast['hints'], 'shut': shut.get('shut', ''), 'days': cast['days'],
             'read': {'at': _epoch(read_at)} if read_at else None, 'said': said}
+
+
+def board():
+    """For the staff page: when the forecast was last read well, when it was last tried (both UTC), and whether that try failed."""
+    row = db.session.get(WeatherRead, 1)
+    return {'read_at': row.read_at if row else None, 'tried_at': row.tried_at if row else None, 'failed': bool(row and row.failed)}

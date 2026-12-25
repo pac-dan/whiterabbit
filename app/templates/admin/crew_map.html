@@ -4,6 +4,8 @@
  <p>The <a class="ap-text-link" href="{{ url_for('main.mountain_map') }}">mountain map</a> sends riders around closed lifts. It reads open and closed from the resort's website every ten minutes.
  {% if board.checked %}Last read {{ board.checked.strftime('%d %b, %H:%M') }} UTC{% if board.failed %}, and that read did not work, so the marks below are from the read before{% endif %}.{% else %}It has not read the resort's website yet.{% endif %}
  If the resort's site is wrong, set the lift yourself. Your choice wins until you set it back.</p>
+ <p>{% if weather.read_at %}The map's forecast was last read {{ weather.read_at.strftime('%d %b, %H:%M') }} UTC{% if weather.failed %}, and the last try since did not work, so the map still shows that one{% endif %}.{% elif weather.failed %}The map's forecast has not been read yet: the last try, {{ weather.tried_at.strftime('%d %b, %H:%M') }} UTC, did not work.{% else %}The map's forecast has not been read yet.{% endif %}
+ Set WEATHER_FEED=off to stop the reading, and WEATHER_WORDS=staff to show the forecast sentences to staff only.</p>
  <table><thead><tr><th>Lift</th><th>Resort says</th><th>The map uses</th><th></th></tr></thead><tbody>
  {% for lift in board.lifts %}<tr><td>{{ lift.name }}</td><td>{{ lift.resort or 'Not listed' }}</td><td>{% if lift.staff %}<strong>{{ lift.staff }}</strong> (set by you){% else %}{{ lift.resort or 'open' }}{% endif %}</td>
   <td><form method="post"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="action" value="lift"><input type="hidden" name="name" value="{{ lift.name }}">
