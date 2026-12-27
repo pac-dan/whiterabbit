@@ -9,8 +9,9 @@ import os
 from datetime import timedelta
 
 from app import db
+from app.models.conditions import SnowReport
 from app.models.map_spot import MapSpot, SpotClip
-from app.models.members import SpotBattle, BattleVote, MemberReport
+from app.models.members import SpotBattle, BattleVote, MemberReport, Meetup
 from app.services import mountain_map
 from app.services.guest_films import youtube_id
 from app.utils.clock import utc_now
@@ -18,6 +19,7 @@ from app.utils.clock import utc_now
 NEAR_M = 40            # a clip this close to a spot is a challenge for it, not a new spot
 CLIPS_A_DAY = 6
 HIDE_AT = 3            # reports from different members that hide a clip or a meetup until staff look
+FLAGGED = {'clip': SpotClip, 'meetup': Meetup, 'snow': SnowReport}   # what a member can flag: the kind -> what it is kept as
 NEED_LINK = 'That needs a YouTube link (youtube.com or youtu.be). Upload the clip to YouTube as Unlisted and paste its link.'
 
 
@@ -168,9 +170,8 @@ def show_clip(clip):
 
 
 def report(rider, kind, target_id, why=''):
-    """A member flags a clip or a meetup. Three flags hide it until staff look."""
-    from app.models.members import Meetup
-    target = db.session.get(SpotClip if kind == 'clip' else Meetup, target_id or 0) if kind in ('clip', 'meetup') else None
+    """A member flags a clip, a meetup or a snow report. Three flags hide it until staff look."""
+    target = db.session.get(FLAGGED[kind], target_id or 0) if kind in FLAGGED else None
     if not target or target.rider_id == rider.id:
         return False
     if not MemberReport.query.filter_by(kind=kind, target_id=target.id, rider_id=rider.id).first():
@@ -228,10 +229,9 @@ def spots(rider, staff=False):
 
 def waiting_reports():
     """For staff: what members have flagged and nobody has looked at yet."""
-    from app.models.members import Meetup
     out = {}
     for row in MemberReport.query.filter_by(status='new').order_by(MemberReport.id).all():
-        target = db.session.get(SpotClip if row.kind == 'clip' else Meetup, row.target_id)
+        target = db.session.get(FLAGGED[row.kind], row.target_id) if row.kind in FLAGGED else None
         if target:
             out.setdefault((row.kind, row.target_id), {'kind': row.kind, 'target': target, 'reports': []})['reports'].append(row)
     return list(out.values())

@@ -79,6 +79,7 @@ def test_gate_a_name_only_rider_stops_counting_once_google_is_on(app, monkeypatc
     assert old.post('/map/reports/report', json={'target': 'run:1', 'says': 'closed'}).status_code == 403
     assert old.post('/map/tricks/vote', json={'battle': 1, 'side': 'holder'}).status_code == 403
     assert old.post('/map/meetups/make', json={'title': 'Coffee'}).status_code == 403
+    assert old.post('/map/conditions/post', json={'place': 'top', 'snow': 'icy'}).status_code == 403
 
 
 def test_gate_a_visitor_sees_counts_and_no_details(app, client, monkeypatch):

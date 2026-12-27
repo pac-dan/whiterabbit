@@ -10,9 +10,10 @@
   <td>{% if m.banned_at %}{{ act('unban', m.id, 'Let back on') }}{% else %}{{ act('ban', m.id, 'Take off the map') }}{% endif %}</td></tr>{% endfor %}
  </tbody></table>{% else %}<p>Nobody yet.</p>{% endif %}</div>
 <div class="workflow-panel workflow-table" id="reports"><h2>Flagged by members.</h2>
- <p>Clips and meetups go up at once. A member can flag one; three flags hide it until you look. Pull it, or keep it and the flags are cleared.</p>
+ <p>Clips, meetups and snow reports go up at once. A member can flag one; three flags hide it until you look. One flag already takes a snow report off the map's top line. Pull it, or keep it and the flags are cleared.</p>
  {% if reports %}<table><thead><tr><th>What</th><th>From</th><th>Flagged by</th><th></th></tr></thead><tbody>
  {% for r in reports %}<tr>{% if r.kind == 'clip' %}<td>Clip: {{ r.target.trick or 'no trick named' }} at {{ r.target.spot.name }} <a class="ap-text-link" href="https://youtu.be/{{ r.target.youtube_id }}">Watch</a></td><td>{{ r.target.rider }}</td>
+  {% elif r.kind == 'snow' %}<td>Snow report: {{ where[r.target.place] }}, {{ said(r.target) }}{% if r.target.note %} "{{ r.target.note }}"{% endif %}</td><td>{{ r.target.rider.name }}</td>
   {% else %}<td>Meetup: {{ r.target.title }}, {{ r.target.place }}</td><td>{{ r.target.rider.name }}</td>{% endif %}
   <td>{% for row in r.reports %}{{ row.rider.name }}{% if row.why %} ("{{ row.why }}"){% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</td>
   <td>{{ act('pull-' ~ r.kind, r.target.id, 'Pull it') }} {{ act('keep-' ~ r.kind, r.target.id, 'Keep it') }}</td></tr>{% endfor %}

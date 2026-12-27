@@ -213,7 +213,7 @@ def crew_spot():
 @admin_required
 def crew_map():
     """Lifts open or closed (the resort's word, or ours), run tags waiting for a yes, and the pings live on the map."""
-    from app.services import crew, lift_status, run_tags, rider_reports
+    from app.services import conditions, crew, lift_status, run_tags, rider_reports
     from app.services import mountain_map as data
     if request.method == 'POST':
         action = request.form.get('action')
@@ -236,19 +236,19 @@ def crew_map():
     lift_status.refresh_if_old()
     return render_template('admin/crew_map.html', board=lift_status.board(), pings=crew.live_pings(),
                            kinds=crew.KINDS, code=crew.crew_code(), waiting=run_tags.waiting(),
-                           live_tags=run_tags.live(), runs=data.runs(), reports=rider_reports.live_reports())
+                           live_tags=run_tags.live(), runs=data.runs(), reports=rider_reports.live_reports(), weather=conditions.board())
 
 
 @admin_bp.route('/members', methods=['GET', 'POST'])
 @login_required
 @admin_required
 def members():
-    """Who has signed in to the map, what members have flagged, battles running, and meetups. Ban, pull, put back."""
+    """Who has signed in to the map, what members have flagged (clips, meetups, snow reports), battles running, and meetups. Ban, pull, put back."""
     from datetime import timedelta
     from app.models.crew_ping import CrewRider
     from app.models.map_spot import SpotClip
     from app.models.members import SpotBattle, Meetup
-    from app.services import crew, tricks, meetups
+    from app.services import conditions, crew, tricks, meetups
     if request.method == 'POST':
         action, number = request.form.get('action'), request.form.get('id', type=int) or 0
         rider = db.session.get(CrewRider, number) if action in ('ban', 'unban') else None
@@ -266,10 +266,13 @@ def members():
             flash('Clip pulled.' if action == 'pull-clip' else 'Clip is back up.', 'success')
         elif action in ('pull-meetup', 'keep-meetup') and meetups.staff_set(number, 'pulled' if action == 'pull-meetup' else 'live'):
             flash('Meetup pulled.' if action == 'pull-meetup' else 'Meetup is back up.', 'success')
+        elif action in ('pull-snow', 'keep-snow') and conditions.staff_set(number, 'pulled' if action == 'pull-snow' else 'live'):
+            flash('Report pulled.' if action == 'pull-snow' else 'Report is back up.', 'success')
         elif action == 'end-battle' and tricks.end_now(number):
             flash('Battle ended and counted.', 'success')
         return redirect(url_for('admin.members'))
     tricks.settle()
+    conditions.sweep()                  # flags on snow reports from before today stop waiting
     everyone = CrewRider.query.filter(CrewRider.google_sub.isnot(None)).order_by(CrewRider.id.desc()).all()
     if request.args.get('csv'):
         import csv, io
@@ -289,7 +292,7 @@ def members():
                            reports=tricks.waiting_reports(), battles=SpotBattle.query.filter_by(status='open').all(),
                            meetups=Meetup.query.filter(Meetup.starts_at > utc_now() - timedelta(hours=3)).order_by(Meetup.starts_at).all(),
                            hidden=SpotClip.query.filter(SpotClip.hidden.isnot(None)).order_by(SpotClip.id.desc()).limit(30).all(),
-                           days=tricks.battle_days(), votes=tricks._votes)
+                           days=tricks.battle_days(), votes=tricks._votes, said=conditions.sentence, where=conditions.WHERE)
 
 
 @admin_bp.route('/spots', methods=['GET', 'POST'])

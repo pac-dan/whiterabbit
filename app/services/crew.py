@@ -119,15 +119,16 @@ def news(rider, yes):
 
 
 def ban(rider, yes=True):
-    """Take a member off the map (or let them back). Their pings end now; clips and meetups hide while banned."""
+    """Take a member off the map (or let them back). Their pings end now; clips, meetups and snow reports hide while banned."""
     rider.banned_at = utc_now() if yes else None
     if yes:
         stop_ping(rider)
         rider.party_id = rider.party_at = None
     db.session.commit()
-    from app.services import meetups, tricks
+    from app.services import conditions, meetups, tricks
     tricks.on_ban(rider, yes)
     meetups.on_ban(rider, yes)
+    conditions.on_ban(rider, yes)
 
 
 def join(name, code='', email=''):

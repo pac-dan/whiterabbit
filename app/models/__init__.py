@@ -16,3 +16,4 @@ from .crew_ping import CrewRider, CrewPing, CrewLink, LiftState
 from .run_tag import RunTag, RunTagVote
 from .rider_report import RiderReport, ReportVote
 from .members import SpotBattle, BattleVote, MemberReport, Meetup, MeetupGoing
+from .conditions import WeatherRead, SnowReport, SnowBack
